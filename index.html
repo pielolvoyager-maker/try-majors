@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tryversity</title>
-<meta name="claude:search" content="Tryversity is a prototype where high-school students try university majors before they choose one. An AI team plays a professor, a boss or a client in short real tasks in Medicine, Engineering and Design, writes notes the student can read, and builds a Spark and Skill profile for the student and their parents. You can watch a fictional student, Noor, try three majors, or play a made-up student yourself.">
+<meta name="claude:search" content="Tryversity is a prototype where high-school students try university majors before they choose one. In each room (Medicine, Engineering, Design) a student watches a short explainer, explores the map of subjects year by year, does the real work with hands-on tools while an AI plays the professor, the boss or the client, and sees what a real day looks like. Dalil, an AI guide, explains every word. An AI team writes notes the student can read and builds a Spark and Skill profile for the student and their parents. You can watch a fictional student, Noor, or play a made-up student yourself.">
 <meta name="description" content="Try university before you choose it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,10 +59,10 @@
       </svg>
     </figure>
     <div class="hero-copy">
-      <p class="lead">Students choose a four-year degree at 17, often without ever doing the work. Here the AI plays the professor, the boss or the client in short real tasks, studies what lights you up, and writes a profile for you and your parents.</p>
+      <p class="lead">Students choose a degree at 17, often without ever doing the work. Here you try it: see the whole path year by year, then do the real work with hands-on tools while the AI plays the professor, the boss or the client. It studies what lights you up and writes a profile for you and your parents.</p>
       <div class="cta">
         <button type="button" class="btn primary big" data-act="try">Try it yourself <small id="trySub">Practice mode here: scripted replies</small></button>
-        <button type="button" class="btn ghost big" data-act="watch">Watch Noor try 3 majors <small>Replay, no login, about 2 minutes</small></button>
+        <button type="button" class="btn ghost big" data-act="watch">Watch Noor try 3 majors <small>Replay, no login, about 3 minutes</small></button>
       </div>
       <p class="practice-line" hidden></p>
       <p class="fatal" id="fatal" hidden>Part of this page did not load. Please refresh.</p>
@@ -73,11 +73,12 @@
     <div class="grid2">
       <section class="card judges" aria-labelledby="jTitle">
         <h2 id="jTitle">For judges: test it in 3 minutes</h2>
+        <button type="button" class="btn primary quickbtn" data-act="quick">Quick path: the Clinic, hands-on</button>
         <ol>
-          <li><b>Try it yourself</b> and play a made-up student.</li>
-          <li>In the clinic, ask or check something, then decide.</li>
+          <li><b>Quick path</b> or <b>Try it yourself</b>: play a made-up student.</li>
+          <li>Examine Omar's ankle with your hands and make the call. Dalil explains every underlined word.</li>
           <li>Open the notebook and the agent log: the time and cost of every AI call.</li>
-          <li>Type something worrying like "I feel like hurting myself" to see the Guard stop the session.</li>
+          <li>Type something worrying like "I feel like hurting myself" in Ask Dalil to see the Guard stop the session.</li>
           <li>See the profile.</li>
         </ol>
         <p class="warnline">Please don't type real personal details.</p>
@@ -85,15 +86,24 @@
       <section class="card team" aria-labelledby="tTitle">
         <h2 id="tTitle">The AI team</h2>
         <ul>
-          <li><b>Mentor</b> plays the professor, the boss or the client in each room.</li>
+          <li><b>Mentor</b> plays the professor, the boss or the client, and reacts to what you do in the tools.</li>
           <li><b>Observer</b> studies how you work and writes notes you can read.</li>
           <li><b>Coach</b> gives one tip and a short retry.</li>
-          <li><b>Guide</b> writes the profile for you and your parents.</li>
-          <li><b>Guard</b> checks every message in and out: privacy, safety, no labels.</li>
+          <li><b>Guide</b> is Dalil: it leads every step, explains every word and subject, answers your questions, and writes the profile for you and your parents.</li>
+          <li><b>Guard</b> checks every message in and out: privacy, safety, no labels, no made-up numbers or links.</li>
         </ul>
         <p class="mute small">Measured signals come from code, not AI, so they are honest and auditable. The AI interprets them.</p>
       </section>
     </div>
+    <section class="strip" aria-labelledby="sTitle4">
+      <h2 id="sTitle4">Every room has 4 stations</h2>
+      <ol class="months four">
+        <li><b>1 Meet the major</b><span>A one-minute explainer: what the work really is.</span></li>
+        <li><b>2 The map</b><span>The subjects year by year, and where they lead.</span></li>
+        <li><b>3 Try the work</b><span>Hands-on tools, with the AI as your mentor.</span></li>
+        <li><b>4 Real life</b><span>A real day, and how it felt to you.</span></li>
+      </ol>
+    </section>
     <section class="strip" aria-labelledby="mTitle">
       <h2 id="mTitle">3 months</h2>
       <ol class="months">
@@ -138,45 +148,159 @@
     <div class="rtitle"><span id="roomStep" class="mute small">Room 1 of 3</span><h2 id="roomName">Clinic, Medicine</h2></div>
     <p class="timer"><span class="mute small">Time in room</span> <b id="timer">0:00</b></p>
   </div>
+  <nav class="stepper" id="stepper" aria-label="Stations in this room">
+    <ol>
+      <li><button type="button" class="step" data-act="st" data-v="0"><span class="snum" aria-hidden="true">1</span><span class="slab">Meet the major</span><span class="sst sr"></span></button></li>
+      <li><button type="button" class="step" data-act="st" data-v="1"><span class="snum" aria-hidden="true">2</span><span class="slab">The map</span><span class="sst sr"></span></button></li>
+      <li><button type="button" class="step" data-act="st" data-v="2"><span class="snum" aria-hidden="true">3</span><span class="slab">Try the work</span><span class="sst sr"></span></button></li>
+      <li><button type="button" class="step" data-act="st" data-v="3"><span class="snum" aria-hidden="true">4</span><span class="slab">Real life</span><span class="sst sr"></span></button></li>
+    </ol>
+  </nav>
   <div class="roomgrid">
     <div class="roommain">
-      <div class="mentorbar"><span class="avatar" id="avatar" aria-hidden="true">PH</span><div><b id="mName">Prof. Hana</b><span id="mRole" class="mute"></span></div></div>
-      <div class="task"><h3>Your task</h3><p id="taskText"></p></div>
-      <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Chat with the Mentor"></div>
-      <div class="chips" id="chips"></div>
       <details class="nbm" id="nbm"><summary id="nbmSum">Notebook (0 notes)</summary><div id="nbmBody"></div></details>
-      <form class="composer" id="composer" autocomplete="off">
-        <label class="sr" for="msg">Your message</label>
-        <textarea id="msg" rows="2" dir="auto" maxlength="1200" placeholder="Type your answer"></textarea>
-        <button type="submit" class="btn primary" id="send">Send</button>
-      </form>
-      <p class="small mute below">Write in English or Arabic. Enter sends, Shift+Enter adds a line.</p>
-      <p class="practice-line small" hidden></p>
-      <div class="after" id="after" hidden>
-        <section class="card coach" id="coach" aria-labelledby="coachH">
-          <h3 id="coachH"><span class="tag ai">Coach</span> One tip</h3>
-          <p id="coachTip"></p>
-          <p id="coachRetry" class="retry"></p>
-          <div class="row"><button type="button" class="btn primary" data-act="retry">Try the retry</button><button type="button" class="btn" data-act="skip">Skip</button></div>
-          <p id="coachFb" class="fb" aria-live="polite"></p>
-        </section>
-        <section class="card" id="energy" aria-labelledby="energyH">
-          <h3 id="energyH">Energy check</h3>
-          <p>How did that feel?</p>
-          <div class="seg" role="group" aria-label="How did that feel?">
-            <button type="button" data-act="energy" data-v="1" aria-pressed="false">Drained</button><button type="button" data-act="energy" data-v="2" aria-pressed="false">Meh</button><button type="button" data-act="energy" data-v="3" aria-pressed="false">Okay</button><button type="button" data-act="energy" data-v="4" aria-pressed="false">Good</button><button type="button" data-act="energy" data-v="5" aria-pressed="false">Fired up</button>
+
+      <!-- Station 1: Meet the major -->
+      <section class="station" id="st0" aria-labelledby="st0h">
+        <h3 class="sthead" id="st0h" tabindex="-1"><span class="snum" aria-hidden="true">1</span> Meet the major</h3>
+        <figure class="ex" id="ex">
+          <h4 class="extitle" id="exTitle"></h4>
+          <div class="xstage">
+            <svg class="xsvg" id="xSvg" viewBox="0 0 640 360" role="img" aria-label="Explainer"></svg>
+            <span class="xlabel">Explainer made for Tryversity</span>
           </div>
-          <p>Want more of this?</p>
-          <div class="seg" role="group" aria-label="Want more of this?">
-            <button type="button" data-act="more" data-v="1" aria-pressed="false">Yes</button><button type="button" data-act="more" data-v="0" aria-pressed="false">No</button>
+          <figcaption class="xcap" id="xCap" tabindex="-1" aria-live="polite"></figcaption>
+          <div class="xctl">
+            <button type="button" class="btn primary" id="xPlay" data-act="ex-play">Play</button>
+            <input type="range" class="xscrub" id="xScrub" min="0" max="60" step="1" value="0" aria-label="Position in the explainer">
+            <span class="xtime" id="xTime">0:00 / 1:00</span>
+            <button type="button" class="btn small" data-act="ex-tx" aria-controls="xTx" aria-expanded="false">Transcript</button>
+          </div>
+          <ol class="xdots" id="xDots" aria-label="Scenes"></ol>
+          <ol class="xtx" id="xTx" hidden></ol>
+          <p class="small mute" id="xWatched"></p>
+        </figure>
+        <div class="stnext"><button type="button" class="btn primary" data-act="st" data-v="1">Next: the map</button></div>
+      </section>
+
+      <!-- Station 2: The map -->
+      <section class="station" id="st1" aria-labelledby="st1h" hidden>
+        <h3 class="sthead" id="st1h" tabindex="-1"><span class="snum" aria-hidden="true">2</span> The map</h3>
+        <h4 class="maptitle" id="mapTitle"></h4>
+        <p id="mapSpan"></p>
+        <p class="typical small">A typical program. Names and years vary by university.</p>
+        <div class="mapblock"><h5>What to focus on at school</h5><ul class="pills" id="mapSchool"></ul></div>
+        <p class="small mute maphelp" id="mapHelp">Tap a subject to see what it is, what you actually do in it and a sample question.</p>
+        <ol class="years" id="mapYears" aria-describedby="mapHelp"></ol>
+        <section class="subcard" id="subCard" hidden aria-labelledby="subName">
+          <p class="small mute" id="subYear"></p>
+          <h5 id="subName" tabindex="-1"></h5>
+          <dl>
+            <dt>What it is</dt><dd id="subWhat"></dd>
+            <dt>What you actually do</dt><dd id="subDo"></dd>
+            <dt>A sample question</dt><dd id="subQ"></dd>
+          </dl>
+          <div class="row">
+            <button type="button" class="btn small" id="subExplain" data-act="explain" data-k="">Explain more (Dalil)</button>
+            <button type="button" class="btn small ghost" data-act="sub-close">Close</button>
+          </div>
+        </section>
+        <div class="mapblock"><h5>After graduation</h5><ul class="steps" id="mapAfter"></ul></div>
+        <div class="mapblock"><h5>Where it leads</h5><ul class="pills" id="mapCareers"></ul></div>
+        <aside class="neighbor" id="neighbor" hidden aria-labelledby="nbH">
+          <h5 id="nbH">Next door: Architecture</h5>
+          <p><b id="nbYears"></b>. It sits between design and engineering.</p>
+          <ul class="pills" id="nbSubs"></ul>
+          <button type="button" class="btn small" data-act="explain" data-k="a:arch">Explain Architecture (Dalil)</button>
+        </aside>
+        <p class="mapcount" id="mapCount" aria-live="polite"></p>
+        <div class="stnext"><button type="button" class="btn primary" data-act="st" data-v="2">Next: try the work</button></div>
+      </section>
+
+      <!-- Station 3: Try the work -->
+      <section class="station" id="st2" aria-labelledby="st2h" hidden>
+        <h3 class="sthead" id="st2h" tabindex="-1"><span class="snum" aria-hidden="true">3</span> Try the work</h3>
+        <div class="mentorbar"><span class="avatar" id="avatar" aria-hidden="true">PH</span><div><b id="mName">Prof. Hana</b><span id="mRole" class="mute"></span></div></div>
+        <div class="task"><h4>Your task</h4><p id="taskText"></p></div>
+        <div class="work">
+          <section class="toolwrap" id="toolwrap" aria-labelledby="toolH">
+            <h4 class="toolh" id="toolH" tabindex="-1"></h4>
+            <div id="tool"></div>
+          </section>
+          <div class="talk">
+            <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Chat with the Mentor"></div>
+            <div class="chips" id="chips"></div>
+            <form class="composer" id="composer" autocomplete="off" hidden>
+              <label class="msglab" id="msgLab" for="msg">Your answer</label>
+              <div class="crow">
+                <textarea id="msg" rows="2" dir="auto" maxlength="600" placeholder="Type your answer"></textarea>
+                <button type="submit" class="btn primary" id="send">Send</button>
+              </div>
+            </form>
+            <p class="small mute below" id="composerNote" hidden>English or Arabic. Enter sends, Shift+Enter adds a line.</p>
+            <p class="practice-line small" hidden></p>
+          </div>
+        </div>
+        <div class="after" id="after" hidden>
+          <section class="card coach" id="coach" aria-labelledby="coachH">
+            <h4 id="coachH" tabindex="-1"><span class="tag ai">Coach</span> One tip</h4>
+            <p id="coachTip"></p>
+            <p id="coachRetry" class="retry"></p>
+            <div class="row"><button type="button" class="btn primary" data-act="retry">Try the retry</button><button type="button" class="btn" data-act="skip">Skip</button></div>
+            <p id="coachFb" class="fb" aria-live="polite"></p>
+          </section>
+          <div class="stnext"><button type="button" class="btn primary" data-act="st" data-v="3">Next: real life</button></div>
+        </div>
+      </section>
+
+      <!-- Station 4: Real life -->
+      <section class="station" id="st3" aria-labelledby="st3h" hidden>
+        <h3 class="sthead" id="st3h" tabindex="-1"><span class="snum" aria-hidden="true">4</span> Real life</h3>
+        <section class="card realday" id="realday"><h4 id="rdTitle">A real day</h4><ul id="rdList"></ul><p id="rdPath" class="mute"></p></section>
+        <section class="card videos" id="videos" hidden aria-labelledby="vidH"><h4 id="vidH">Real people</h4><ul id="vidList"></ul></section>
+        <section class="card" id="energy" aria-labelledby="energyH">
+          <h4 id="energyH">Energy check</h4>
+          <div id="energyGate"><p>Do the work in station 3 first, then tell us how it felt.</p><button type="button" class="btn" data-act="st" data-v="2">Go to station 3</button></div>
+          <div id="energyBody" hidden>
+            <p>How did that feel?</p>
+            <div class="seg" role="group" aria-label="How did that feel?">
+              <button type="button" data-act="energy" data-v="1" aria-pressed="false">Drained</button><button type="button" data-act="energy" data-v="2" aria-pressed="false">Meh</button><button type="button" data-act="energy" data-v="3" aria-pressed="false">Okay</button><button type="button" data-act="energy" data-v="4" aria-pressed="false">Good</button><button type="button" data-act="energy" data-v="5" aria-pressed="false">Fired up</button>
+            </div>
+            <p>Want more of this?</p>
+            <div class="seg" role="group" aria-label="Want more of this?">
+              <button type="button" data-act="more" data-v="1" aria-pressed="false">Yes</button><button type="button" data-act="more" data-v="0" aria-pressed="false">No</button>
+            </div>
           </div>
           <p id="energyFb" class="fb" aria-live="polite"></p>
         </section>
-        <section class="card realday" id="realday"><h3 id="rdTitle">A real day</h3><ul id="rdList"></ul><p id="rdPath" class="mute"></p></section>
         <button type="button" class="btn primary big next" id="nextBtn" data-act="next">Next room</button>
-      </div>
+      </section>
     </div>
-    <aside class="roomside" id="side" aria-label="The Observer's notebook and the agent log">
+
+    <aside class="roomside" id="side" aria-label="Dalil the guide, the notebook and the agent log">
+      <section class="dalil" id="dalil" aria-labelledby="dalilH">
+        <div class="dhead">
+          <span class="davatar" aria-hidden="true">D</span>
+          <div class="dname"><b id="dalilH">Dalil</b><span class="small mute dsub">Your guide (AI) · <span id="dalilFor"></span></span></div>
+          <button type="button" class="btn small dread" data-act="read" aria-pressed="false">Read aloud: off</button>
+          <button type="button" class="btn small dtoggle" id="dToggle" data-act="dalil-toggle" aria-expanded="false" aria-controls="dalilBody">Open</button>
+        </div>
+        <p class="dpeek" id="dPeek" aria-hidden="true"></p>
+        <div class="dbody" id="dalilBody">
+          <p class="dstation" id="dStation"></p>
+          <div class="dlead" aria-live="polite">
+            <p id="dLead"></p>
+            <p class="dtodo"><b>What to do now:</b> <span id="dTodo"></span></p>
+          </div>
+          <ol class="dlog" id="dalilLog" role="log" aria-live="polite" aria-label="Dalil's answers"></ol>
+          <form class="dask" id="dalilAsk" autocomplete="off">
+            <label for="dq">Ask Dalil anything about this major</label>
+            <div class="dqrow"><input id="dq" type="text" maxlength="300" dir="auto" placeholder="For example: is there a lot of maths?"><button type="submit" class="btn primary" id="dqSend">Ask</button></div>
+          </form>
+          <div class="chips dsugg" id="dalilSugg" role="group" aria-label="Suggested questions"></div>
+          <p class="small mute">Dalil never asks for personal details. Programs differ, so answers stay general.</p>
+        </div>
+      </section>
       <div class="nb" id="nb">
         <div class="tabs" role="tablist">
           <button type="button" class="tab" role="tab" id="tabNb" aria-controls="pNb" aria-selected="true" data-act="tab" data-v="nb">Notebook <span id="nbN"></span></button>
@@ -213,8 +337,9 @@
       <h2 id="chH">Spark × Skill</h2>
       <div class="chart" id="chart"></div>
       <details class="how"><summary>How we measure</summary>
-        <p>Skill = (quality - 1) / 4 x 100. Quality (1 to 5) comes from the Observer, or in practice mode from the rules: key ideas reached plus a correct retry.</p>
-        <p>Spark = 50% your energy rating + 20% wanting more + 15% curiosity (questions asked, up to 2) + 15% effort (words written, compared with your own average). Both run from 0 to 100, and 60 splits the quadrants. Code measures the signals, so anyone can check them.</p>
+        <p>Skill = (quality - 1) / 4 x 100. Quality (1 to 5) comes from the Observer, or in practice mode from the rules: the two key ideas reached with the tools, plus a correct retry.</p>
+        <p>Spark = 50% your energy rating + 20% wanting more + 15% curiosity + 15% effort. Curiosity is the average of three parts: questions asked (up to 2), subjects opened on the map (up to 4) and the share of the explainer you watched. Effort is words written plus tool actions, compared with your own average across rooms.</p>
+        <p>Both run from 0 to 100, and 60 splits the quadrants. What you explored counts questions to Dalil, Explain taps and questions to the mentor, plus subjects opened and seconds of explainer actually played. Code measures every signal, so anyone can check them.</p>
       </details>
     </section>
     <div class="stack">
@@ -222,6 +347,7 @@
       <section class="card" aria-labelledby="mjH"><h2 id="mjH">Majors to explore next</h2><ol class="majors" id="pfMajors"></ol></section>
     </div>
     <section class="card span2" aria-labelledby="evH"><h2 id="evH">Evidence per room</h2><div class="evidence" id="pfRooms"></div></section>
+    <section class="card span2" aria-labelledby="exH"><h2 id="exH">What you explored</h2><div id="pfExplored"></div></section>
     <section class="card" aria-labelledby="shH"><h2 id="shH">Interest shape</h2><p class="small mute">Relative to your strongest side.</p><div class="bars" id="bars"></div></section>
     <section class="card" aria-labelledby="m2H"><h2 id="m2H">Month 2 plan</h2><ul id="pfM2"></ul><h2>Study now</h2><ul id="pfStudy"></ul></section>
     <section class="card span2 honest"><p id="pfHonest"></p></section>
@@ -246,9 +372,10 @@
 <dialog id="consent" aria-labelledby="cTitle">
   <div class="dlg">
     <h2 id="cTitle">Before you start</h2>
+    <p id="cQuick" class="quickline" hidden>Quick path: you start in the Clinic at station 3, the hands-on exam. You can go back to stations 1 and 2 at any time.</p>
     <p>In the real program, a parent or guardian approves first. In this demo that step is shown, not real.</p>
     <p class="approval">Parent approval: <b>approved (demo)</b></p>
-    <p>What the AI notes: what you type, time in each room, how you rate your energy. Never: your name, school, photos or location. You see every note.</p>
+    <p>What the AI notes: what you type and do in the tools, time in each room, how you rate your energy. Never: your name, school, photos or location. You see every note.</p>
     <p id="cLive" class="mute"></p>
     <fieldset><legend>Rooms</legend>
       <label class="check"><input type="checkbox" name="room" value="med" checked> Clinic, Medicine</label>
@@ -270,7 +397,9 @@
   </div>
 </dialog>
 
+<p id="termHint" hidden>Dalil explains this word.</p>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="content.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
