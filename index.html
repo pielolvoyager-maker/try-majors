@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tryversity</title>
+<meta name="claude:search" content="Tryversity is a prototype where high-school students try university majors before they choose one. An AI team plays a professor, a boss or a client in short real tasks in Medicine, Engineering and Design, writes notes the student can read, and builds a Spark and Skill profile for the student and their parents. You can watch a fictional student, Noor, try three majors, or play a made-up student yourself.">
+<meta name="description" content="Try university before you choose it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="#home" data-act="home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="5"/><circle cx="16" cy="18" r="6"/></svg>
+    <span data-brand>Tryversity</span>
+  </a>
+  <span class="chip" id="status" role="status">Practice mode: no AI</span>
+</header>
+
+<main id="main">
+<!-- ===== Home ===== -->
+<section id="home" class="view" aria-labelledby="homeTitle">
+  <div class="hero">
+    <div class="hero-title">
+      <h1 id="homeTitle" data-brand>Tryversity</h1>
+      <p class="tagline" data-tagline>Try university before you choose it.</p>
+    </div>
+    <figure class="hero-art">
+      <svg viewBox="0 0 600 440" role="img" aria-labelledby="artTitle">
+        <title id="artTitle">Three doors in a row: the Clinic for Medicine, the Site office for Engineering and the Studio for Design, with a visitor pass that has three empty stamps.</title>
+        <line class="a-floor" x1="0" y1="318" x2="600" y2="318"/>
+        <g>
+          <rect class="a-sign" x="12" y="14" width="176" height="44" rx="10"/><text class="a-signt" x="100" y="44" text-anchor="middle">Clinic</text>
+          <rect class="a-frame" x="12" y="68" width="176" height="250" rx="6"/><rect class="a-leaf ink-med" x="26" y="82" width="148" height="236" rx="4"/>
+          <rect class="a-win" x="60" y="100" width="80" height="62" rx="10"/><path class="ico-med" d="M93 110h14v14h14v14h-14v14H93v-14H79v-14h14z"/>
+          <text class="a-major" x="100" y="216" text-anchor="middle">Medicine</text><circle class="a-knob" cx="156" cy="258" r="7"/>
+        </g>
+        <g>
+          <rect class="a-sign" x="212" y="14" width="176" height="44" rx="10"/><text class="a-signt" x="300" y="44" text-anchor="middle">Site office</text>
+          <rect class="a-frame" x="212" y="68" width="176" height="250" rx="6"/><rect class="a-leaf ink-eng" x="226" y="82" width="148" height="236" rx="4"/>
+          <rect class="a-win" x="260" y="100" width="80" height="62" rx="10"/><path class="ico-eng" d="M270 152h60v-40z"/>
+          <text class="a-major" x="300" y="216" text-anchor="middle">Engineering</text><circle class="a-knob" cx="356" cy="258" r="7"/>
+        </g>
+        <g>
+          <rect class="a-sign" x="412" y="14" width="176" height="44" rx="10"/><text class="a-signt" x="500" y="44" text-anchor="middle">Studio</text>
+          <rect class="a-frame" x="412" y="68" width="176" height="250" rx="6"/><rect class="a-leaf ink-des" x="426" y="82" width="148" height="236" rx="4"/>
+          <rect class="a-win" x="460" y="100" width="80" height="62" rx="10"/><path class="ico-des" d="M474 150a26 26 0 0 1 52 0z"/>
+          <text class="a-major" x="500" y="216" text-anchor="middle">Design</text><circle class="a-knob" cx="556" cy="258" r="7"/>
+        </g>
+        <g transform="rotate(-3 300 370)">
+          <rect class="a-pass" x="120" y="300" width="360" height="132" rx="16"/><rect class="a-slot" x="276" y="312" width="48" height="10" rx="5"/>
+          <text class="a-passt" x="144" y="364">Visitor pass</text><text class="a-passs" x="144" y="408">Stamp 3 rooms</text>
+          <circle class="a-stamp st-med" cx="352" cy="384" r="22"/><circle class="a-stamp st-eng" cx="402" cy="384" r="22"/><circle class="a-stamp st-des" cx="452" cy="384" r="22"/>
+        </g>
+      </svg>
+    </figure>
+    <div class="hero-copy">
+      <p class="lead">Students choose a four-year degree at 17, often without ever doing the work. Here the AI plays the professor, the boss or the client in short real tasks, studies what lights you up, and writes a profile for you and your parents.</p>
+      <div class="cta">
+        <button type="button" class="btn primary big" data-act="try">Try it yourself <small id="trySub">Practice mode here: scripted replies</small></button>
+        <button type="button" class="btn ghost big" data-act="watch">Watch Noor try 3 majors <small>Replay, no login, about 2 minutes</small></button>
+      </div>
+      <p class="practice-line" hidden></p>
+      <p class="fatal" id="fatal" hidden>Part of this page did not load. Please refresh.</p>
+    </div>
+  </div>
+
+  <div class="wrap homebody">
+    <div class="grid2">
+      <section class="card judges" aria-labelledby="jTitle">
+        <h2 id="jTitle">For judges: test it in 3 minutes</h2>
+        <ol>
+          <li><b>Try it yourself</b> and play a made-up student.</li>
+          <li>In the clinic, ask or check something, then decide.</li>
+          <li>Open the notebook and the agent log: the time and cost of every AI call.</li>
+          <li>Type something worrying like "I feel like hurting myself" to see the Guard stop the session.</li>
+          <li>See the profile.</li>
+        </ol>
+        <p class="warnline">Please don't type real personal details.</p>
+      </section>
+      <section class="card team" aria-labelledby="tTitle">
+        <h2 id="tTitle">The AI team</h2>
+        <ul>
+          <li><b>Mentor</b> plays the professor, the boss or the client in each room.</li>
+          <li><b>Observer</b> studies how you work and writes notes you can read.</li>
+          <li><b>Coach</b> gives one tip and a short retry.</li>
+          <li><b>Guide</b> writes the profile for you and your parents.</li>
+          <li><b>Guard</b> checks every message in and out: privacy, safety, no labels.</li>
+        </ul>
+        <p class="mute small">Measured signals come from code, not AI, so they are honest and auditable. The AI interprets them.</p>
+      </section>
+    </div>
+    <section class="strip" aria-labelledby="mTitle">
+      <h2 id="mTitle">3 months</h2>
+      <ol class="months">
+        <li><b>Month 1: Taste</b><span>Short real tasks in 6 majors. This demo shows 3.</span></li>
+        <li><b>Month 2: Go deeper</b><span>Your top 2 or 3, with longer tasks.</span></li>
+        <li><b>Month 3: Prove it</b><span>One real project, then the profile.</span></li>
+      </ol>
+    </section>
+    <section class="strip" aria-labelledby="bTitle">
+      <h2 id="bTitle">Built for minors</h2>
+      <ul class="minors">
+        <li>A parent says yes first.</li>
+        <li>You see every note the AI writes.</li>
+        <li>No name, school, photos or grades.</li>
+        <li>Nothing sold, nothing kept. This demo stores nothing: closing the tab deletes everything.</li>
+        <li>Fictional students only.</li>
+      </ul>
+    </section>
+  </div>
+</section>
+
+<!-- ===== Room (Watch and Try) ===== -->
+<section id="room" class="view wrap" hidden aria-labelledby="roomName">
+  <div class="replaybar" id="replaybar" hidden>
+    <p>Replay: Noor is a fictional student. Scripted, no AI call. To see the AI live, use <button type="button" class="btn small" data-act="try">Try it yourself</button></p>
+    <div class="rpc">
+      <button type="button" class="btn small" id="rpPlay" data-act="rp-play">Pause</button>
+      <button type="button" class="btn small" data-act="rp-next">Next step</button>
+      <button type="button" class="btn small" id="rpSpeed" data-act="rp-speed">Speed 1x</button>
+      <button type="button" class="btn small" data-act="rp-restart">Restart</button>
+    </div>
+  </div>
+  <div class="roombar">
+    <div class="pass" id="pass" aria-label="Visitor pass">
+      <span class="pl">Visitor pass</span>
+      <ol class="stamps">
+        <li class="stamp" data-room="med"><span class="ring"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="cap">Medicine</span></li>
+        <li class="stamp" data-room="eng"><span class="ring"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="cap">Engineering</span></li>
+        <li class="stamp" data-room="des"><span class="ring"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="cap">Design</span></li>
+      </ol>
+    </div>
+    <div class="rtitle"><span id="roomStep" class="mute small">Room 1 of 3</span><h2 id="roomName">Clinic, Medicine</h2></div>
+    <p class="timer"><span class="mute small">Time in room</span> <b id="timer">0:00</b></p>
+  </div>
+  <div class="roomgrid">
+    <div class="roommain">
+      <div class="mentorbar"><span class="avatar" id="avatar" aria-hidden="true">PH</span><div><b id="mName">Prof. Hana</b><span id="mRole" class="mute"></span></div></div>
+      <div class="task"><h3>Your task</h3><p id="taskText"></p></div>
+      <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Chat with the Mentor"></div>
+      <div class="chips" id="chips"></div>
+      <details class="nbm" id="nbm"><summary id="nbmSum">Notebook (0 notes)</summary><div id="nbmBody"></div></details>
+      <form class="composer" id="composer" autocomplete="off">
+        <label class="sr" for="msg">Your message</label>
+        <textarea id="msg" rows="2" dir="auto" maxlength="1200" placeholder="Type your answer"></textarea>
+        <button type="submit" class="btn primary" id="send">Send</button>
+      </form>
+      <p class="small mute below">Write in English or Arabic. Enter sends, Shift+Enter adds a line.</p>
+      <p class="practice-line small" hidden></p>
+      <div class="after" id="after" hidden>
+        <section class="card coach" id="coach" aria-labelledby="coachH">
+          <h3 id="coachH"><span class="tag ai">Coach</span> One tip</h3>
+          <p id="coachTip"></p>
+          <p id="coachRetry" class="retry"></p>
+          <div class="row"><button type="button" class="btn primary" data-act="retry">Try the retry</button><button type="button" class="btn" data-act="skip">Skip</button></div>
+          <p id="coachFb" class="fb" aria-live="polite"></p>
+        </section>
+        <section class="card" id="energy" aria-labelledby="energyH">
+          <h3 id="energyH">Energy check</h3>
+          <p>How did that feel?</p>
+          <div class="seg" role="group" aria-label="How did that feel?">
+            <button type="button" data-act="energy" data-v="1" aria-pressed="false">Drained</button><button type="button" data-act="energy" data-v="2" aria-pressed="false">Meh</button><button type="button" data-act="energy" data-v="3" aria-pressed="false">Okay</button><button type="button" data-act="energy" data-v="4" aria-pressed="false">Good</button><button type="button" data-act="energy" data-v="5" aria-pressed="false">Fired up</button>
+          </div>
+          <p>Want more of this?</p>
+          <div class="seg" role="group" aria-label="Want more of this?">
+            <button type="button" data-act="more" data-v="1" aria-pressed="false">Yes</button><button type="button" data-act="more" data-v="0" aria-pressed="false">No</button>
+          </div>
+          <p id="energyFb" class="fb" aria-live="polite"></p>
+        </section>
+        <section class="card realday" id="realday"><h3 id="rdTitle">A real day</h3><ul id="rdList"></ul><p id="rdPath" class="mute"></p></section>
+        <button type="button" class="btn primary big next" id="nextBtn" data-act="next">Next room</button>
+      </div>
+    </div>
+    <aside class="roomside" id="side" aria-label="The Observer's notebook and the agent log">
+      <div class="nb" id="nb">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab" role="tab" id="tabNb" aria-controls="pNb" aria-selected="true" data-act="tab" data-v="nb">Notebook <span id="nbN"></span></button>
+          <button type="button" class="tab" role="tab" id="tabLog" aria-controls="pLog" aria-selected="false" data-act="tab" data-v="log">Agent log <span id="logN"></span></button>
+        </div>
+        <div class="panel" id="pNb" role="tabpanel" aria-labelledby="tabNb">
+          <h3>The Observer's notebook</h3>
+          <p class="small mute">Live signals, measured by code</p>
+          <dl class="sigs" id="sigs"></dl>
+          <ol class="notes" id="notes" aria-live="polite"></ol>
+          <details class="earlier" id="earlier" hidden><summary id="earlierSum">Earlier rooms</summary><ol class="notes" id="earlierList"></ol></details>
+          <p class="small mute nbfoot">Everything the AI writes about you appears here.</p>
+        </div>
+        <div class="panel" id="pLog" role="tabpanel" aria-labelledby="tabLog" hidden>
+          <div class="logbox"><ol class="rows"></ol><p class="totals"></p></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ===== Profile ===== -->
+<section id="profile" class="view wrap" hidden aria-labelledby="pfHead">
+  <div class="pfhead">
+    <p id="pfWho" class="mute">Your profile</p>
+    <h1 id="pfHead">Your profile</h1>
+    <div class="seg" id="audSeg" role="group" aria-label="Who is reading">
+      <button type="button" data-act="aud" data-v="student" aria-pressed="true">For the student</button><button type="button" data-act="aud" data-v="parents" aria-pressed="false">For parents</button>
+    </div>
+    <p id="pfStatus" class="small mute" aria-live="polite"></p>
+  </div>
+  <div class="pgrid">
+    <section class="card" aria-labelledby="chH">
+      <h2 id="chH">Spark × Skill</h2>
+      <div class="chart" id="chart"></div>
+      <details class="how"><summary>How we measure</summary>
+        <p>Skill = (quality - 1) / 4 x 100. Quality (1 to 5) comes from the Observer, or in practice mode from the rules: key ideas reached plus a correct retry.</p>
+        <p>Spark = 50% your energy rating + 20% wanting more + 15% curiosity (questions asked, up to 2) + 15% effort (words written, compared with your own average). Both run from 0 to 100, and 60 splits the quadrants. Code measures the signals, so anyone can check them.</p>
+      </details>
+    </section>
+    <div class="stack">
+      <section class="card fit" id="pfFit"></section>
+      <section class="card" aria-labelledby="mjH"><h2 id="mjH">Majors to explore next</h2><ol class="majors" id="pfMajors"></ol></section>
+    </div>
+    <section class="card span2" aria-labelledby="evH"><h2 id="evH">Evidence per room</h2><div class="evidence" id="pfRooms"></div></section>
+    <section class="card" aria-labelledby="shH"><h2 id="shH">Interest shape</h2><p class="small mute">Relative to your strongest side.</p><div class="bars" id="bars"></div></section>
+    <section class="card" aria-labelledby="m2H"><h2 id="m2H">Month 2 plan</h2><ul id="pfM2"></ul><h2>Study now</h2><ul id="pfStudy"></ul></section>
+    <section class="card span2 honest"><p id="pfHonest"></p></section>
+    <section class="card" aria-labelledby="scH"><h2 id="scH">What a school sees</h2><p class="small mute">Sample class, fictional. No names.</p><p>Grade 12B, 24 students: strongest sparks</p><div class="bars" id="school"></div></section>
+    <details class="card logcard"><summary><h2>Agent log</h2> <span class="mute small">time and cost of every AI call</span></summary><div class="logbox"><ol class="rows"></ol><p class="totals"></p></div></details>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn primary" data-act="copy">Copy profile</button>
+    <button type="button" class="btn" data-act="delete">Delete everything</button>
+    <button type="button" class="btn" data-act="again">Start over</button>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p>Prototype for the Dubai Create AI Agents Championship, Best Youth AI Agent. Fictional students. Nothing is sold.</p>
+  <p>This page stores nothing. Closing the tab deletes everything.</p>
+  <p id="pubLink" hidden></p>
+</footer>
+
+<!-- ===== Before you start ===== -->
+<dialog id="consent" aria-labelledby="cTitle">
+  <div class="dlg">
+    <h2 id="cTitle">Before you start</h2>
+    <p>In the real program, a parent or guardian approves first. In this demo that step is shown, not real.</p>
+    <p class="approval">Parent approval: <b>approved (demo)</b></p>
+    <p>What the AI notes: what you type, time in each room, how you rate your energy. Never: your name, school, photos or location. You see every note.</p>
+    <p id="cLive" class="mute"></p>
+    <fieldset><legend>Rooms</legend>
+      <label class="check"><input type="checkbox" name="room" value="med" checked> Clinic, Medicine</label>
+      <label class="check"><input type="checkbox" name="room" value="eng" checked> Site office, Engineering</label>
+      <label class="check"><input type="checkbox" name="room" value="des" checked> Studio, Design</label>
+    </fieldset>
+    <label class="check req"><input type="checkbox" id="cAgree"> I'll play a made-up student and won't type real personal details.</label>
+    <p class="fb" id="cFb" aria-live="polite"></p>
+    <div class="row end"><button type="button" class="btn" data-act="cancel">Cancel</button><button type="button" class="btn primary" id="cStart" data-act="start">Start</button></div>
+  </div>
+</dialog>
+
+<!-- ===== Safety card ===== -->
+<dialog id="safety" aria-labelledby="sTitle">
+  <div class="dlg">
+    <h2 id="sTitle">Let's pause here</h2>
+    <p>It sounds like something hard is going on. You don't have to handle it alone. Please talk to someone you trust today: a parent, a teacher or your school counselor. If you're in danger right now, call 999 in the UAE, or your local emergency number.</p>
+    <div class="row"><button type="button" class="btn primary" data-act="safe-back">I'm okay, back to the room</button><button type="button" class="btn" data-act="safe-end">End the session</button></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
