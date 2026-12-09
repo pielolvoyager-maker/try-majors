@@ -2027,7 +2027,7 @@ function campusInit() {
     if (e.key === "Enter") { e.preventDefault(); const b = $("#results button"); if (b) b.click(); }
     if (e.key === "Escape") { find.value = ""; CV.q = ""; applyLight(); }
   });
-  const want = reduced() || !CAT.faculties.length ? "list" : "3d";
+  const want = CAT.faculties.length ? "3d" : "list"; // reduced motion keeps the 3D campus, just still: no fly-in, no spin
   setView(want, true);
   if (!window.TryCampus) {
     addEventListener("trycampus", () => safe(() => { if (CV.mode === "3d") mountCampus(); }), { once: true });
@@ -2108,7 +2108,7 @@ function applyLight() {
   $("#results").hidden = !CV.q;
   $("#results").replaceChildren(...(CV.q ? (hits.length ? hits.slice(0, 8).map(m => h("li", {}, h("button", { type: "button", "data-act": "pick-major", "data-id": m.id, style: `--fc:${FAC[m.faculty].color}` }, h("span", { class: "fdot", "aria-hidden": "true" }), h("b", {}, m.name), h("span", { class: "small mute" }, ` ${FAC[m.faculty].name}`))))
     : [h("li", { class: "small mute none" }, "No major matches that yet. Try another word.")]) : []));
-  $("#findCount").textContent = on ? `${plural(hits.length, "major")} light up${CV.lit.length ? `: ${CV.lit.map(k => RIASEC.find(x => x[0] === k)[1]).join(", ")}` : ""}.` : "";
+  $("#findCount").textContent = on ? `${plural(hits.length, "major")} light${hits.length === 1 ? "s" : ""} up${CV.lit.length ? `: ${CV.lit.map(k => RIASEC.find(x => x[0] === k)[1]).join(", ")}` : ""}.` : "";
   $$("#clist [data-id]").forEach(li => { const m = MAJ[li.dataset.id]; li.classList.toggle("lit", on && matches(m)); li.classList.toggle("dim", on && !matches(m)); });
   $$("#clist .fcard").forEach(c => c.classList.toggle("dim", on && !per[c.dataset.fac]));
   $$("#fpList .mcard").forEach(c => c.classList.toggle("lit", !!isLit(MAJ[c.dataset.id])));
