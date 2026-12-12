@@ -4,7 +4,7 @@
   var KEY = "try.motion", LEVELS = ["full", "calm", "off"], root = document.documentElement;
   var mq = null;
   try { mq = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null; } catch (e) { mq = null; }
-  function saved() { try { var v = localStorage.getItem(KEY); return LEVELS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
+  function saved() { try { var v = sessionStorage.getItem(KEY); return LEVELS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
   function osReduced() { return !!(mq && mq.matches); }
   var cur = saved() || (osReduced() ? "calm" : "full");
   root.dataset.motion = cur;
@@ -13,7 +13,7 @@
     if (LEVELS.indexOf(level) < 0) return;
     var changed = level !== cur;
     cur = level;
-    if (store) { try { localStorage.setItem(KEY, level); } catch (e) { /* storage blocked: the choice lasts for this page */ } }
+    if (store) { try { sessionStorage.setItem(KEY, level); } catch (e) { /* storage blocked: the choice lasts for this page */ } }
     root.dataset.motion = level;
     sync();
     if (changed) { try { window.dispatchEvent(new Event("trymotion")); } catch (e) { /* very old browser */ } }

@@ -387,6 +387,7 @@ function teamWork(agent, d, isAI, tok = S.token) { // d = +1 when a step starts,
   if (tok !== S.token) return;
   const t = teamOf(agent); if (!t) return;
   TS.work[t.id] = Math.max(0, (TS.work[t.id] || 0) + d);
+  if (d > 0 && !TS.pulsed && t.id !== "student") { TS.pulsed = true; const b = $("#btsBtn"); if (b) { b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); } }
   if (isAI) TS.stream = Math.max(0, TS.stream + d); // the Guard reads every streamed reply before it shows
   teamRender();
 }
@@ -455,6 +456,7 @@ function teamRender() {
     if (box.dataset.k !== key) { box.dataset.k = key; box.replaceChildren(main, cost ? h("span", { class: "team-cost" }, ` · ${cost}`) : ""); }
     el.setAttribute("aria-label", `${t.name}: ${st === "idle" ? "idle" : `${main}${cost ? `, ${cost}` : ""}`}${n ? `, ${plural(n, "step")}` : ""}. Opens its log.`);
   }
+  $$("#btsBtn .bts-dots i").forEach(d => d.classList.toggle("on", d.dataset.v === "guard" ? TS.stream > 0 : !!TS.work[d.dataset.v]));
   const tot = $("#teamTotal"); if (tot) { const [a, b] = teamTotal(), k = a + b; if (tot.dataset.k !== k) { tot.dataset.k = k; tot.replaceChildren(h("b", {}, a), h("span", {}, b)); } }
 }
 function teamDock() { // the dock shows in a room, and on the profile of an autopilot run
@@ -551,6 +553,7 @@ function show(id) {
   const el = $("#" + id); el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter");
   window.scrollTo(0, 0);
   if (id === "home") { homeStatus(); mountCampus(); } else if (window.TryCampus) window.TryCampus.dispose(); // the campus is disposed when you leave it
+  if (id !== "room") { sceneDispose(); dalilOpen(false); }
   teamDock();
 }
 function reset() {
@@ -559,7 +562,7 @@ function reset() {
   clearTimeout(RP.t); Object.assign(RP, { q: [], i: 0, on: false, busy: false, skip: false, manual: false, acting: false, dalil: false });
   Object.assign(S, { mode: null, rooms: [], ri: -1, R: null, res: {}, log: [], prof: null, aud: "student", memo: {}, flow: null, lang: null, byAuto: false });
   if (AP) { AP.stopped = true; AP = null; }
-  Object.assign(TS, { work: {}, last: {}, n: {}, stream: 0, gPass: 0, gBlock: 0, gLast: "" }); teamFilter(null);
+  Object.assign(TS, { work: {}, last: {}, n: {}, stream: 0, gPass: 0, gBlock: 0, gLast: "", pulsed: false }); teamFilter(null); btsBack(); sceneDispose();
   $$(".auto-summary").forEach(e => e.remove()); CV.beacon = null; CV.beaconOn = false;
   hush();
   $("#chat").replaceChildren(); $("#notes").replaceChildren(); $("#earlierList").replaceChildren(); $("#earlier").hidden = true;
@@ -613,6 +616,7 @@ function enterRoom(i, st = 0, lead) {
   buildExplainer(R); buildMap(R); buildWork(R); buildReal(R, i === S.rooms.length - 1); dalilReset(R);
   stamps(); signals(); noteCount(); setBusy(false);
   show("room");
+  sceneMount(R);
   goStation(st, { lead });
 }
 
@@ -623,11 +627,12 @@ function goStation(i, o = {}) {
   if (i !== 0) exPause(R);
   R.st = i;
   $$("#room .station").forEach((s, j) => (s.hidden = j !== i));
+  $("#room").dataset.st = String(i); sceneStation(R, i);
   $$("#stepper .step").forEach((b, j) => (j === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
   if (i === 2) { if (R.t3 == null) R.t3 = R.secs; openMentor(R); }
   if (i === 3) energyGate(R);
   composer(); chips(); stationMarks(); dalilLead(R, o.lead);
-  if (RP.dalil && PHONE.matches) { dalilOpen(false); RP.dalil = false; }
+  if (RP.dalil) { dalilOpen(false); RP.dalil = false; }
   if (o.user || o.scroll) $("#stepper").scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   if (o.user) { const hd = $(`#st${i} .sthead`); if (hd) hd.focus({ preventScroll: true }); }
 }
@@ -770,9 +775,11 @@ function closeSubject() {
 /* ----- Station 3: try the work ----- */
 function buildWork(R) {
   const room = R.room;
-  $("#avatar").textContent = room.mentor[2]; $("#mName").textContent = room.mentor[0]; $("#mRole").textContent = room.mentor[1];
+  $("#avatar").replaceChildren(person(room.mentor[0], roomInk(R)));
+  $("#mName").textContent = room.mentor[0]; $("#mRole").textContent = room.mentor[1];
   $("#taskText").textContent = room.task;
-  $("#chat").replaceChildren();
+  $("#chat").replaceChildren(); chatAll(false);
+  R.own = false; R.reasonList = [];
   $("#msg").value = "";
   $("#after").hidden = true;
   ["#coachTip", "#coachRetry", "#coachFb"].forEach(s => ($(s).textContent = ""));
@@ -795,17 +802,31 @@ function chips() {
 function composer() {
   const R = S.R, cfg = R && R.st === 2 && R.phase === "task" && !R.final ? TOOLS[R.id].ready(R) : null;
   $("#composer").hidden = !cfg; $("#composerNote").hidden = !cfg;
+  todoShow();
   if (!cfg) return;
-  $("#msgLab").textContent = cfg.label; $("#send").textContent = cfg.button;
+  const t = TOOLS[R.id], list = !R.own && !S.byAuto && !watching() && t.reasons ? t.reasons(R) : [];
+  R.reasonList = list;
+  const pick = list.length > 0;
+  $("#msgLab").textContent = pick ? cfg.pick || "Why? Tap the reason that fits" : cfg.label; $("#send").textContent = cfg.button;
   $("#msg").placeholder = watching() ? "Noor types here in the replay" : cfg.ph;
+  $("#reasons").hidden = !pick; $("#crow").hidden = pick; $("#composerNote").hidden = pick;
+  const key = pick ? list.join("|") : "";
+  if ($("#reasons").dataset.k !== key) {
+    $("#reasons").dataset.k = key;
+    $("#reasons").replaceChildren(...list.map((r, i) => h("button", { type: "button", class: "reason", "data-act": "reason", "data-i": i, "data-busy": "" }, h("span", { class: "rq", "aria-hidden": "true" }, "“"), h("span", {}, r))),
+      ...(pick ? [h("button", { type: "button", class: "reason own", "data-act": "own" }, svgIcon("pen", "ri"), h("span", {}, "Write my own"))] : []));
+  }
 }
 function bubble(who, text, pending) {
   const R = S.R, name = { mentor: R && R.room.mentor[0], coach: "Coach", me: watching() ? "Noor" : S.byAuto ? "Simulated student" : "You", guard: "Guard" }[who];
   const el = h("div", { class: `msg ${who}${pending ? " pending" : ""}` }, name ? h("span", { class: "who" }, name) : null, h("p", { class: "txt", dir: "auto" }, text));
-  $("#chat").append(el); scrollChat();
+  $("#chat").append(el); scrollChat(); chatCount();
+  if (who === "mentor" && !pending) sceneSay(text, "mentor");
   return el;
 }
-function setBubble(el, text) { el.classList.remove("pending"); $(".txt", el).textContent = text; scrollChat(); }
+function setBubble(el, text) { el.classList.remove("pending"); $(".txt", el).textContent = text; scrollChat(); if (el.classList.contains("mentor")) sceneSay(text, "mentor"); }
+function chatCount() { const n = $("#chat").children.length, b = $("#chatAll"); b.hidden = n < 2; }
+function chatAll(on) { $("#chat").classList.toggle("full", on); const b = $("#chatAll"); b.setAttribute("aria-expanded", String(on)); b.textContent = on ? "Show only the last message" : "Show the conversation"; chatCount(); scrollChat(); }
 function scrollChat() { const c = $("#chat"); c.scrollTop = c.scrollHeight; }
 let busyFocus = null; // the control a turn disabled while it had focus, given focus back afterwards
 function setBusy(b) {
@@ -874,6 +895,7 @@ function dalilLead(R, kind) {
   $("#dLead").replaceChildren(...rich(pair[0], R.room));
   $("#dTodo").replaceChildren(...rich(pair[1], R.room));
   $("#dPeek").textContent = plain(pair[0], R.room);
+  todoShow();
   dalilLast = null; dalilShow();
   speak(`${pair[0]} ${pair[1]}`);
 }
@@ -894,10 +916,11 @@ function dalilSet(li, text, o = {}) {
   speak(o.rich ? plain(text) : text);
 }
 function dalilSay(text) { dalilItem("dalil", text, { rich: true }); speak(plain(text)); }
-function dalilOpen(on) {
-  const d = $("#dalil"), b = $("#dToggle"); d.classList.toggle("open", on);
-  b.setAttribute("aria-expanded", String(on)); b.textContent = on ? "Close" : "Open";
+function dalilOpen(on, focus) {
+  const d = $("#dalil"), b = $("#dToggle"), fab = $("#dalilFab"); d.classList.toggle("open", on);
+  b.setAttribute("aria-expanded", String(on)); fab.setAttribute("aria-expanded", String(on)); fab.classList.toggle("on", on);
   if (on) dalilShow();
+  if (focus) (on ? b : fab).focus({ preventScroll: true });
 }
 function dalilBusy(b) {
   if (S.R) S.R.dBusy = b;
@@ -915,7 +938,7 @@ async function explain(k) {
   else if (kind === "a") { name = ARCH.name; base = ARCH.explain; }
   else return;
   if (R.dBusy) return toast("Dalil is still answering.");
-  if (PHONE.matches) dalilOpen(true);
+  dalilOpen(true);
   const tok = S.token, me = dalilItem("me", `Explain: ${name}`), li = dalilItem("dalil", "Thinking…", { pending: true }), memoKey = `${R.id}|${k}`;
   let text = base, row = null;
   dalilBusy(true);
@@ -1116,14 +1139,18 @@ function taskDone(R) {
   addNote(R, "Measured", `Measured in the ${R.room.tool.name}: ${TOOLS[R.id].measures(R).map(([k, v]) => `${k} ${v}`).join(" · ")}.`);
   chips(); composer(); stamps(); stationMarks(); energyGate(R);
   $("#after").hidden = false;
-  refocus($("#coachH")); // the answer box is gone, so the Coach is next
+  const idea = R.room.generic ? R.room.gen.rule : R.room.coach && R.room.coach.tip;
+  const idea2 = R.room.generic ? idea : null; $("#resIdea").replaceChildren(h("b", {}, "The idea to take away: "), idea2 || ""); $("#resIdea").hidden = !idea2;
+  if (SC.on) safe(() => window.TryRoom3D.celebrate());
+  spotSync(R);
+  refocus($("#resH")); // the answer box is gone, so the result is next
   dalilLead(R);
   if (isLive()) liveAfter(R);
   else {
     if (S.mode === "try") practiceObserver(R);
     coachShow(R, R.room.coach.tip, R.room.coach.retry); logRow("Coach", "gave one tip and a retry");
   }
-  setTimeout(() => view("#coach"), 250);
+  setTimeout(() => view("#result"), 250);
 }
 function practiceObserver(R) {
   [R.k1, R.k2].forEach((hit, i) => addNote(R, "Observer (practice)", R.room.tool.notes[i][hit ? 0 : 1]));
@@ -1842,7 +1869,7 @@ function roomFromMajor(m) { // a catalog major becomes a room the v2 stations, D
     id: m.id, generic: true, cat: m, gen: m.task, color: f.color, faculty: f.name, major: m.name, place: P.place, dims: m.riasec.slice(0, 2),
     mentor: [m.mentor[0], m.mentor[1], initials(m.mentor[0])],
     persona: `${m.mentor[0]}, ${role}, played by an AI for a high-school student who is trying ${m.name}. Warm, encouraging, brief, plain English for a 15 to 18 year old. Never ask for personal details.`,
-    task: m.task.setup, open: `Hi, I'm ${m.mentor[0]}, an AI playing ${aRole(role)} today. ${m.task.setup} ${P.open}`, keys: m.task.rule,
+    task: m.task.setup, open: `Hi, I'm ${m.mentor[0]}, an AI playing ${aRole(role)} today. ${P.open}`, keys: m.task.rule,
     explainer: { title: `${m.name} in under a minute`, scenes },
     map: { span: `${m.years}. ${m.oneLine}`, school: m.school, years, after: [], careers: m.careers, neighbor: false },
     subjects, terms: {},
@@ -1946,97 +1973,364 @@ function fixOk(text, fix) { // the typed fix is right when it holds the fixed li
   const hit = got.filter(Boolean).length, must = a.every((t, i) => got[i] || /^[a-z_]+$/.test(t)); // every symbol and number must be there
   return hit / a.length >= 0.75 && must && b.length <= a.length * 2 + 4;
 }
-function chartSvg(c) {
-  const n = c.values.length, W = 560, H = 250, l = 44, b = 34, t = 26, max = Math.max(...c.values.map(Number), 1) * 1.15, bw = (W - l - 12) / n;
-  const X = i => l + bw * i + bw / 2, Y = v => t + (1 - v / max) * (H - t - b);
-  const kids = [sv("line", { x1: l, y1: H - b, x2: W - 6, y2: H - b, class: "g-ax" }), sv("line", { x1: l, y1: t - 8, x2: l, y2: H - b, class: "g-ax" })];
-  if (c.kind === "line") kids.push(sv("polyline", { class: "g-line", points: c.values.map((v, i) => `${X(i)},${Y(v)}`).join(" ") }));
-  c.values.forEach((v, i) => {
-    kids.push(c.kind === "line" ? sv("circle", { class: "g-pt", "data-i": i, cx: X(i), cy: Y(v), r: 7 }) : sv("rect", { class: "g-pt", "data-i": i, x: X(i) - bw * 0.32, y: Y(v), width: bw * 0.64, height: Math.max(2, H - b - Y(v)), rx: 4 }));
-    kids.push(sv("text", { class: "g-val", "data-i": i, x: X(i), y: Y(v) - 10, "text-anchor": "middle" }, String(v)));
-    kids.push(sv("text", { class: "g-lab", x: X(i), y: H - b + 20, "text-anchor": "middle" }, String(c.labels[i])));
-  });
-  return sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "gchart", role: "img", "aria-label": `A ${c.kind} chart of ${c.unit}. Read each point with the buttons below.` }, kids);
+/* ===== v5: the room as a place. Icons by keyword, drawn people, the scene slot (3D or a poster), Behind the scenes, the one instruction line ===== */
+Object.assign(ICON, {
+  lungs: ip("M46 30 C30 26 18 50 20 74 C22 86 40 84 44 74 C46 64 46 44 46 30 Z") + ip("M54 30 C70 26 82 50 80 74 C78 86 60 84 56 74 C54 64 54 44 54 30 Z") + ip("M50 12 V40 M50 40 L44 46 M50 40 L56 46"),
+  thermo: ir(42, 12, 16, 54, 8) + ic(50, 74, 13) + ip("M50 30 V68"),
+  clock: ic(50, 50, 34) + ip("M50 28 V50 L66 60"),
+  doc: ip("M26 12 H60 L76 28 V88 H26 Z") + ip("M60 12 V28 H76") + ip("M36 46 H66 M36 58 H66 M36 70 H56"),
+  face: ic(50, 50, 34) + ic(38, 44, 3) + ic(62, 44, 3) + ip("M38 62 C44 68 56 68 62 62"),
+  wrench: ip("M62 14 C50 14 44 26 48 36 L16 68 C12 72 12 80 18 84 C22 88 28 88 32 84 L64 52 C74 56 86 50 86 38 L74 46 L64 40 L62 28 L72 18 C68 15 65 14 62 14 Z"),
+  eye: ip("M10 50 C26 24 74 24 90 50 C74 76 26 76 10 50 Z") + ic(50, 50, 12),
+  quote: ip("M14 20 H86 V66 H44 L26 82 V66 H14 Z") + ip("M34 36 C29 40 29 47 34 51 M48 36 C43 40 43 47 48 51"),
+  photo: ir(12, 22, 76, 58, 8) + ic(36, 42, 7) + ip("M12 72 L36 54 L52 66 L66 52 L88 70"),
+  rumour: ip("M12 22 H62 V54 H34 L22 66 V54 H12 Z") + ip("M70 36 H88 V70 H80 V82 L68 70 H44 V62"),
+  hash: ip("M38 14 L30 86 M68 14 L60 86 M18 36 H86 M14 64 H82"),
+  tag: ip("M14 14 H50 L88 52 L52 88 L14 50 Z") + ic(32, 32, 7),
+  bell: ip("M24 70 C30 62 28 46 30 38 C34 24 44 20 50 20 C56 20 66 24 70 38 C72 46 70 62 76 70 Z") + ip("M44 80 C46 86 54 86 56 80") + ip("M50 12 V20"),
+  lock: ir(22, 44, 56, 42, 8) + ip("M34 44 V32 C34 14 66 14 66 32 V44") + ip("M50 60 V70"),
+  clip: ir(20, 18, 60, 72, 8) + ir(36, 10, 28, 16, 5) + ip("M32 44 H68 M32 58 H68 M32 72 H54"),
+  check: ip("M18 52 L40 74 L82 28"),
+  pause: ic(50, 50, 34) + ip("M42 36 V64 M58 36 V64"),
+});
+const KW = [[/microphone|\bmic\b|podcast/, "mic"], [/heart|pulse|blood pressure/, "heart"], [/breath|lung|oxygen|cough/, "lungs"], [/temperature|fever|thermo|heat|\bcold\b/, "thermo"],
+  [/appetite|food|meal|\beat|lunch|breakfast|dinner|snack|plate|kitchen|menu|cake/, "plate"], [/blood|fluid|water|drink|urine|rain|river|leak/, "water"],
+  [/colou?r|skin|face|lips|pale|mood|smile|pain|hurt|ache/, "face"], [/doctor|nurse|clinic|hospital|patient/, "stethoscope"], [/pill|medicine|drug|dose/, "pill"],
+  [/camera|photo|picture|image|video|film|footage|shutter|lens/, "camera"], [/drone|flight|\bfly|plane|airport|travel|trip/, "plane"], [/costume|cloth|shirt|dress|uniform|fabric/, "shirt"],
+  [/sound|audio|music|song|noise/, "music"], [/light|lamp|\bsun|bright/, "sun"], [/power|battery|electric|volt|energy/, "bolt"], [/password|login|lock|secur|access|\bkey/, "lock"],
+  [/network|server|computer|wifi|internet|router|cable|software|\bapp\b|website|\bcode/, "chip"], [/time|hour|\bday|late|clock|minute|week|schedule|deadline|tomorrow|speed|spin/, "clock"],
+  [/report|record|note|file|document|letter|\blog|form|copy|paper|written|contract|label/, "doc"], [/people|staff|team|crew|customer|client|crowd|user|visitor|student|guest|audience/, "users"],
+  [/cost|price|money|budget|\bpay|cash|coin|sales|profit|\bfee|rent/, "coins"], [/machine|engine|tool|repair|part|pump|motor|wrench|crack|bolt/, "wrench"],
+  [/rock|soil|layer|ground|mountain|hill/, "mountain"], [/plant|leaf|tree|crop|seed|garden|grass/, "leaf"], [/germ|bacteria|cell|sample|\blab|microscope|virus|culture/, "microscope"],
+  [/chemical|acid|liquid|solution|\bmix/, "flask"], [/\bmap|route|location|place|where|site|city|town/, "map"], [/build|house|room|wall|floor|space|office|shop|store/, "house"],
+  [/sign|alert|alarm|warning|bell/, "bell"], [/\beye|\bsee|look|view|vision/, "eye"], [/market|\bad\b|advert|brand|poster|slogan|promot/, "megaphone"],
+  [/book|read|story|library|class|lesson/, "book"], [/chart|graph|trend|growth|rate|percent|score/, "chart"], [/animal|\bpet|\bdog|\bcat\b|\bvet|paw/, "paw"],
+  [/ship|boat|port|cargo/, "ship"], [/truck|deliver|transport|\bcar\b/, "truck"], [/size|length|width|distance|height|measure/, "ruler"]];
+const iconFor = (t, fb = "clip") => { const s = String(t).toLowerCase(); for (const [re, k] of KW) if (re.test(s) && ICON[k]) return k; return fb; };
+const CHOICE_KW = [[/nothing|ignore|no need|carry on|keep going/, "pause"], [/doctor|\bcall\b|\btell|report|alert|warn|escalat/, "bell"], [/tomorrow|later|\bwait|again/, "clock"], [/stop|close|shut|\bban|block/, "lock"]];
+const choiceIcon = t => { const s = String(t).toLowerCase(); for (const [re, k] of CHOICE_KW) if (re.test(s)) return k; return iconFor(t, "check"); };
+function svgIcon(name, cls = "gi") { const s = sv("svg", { viewBox: "0 0 100 100", class: cls, "aria-hidden": "true", focusable: "false" }); s.innerHTML = ICON[name] || ICON.clip; return s; }
+const hashOf = s => { let x = 7; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
+const SKIN = ["#f6d7bd", "#eac09a", "#d29e74", "#b07850", "#8a5638", "#5e3a26"], HAIR = ["#231710", "#3b2618", "#6b4224", "#a8743a", "#151515", "#7a7570"], SCARF = ["#3d5a80", "#8d5b8c", "#c46b4a", "#2f6f62", "#6b6f86", "#b4846c"];
+function person(name, color, o = {}) { // a drawing, never a real person: skin, hair and style from a hash of the name, the top in the faculty colour
+  const k = hashOf(name), skin = SKIN[k % 6], hair = HAIR[(k >> 3) % 6], style = (k >> 6) % 5, scarf = SCARF[(k >> 9) % 6], g = [];
+  if (!o.bare) g.push(sv("circle", { class: "pp-bg", cx: 50, cy: 50, r: 50 }));
+  if (style === 1) g.push(sv("path", { d: "M29 46 C27 18 73 18 71 46 L74 78 L26 78 Z", style: `fill:${hair}` }));
+  if (style === 4) g.push(sv("path", { d: "M27 50 C25 16 75 16 73 50 L80 86 C66 78 34 78 20 86 Z", style: `fill:${scarf}` }));
+  g.push(sv("path", { d: "M10 106 C10 80 30 69 50 69 C70 69 90 80 90 106 Z", style: `fill:${color}` }));
+  g.push(sv("rect", { x: 44, y: 57, width: 12, height: 15, rx: 4, style: `fill:${skin}` }));
+  g.push(sv("path", { d: "M42 70 L50 79 L58 70", class: "pp-collar" }));
+  g.push(sv("ellipse", { cx: 50, cy: 44, rx: 16.5, ry: 19, style: `fill:${skin}` }));
+  if (style === 0 || style === 2) g.push(sv("path", { d: "M33 43 C31 24 43 21 51 22 C62 22 70 29 67 43 C64 34 57 31 50 31 C43 31 37 34 33 43 Z", style: `fill:${hair}` }));
+  if (style === 1) g.push(sv("path", { d: "M33 44 C31 23 69 23 67 44 C62 32 50 30 42 34 C38 36 35 40 33 44 Z", style: `fill:${hair}` }));
+  if (style === 2) g.push(sv("circle", { cx: 50, cy: 21, r: 8, style: `fill:${hair}` }));
+  if (style === 3) [[36, 32], [43, 26], [51, 24], [59, 26], [65, 32], [34, 40], [66, 40]].forEach(([x, y]) => g.push(sv("circle", { cx: x, cy: y, r: 7, style: `fill:${hair}` })));
+  if (style === 4) g.push(sv("path", { d: "M32 42 C34 24 66 24 68 42 C62 33 38 33 32 42 Z", style: `fill:${scarf}` }));
+  g.push(sv("circle", { class: "pp-eye", cx: 44, cy: 45, r: 2.3 }), sv("circle", { class: "pp-eye", cx: 56, cy: 45, r: 2.3 }), sv("path", { class: "pp-mouth", d: "M44 53 C47 56.5 53 56.5 56 53" }));
+  return sv("svg", { viewBox: "0 0 100 100", class: `person${o.bare ? " bare" : ""}${o.cls ? ` ${o.cls}` : ""}`, "aria-hidden": "true", focusable: "false" }, g);
+}
+const firstSent = s => (String(s).match(/^.*?[.!?](?=\s|$)/) || [String(s)])[0];
+function todoShow() { // the one instruction line at the top of the station card
+  const R = S.R; if (!R) return;
+  const t = TOOLS[R.id];
+  let step = "", text = "";
+  if (R.st === 2 && t.todo && !R.retryOn) [step, text] = t.todo(R);
+  else if (R.lead) text = firstSent(plain(R.lead[1], R.room));
+  const st = $("#doStep"); st.textContent = step; st.hidden = !step;
+  if ($("#doNow").textContent !== text) $("#doNow").textContent = text;
+}
+// Behind the scenes: the notebook, the agent log and the team dock show only when it is on
+const BTS = { prev: null };
+function btsSet(on, save = true) {
+  document.documentElement.dataset.bts = on ? "on" : "off";
+  const b = $("#btsBtn"); if (b) b.setAttribute("aria-pressed", String(on));
+  if (save) { BTS.prev = null; try { sessionStorage.setItem("try.bts", on ? "on" : "off"); } catch (_) { /* storage blocked here */ } }
+  teamDockSize();
+}
+function btsTemp() { if (BTS.prev == null) BTS.prev = document.documentElement.dataset.bts === "on"; btsSet(true, false); }
+function btsBack() { if (BTS.prev == null) return; const p = BTS.prev; BTS.prev = null; btsSet(p, false); }
+// The scene: lane D's 3D room when it can run, a drawn poster when it cannot
+const FAC_ICON = { health: "stethoscope", engineering: "gear", computing: "code", sciences: "flask", business: "chart", design: "compass", arts: "camera", law: "scales", social: "users", education: "book", environment: "leaf", services: "plane" };
+const FAC_PROPS = { health: ["heart", "pill", "thermo"], engineering: ["bridge", "wrench", "bolt"], computing: ["chip", "robot", "globe"], sciences: ["microscope", "atom", "dna"], business: ["coins", "briefcase", "chart"], design: ["ruler", "palette", "building"], arts: ["film", "mic", "music"], law: ["gavel", "book", "shield"], social: ["globe", "book", "megaphone"], education: ["pen", "child", "book"], environment: ["tree", "sun", "water"], services: ["plate", "map", "ball"] };
+const LAB_FAC = { med: "health", eng: "engineering", des: "design" };
+const SC = { on: false, spots: false, last: "", lastT: 0 };
+const facOf = R => { const c = majorOf(R.id); return (c && c.faculty) || LAB_FAC[R.id] || "health"; };
+const roomInk = R => (FAC[facOf(R)] || { color: "#0d4b4b" }).color;
+function sceneMount(R) {
+  sceneDispose();
+  const el = $("#scene"), T = window.TryRoom3D, fac = facOf(R);
+  el.replaceChildren(); el.style.setProperty("--fc", roomInk(R));
+  let ok = false;
+  if (T && typeof T.supported === "function" && typeof T.mount === "function") {
+    try {
+      ok = !!T.supported() && T.mount(el, { faculty: fac, major: R.room.major, dark: isDark(), motion: motionLevel(), station: Math.max(1, R.st + 1),
+        mentor: { name: R.room.mentor[0], role: String(R.room.mentor[1]).replace(/\s*\(fictional\)\s*$/i, "") }, onPick: id => safe(() => spotPick(id)) }) === true;
+    } catch (_) { ok = false; }
+  }
+  SC.on = ok; SC.spots = false;
+  el.classList.toggle("s3d", ok); el.classList.toggle("s2d", !ok);
+  el.setAttribute("aria-label", ok ? `The ${R.room.place} in 3D. ${R.room.mentor[0]} is here.` : "The room");
+  if (!ok) { el.replaceChildren(poster(R, fac)); }
+}
+function poster(R, fac) {
+  const f = FAC[fac] || { name: "" }, ink = roomInk(R);
+  return h("div", { class: "poster", style: `--fc:${ink}` },
+    h("div", { class: "po-window", "aria-hidden": "true" }, h("i"), h("i")),
+    h("div", { class: "po-frame", "aria-hidden": "true" }, svgIcon(FAC_ICON[fac] || "book", "po-ic")),
+    h("div", { class: "po-text" }, h("span", { class: "po-kick", id: "poSt" }), h("b", { class: "po-name" }, R.room.place), h("span", { class: "po-major" }, `${R.room.major}${f.name ? ` · ${f.name}` : ""}`)),
+    h("div", { class: "po-who", "aria-hidden": "true" }, person(R.room.mentor[0], ink, { bare: true, cls: "po-person" }),
+      h("div", { class: "po-desk" }, (FAC_PROPS[fac] || []).map(p => h("span", { class: "po-prop" }, svgIcon(p, "po-pi"))))),
+    h("p", { class: "po-tag" }, h("b", {}, R.room.mentor[0]), h("span", {}, String(R.room.mentor[1]).replace(/\s*\(fictional\)\s*$/i, ""))));
+}
+function sceneStation(R, i) {
+  const k = $("#poSt"); if (k) k.textContent = `Station ${i + 1} of 4 · ${STATIONS[i]}`;
+  if (!SC.on) return;
+  try { window.TryRoom3D.setStation(i + 1); if (i === 2) spotsSet(R); else if (SC.spots) { window.TryRoom3D.clearSpots(); SC.spots = false; } } catch (_) { /* the scene is decoration: the tools still work */ }
+}
+function sceneSay(text, who) { if (SC.on && S.R && S.R.st === 2) safe(() => window.TryRoom3D.say(clip(String(text), 110), { who })); }
+function sceneDispose() { if (SC.on) { try { window.TryRoom3D.dispose(); } catch (_) { /* already gone */ } } SC.on = false; SC.spots = false; }
+const SPOT = { diagnose: ["clue", g => g.clues.map(c => c.label)], plan: ["item", g => g.items.map(c => c.label)], argue: ["ev", g => g.evidence.map(e => clip(e.text, 28))], experiment: ["var", g => g.vars.map(v => v.label)] };
+function spotsSet(R) {
+  if (!SC.on || !R.room.generic) return;
+  const g = R.room.gen, sp = SPOT[g.type]; if (!sp) return;
+  window.TryRoom3D.setSpots(sp[1](g).slice(0, 8).map((label, i) => ({ id: `${sp[0]}:${i}`, label })));
+  SC.spots = true; spotSync(R);
+}
+function spotSync(R) {
+  if (!SC.on || !SC.spots || R !== S.R || R.st !== 2) return;
+  const g = R.room.gen, sp = SPOT[g.type]; if (!sp) return;
+  sp[1](g).slice(0, 8).forEach((_, i) => safe(() => window.TryRoom3D.markSpot(`${sp[0]}:${i}`, GEN.spotState(R, i))));
+}
+function spotPick(id) { // a tap on a prop in the 3D room does what the same tile does
+  const now = performance.now(); if (id === SC.last && now - SC.lastT < 150) return; SC.last = id; SC.lastT = now;
+  const R = S.R; if (!R || R.st !== 2 || AP || watching() || typeof id !== "string" || !R.room.generic) return;
+  const [t, i] = id.split(":"); if (!t || i == null || !SPOT[R.room.gen.type] || SPOT[R.room.gen.type][0] !== t) return;
+  const el = GEN.target(R, t, i); if (el) view(el);
+  toolAct(t, i, "user");
+}
+const TRENDS = { up: "M12 30 L24 16 L36 30 M24 16 V40", down: "M12 26 L24 40 L36 26 M24 40 V16", steady: "M8 28 H38 M28 18 L38 28 L28 38" };
+const trendOf = t => { const s = String(t).toLowerCase();
+  if (/\b(lower|less|fewer|dropped|drops?|slower|down|fell|falling|decreas\w*|weaker|smaller|shorter|lost)\b/.test(s)) return "down";
+  if (/\b(higher|faster|more|rose|rising|up|increas\w*|bigger|stronger|longer|grew|spiked?)\b/.test(s)) return "up";
+  if (/\b(same|normal|fine|well|steady|usual|ok|okay|stable|good|no change)\b/.test(s)) return "steady";
+  return "note"; };
+const trendSvg = k => sv("svg", { viewBox: "0 0 48 48", class: `trend t-${k}`, "aria-hidden": "true" }, TRENDS[k] ? sv("path", { d: TRENDS[k] }) : sv("circle", { cx: 24, cy: 28, r: 6 }));
+const TREND_SAY = { up: ", going up", down: ", going down", steady: ", steady", note: "" };
+const ECG = (() => { let d = "M0 34"; for (let x = 0; x < 600; x += 100) d += ` H${x + 30} L${x + 36} 26 L${x + 42} 34 H${x + 48} L${x + 52} 8 L${x + 57} 52 L${x + 61} 34 H${x + 75} L${x + 82} 27 L${x + 90} 34 H${x + 100}`; return d; })();
+const isHealth = R => facOf(R) === "health";
+const low1 = s => String(s).charAt(0).toLowerCase() + String(s).slice(1);
+const clientName = c => { const m = String(c).replace(/\s*\(fictional\)\s*/i, "").trim().match(/([A-Z][a-z]+)$/); return m ? m[1] : "the client"; };
+const pushText = p => { const t = String(p).replace(/^[^:]{1,40}\bsays?:\s*/i, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
+const EVT = [[/rumou?r|heard|friend|neighbou?r|\bpost\b|online|shared|someone said|they say|social media|gossip|headline|\bfeel|\bthink|believe|opinion|guess/i, "rumour", "Rumour"],
+  [/photo|picture|video|image|camera|footage/i, "photo", "Photo"], [/\d|percent|%|number|figure|statistic|survey|\bdata\b|count|measured|study|average/i, "hash", "Number"],
+  [/said|told|confirmed|interview|quote|source|witness|worker|expert|official|stated|spokes/i, "quote", "Quote"], [/document|notes|record|report|letter|copy|written|paper|file|minutes|contract|\blaw\b|\blog\b|receipt/i, "doc", "Document"]];
+const evType = t => EVT.find(([re]) => re.test(t)) || [null, "clip", "Note"];
+function codeTokens(line) { // numbers, strings, operators and keywords in colour, like a real editor
+  const out = [], re = /("[^"]*"|'[^']*')|(\b\d+(?:\.\d+)?\b)|([=+\-*/<>!%]+)|(\b(?:if|else|for|while|return|show|print|def|function|let|var|const|and|or|not|true|false|in|then|end)\b)/g;
+  let last = 0, m;
+  while ((m = re.exec(line))) { if (m.index > last) out.push(line.slice(last, m.index)); out.push(h("span", { class: m[1] ? "tk-s" : m[2] ? "tk-n" : m[3] ? "tk-o" : "tk-k" }, m[0])); last = m.index + m[0].length; }
+  if (last < line.length) out.push(line.slice(last));
+  return out;
+}
+function codeFixes(g) { // the right fixed line and one or two lines that look close
+  const bugLine = String(g.lines[g.bug]);
+  if (/^(delete|remove)\b/i.test(String(g.fix).trim())) return [["Delete this line", true], [`Keep it: ${bugLine}`, false]];
+  const right = fixPart(g.fix), swap = { "*": "/", "/": "*", "+": "-", "-": "+", ">=": "<=", "<=": ">=", ">": "<", "<": ">", "==": "!=" };
+  const alt = right.replace(/>=|<=|==|[*/+\-<>]/, x => swap[x] || x), list = [[right, true]];
+  if (norm2(bugLine) !== norm2(right)) list.push([bugLine, false]);
+  if (alt !== right && norm2(alt) !== norm2(bugLine)) list.push([alt, false]);
+  return list;
+}
+const rot = (list, n) => list.map((_, i) => list[(i + n) % list.length]);
+const ROLE_TRAY = { change: "Change (one thing)", measure: "Measure (one thing)", keep: "Keep the same" };
+function gauge(s, id) { // a dial: the arc follows the slider, the needle moves on "Test it"
+  return sv("svg", { viewBox: "0 0 100 60", class: "gauge", id, "aria-hidden": "true" },
+    sv("path", { class: "ga-track", d: "M10 52 A40 40 0 0 1 90 52", pathLength: 100 }),
+    sv("path", { class: "ga-fill", d: "M10 52 A40 40 0 0 1 90 52", pathLength: 100 }),
+    sv("g", { class: "ga-needle" }, sv("line", { x1: 50, y1: 52, x2: 50, y2: 18 }), sv("circle", { cx: 50, cy: 52, r: 5 })));
+}
+function blueprint(R) { // one live picture from the slider values: a drawing with dimension lines
+  const g = R.room.gen, T = R.tool, sl = g.sliders, fr = s => (s ? Math.max(0, Math.min(1, (T.val[s.id] - s.min) / ((s.max - s.min) || 1))) : 0.5);
+  const a = sl[0], b = sl[1], c = sl[2], W = 50 + 170 * fr(a), H = b ? 22 + 96 * fr(b) : 70, x = 30, base = 140, y = base - H;
+  const kids = [sv("rect", { class: "bp-bg", x: 0, y: 0, width: 360, height: 190, rx: 10 }), sv("rect", { class: "bp-box", x, y, width: W, height: H, rx: 3 })];
+  if (c) kids.push(sv("rect", { class: "bp-fill", x: x + 3, y: base - H * fr(c) + 3, width: Math.max(0, W - 6), height: Math.max(0, H * fr(c) - 6) }));
+  kids.push(sv("path", { class: "bp-dim", d: `M${x} ${base + 10} V${base + 22} M${x + W} ${base + 10} V${base + 22} M${x} ${base + 16} H${x + W}` }),
+    sv("text", { class: "bp-t", x: x + W / 2, y: base + 38, "text-anchor": "middle" }, `${a.label}: ${num(T.val[a.id], a.unit)}`));
+  if (b) kids.push(sv("path", { class: "bp-dim", d: `M${x + W + 8} ${y} H${x + W + 20} M${x + W + 8} ${base} H${x + W + 20} M${x + W + 14} ${y} V${base}` }),
+    sv("text", { class: "bp-t", x: x + W + 24, y: y + H / 2 + 5 }, num(T.val[b.id], b.unit)));
+  return sv("svg", { viewBox: "0 0 360 190", class: "bp", role: "img", "aria-label": `Drawing: ${sl.map(s => `${s.label} ${num(T.val[s.id], s.unit)}`).join(", ")}` }, kids);
+}
+function balance(strong, weak) { // the weight of the picks: strong on the left, weak on the right
+  const ang = Math.max(-16, Math.min(16, (weak - strong) * 6)), r = ang * Math.PI / 180, L = [120 - 80 * Math.cos(r), 50 - 80 * Math.sin(r)], Rr = [120 + 80 * Math.cos(r), 50 + 80 * Math.sin(r)];
+  const pan = ([px, py], n, cls, lab) => sv("g", { class: cls }, sv("line", { x1: px, y1: py, x2: px, y2: py + 30 }), sv("path", { d: `M${px - 30} ${py + 30} H${px + 30} L${px + 22} ${py + 40} H${px - 22} Z` }),
+    ...Array.from({ length: n }, (_, i) => sv("rect", { class: "sc-w", x: px - 26 + (i % 4) * 13, y: py + 18 - Math.floor(i / 4) * 12, width: 11, height: 11, rx: 2 })), sv("text", { x: px, y: py + 58, "text-anchor": "middle" }, lab));
+  return sv("svg", { viewBox: "0 0 240 130", class: "scale", role: "img", "aria-label": `Balance: ${strong} strong, ${weak} weak` },
+    sv("path", { class: "sc-post", d: "M120 50 V120 M92 122 H148" }), sv("line", { class: "sc-beam", x1: L[0], y1: L[1], x2: Rr[0], y2: Rr[1] }), sv("circle", { class: "sc-pin", cx: 120, cy: 50, r: 6 }),
+    pan(L, strong, "sc-strong", `Strong ${strong}`), pan(Rr, weak, "sc-weak", `Weak ${weak}`));
 }
 const GEN = {
   init(R, v) {
     const g = R.room.gen;
-    R.tool = { v, type: g.type, seen: [], choice: null, val: {}, moved: [], pick: {}, shown: false, pushed: false, before: null, changed: false, looked: [], tries: [], found: false, sel: [], checked: false, on: [], role: {}, fin: null };
+    R.tool = { v, type: g.type, seen: [], choice: null, val: {}, moved: [], pick: {}, shown: false, pushed: false, before: null, changed: false, looked: [], tries: [], found: false, sel: [], checked: false, on: [], role: {}, fin: null,
+      mark: null, tested: false, needle: {}, locked: false, selV: null, cards: [] };
     if (g.type === "build") g.sliders.forEach(s => (R.tool.val[s.id] = Number(s.start)));
     GEN.mount(R);
   },
   mount(R) {
     const g = R.room.gen;
-    $("#toolH").textContent = R.room.tool.name;
-    $("#tool").replaceChildren(h("div", { class: `gen g-${g.type}` }, ...GEN.ui[g.type](R, g), h("div", { class: "grule", id: "gRule", hidden: "" })));
+    $("#toolH").textContent = g.type === "diagnose" && isHealth(R) ? "Patient monitor" : R.room.tool.name;
+    $("#tool").replaceChildren(h("div", { class: `gen g-${g.type}` }, ...GEN.ui[g.type](R, g)));
     GEN.sync(R);
+    if (SC.on && R.st === 2) safe(() => spotsSet(R));
   },
   ui: {
-    diagnose: (R, g) => [h("p", { class: "small mute" }, "Tap a clue to check it. Then make your call."),
-      h("ul", { class: "clues" }, g.clues.map((c, i) => h("li", {}, btn("clue", i, c.label, { class: "clue" }), h("p", { class: "find", id: `gf${i}`, hidden: "" })))),
-      h("fieldset", { class: "decide" }, h("legend", {}, "Your call"), h("div", { class: "choices" }, g.choices.map((c, i) => btn("choose", i, c.text, { class: "choice" }))), h("p", { class: "small mute", id: "gHint" }))],
-    build: (R, g) => [...g.sliders.map(s => h("div", { class: "gslider" }, h("label", { for: `gs-${s.id}` }, s.label),
-      h("div", { class: "gsrow" }, h("input", { type: "range", id: `gs-${s.id}`, min: s.min, max: s.max, step: s.step, value: s.start, "data-tin": "slider", "data-id": s.id, "data-busy": "" }),
-        h("output", { id: `go-${s.id}`, for: `gs-${s.id}` })))),
-      h("ul", { class: "grules", id: "gRules", "aria-live": "polite" })],
-    design: (R, g) => [h("p", { class: "small mute" }, `Your client: ${g.client}. Pick one option in each group.`),
-      ...g.groups.map((gr, gi) => h("fieldset", { class: "gpick" }, h("legend", {}, gr.name), h("div", { class: "opts" }, gr.picks.map((p, pi) => btn("pick", `${gi}.${pi}`, p.label, { class: "opt" }))), h("p", { class: "why small", id: `gw${gi}`, hidden: "" }))),
-      h("div", { class: "board", id: "gBoard", "aria-live": "polite" }),
-      h("button", { type: "button", class: "btn primary", "data-act": "t", "data-t": "show", "data-v": "1", id: "gShow", "data-busy": "" }, `Show ${String(g.client).split(",")[0]}`)],
-    data: (R, g) => [h("figure", { class: "gfig" }, chartSvg(g.chart), h("figcaption", { class: "small mute" }, `Made-up numbers for this exercise. Unit: ${g.chart.unit}.`)),
-      h("div", { class: "opts", role: "group", "aria-label": "Read a point" }, g.chart.labels.map((l, i) => btn("look", i, `Read ${l}`, { class: "opt" }))),
-      h("fieldset", { class: "decide" }, h("legend", {}, "What does it mean?"), h("div", { class: "choices" }, g.choices.map((c, i) => btn("choose", i, c.text, { class: "choice" }))), h("p", { class: "small mute", id: "gHint" }))],
-    code: (R, g) => [h("p", { class: "small mute" }, "Tap the line you think is wrong."),
-      h("ol", { class: "gcode" }, g.lines.map((l, i) => h("li", {}, btn("line", i, [h("span", { class: "ln", "aria-hidden": "true" }, String(i + 1)), h("code", {}, l)], { class: "cline", "aria-label": `Line ${i + 1}: ${l}` })))),
-      h("p", { class: "says", id: "gSays", "aria-live": "polite" })],
-    argue: (R, g) => [h("p", { class: "small mute", id: "gCount" }),
-      h("ul", { class: "evid" }, g.evidence.map((e, i) => h("li", {}, btn("ev", i, e.text, { class: "evcard" }), h("p", { class: "why small", id: `gw${i}`, hidden: "" })))),
-      h("button", { type: "button", class: "btn primary", "data-act": "t", "data-t": "check", "data-v": "1", id: "gCheck" }, "Check my picks")],
-    plan: (R, g) => [h("div", { class: "gbudget" }, h("div", { class: "gtrack" }, h("div", { class: "gfill", id: "gFill" })), h("p", { id: "gTotal", "aria-live": "polite" })),
-      h("ul", { class: "gitems" }, g.items.map((it, i) => h("li", {}, btn("item", i, [h("span", {}, it.label), h("b", {}, num(it.cost, g.unit))], { class: "gitem" }), h("p", { class: "why small", id: `gw${i}`, hidden: "" }))))],
-    experiment: (R, g) => [h("p", { class: "small mute" }, "For each thing, choose: change it, measure it, or keep it the same."),
-      h("ul", { class: "gvars" }, g.vars.map((x, i) => h("li", {}, h("span", { class: "vlab", id: `gvl${i}` }, x.label),
-        h("div", { class: "opts", role: "group", "aria-labelledby": `gvl${i}` }, ROLES.map(([r, t]) => btn("role", `${i}.${r}`, t, { class: "opt" }))), h("p", { class: "why small", id: `gw${i}`, hidden: "" }))))],
+    diagnose: (R, g) => {
+      const mon = isHealth(R), ink = ["#5cf28a", "#4fd8ff", "#ffd84a", "#ff9ad5", "#c9b6ff", "#ffffff"];
+      return [h("div", { class: `dx ${mon ? "monitor" : "board"}` },
+        mon ? h("div", { class: "mon-top", "aria-hidden": "true" }, h("span", { class: "mon-dot" }), h("span", { class: "mon-lab" }, "Bed 4 · Live"), sv("svg", { class: "ecg", viewBox: "0 0 300 60", preserveAspectRatio: "none" }, sv("g", { class: "ecg-run" }, sv("path", { d: ECG }))))
+          : h("div", { class: "clipbar", "aria-hidden": "true" }),
+        h("ul", { class: "dx-tiles" }, g.clues.map((c, i) => { const tr = trendOf(c.finding);
+          return h("li", { style: `--ink:${ink[i % ink.length]}` }, btn("clue", i, [
+            h("span", { class: "dx-front" }, svgIcon(iconFor(c.label), "gi"), h("span", { class: "dx-lab" }, c.label), h("span", { class: "dx-tap" }, "Tap to check")),
+            h("span", { class: "dx-back" }, h("span", { class: "dx-lab" }, svgIcon(iconFor(c.label), "gi sm"), c.label), h("span", { class: "dx-read" }, trendSvg(tr), h("b", { class: "dx-val" }, stop(c.finding))), h("span", { class: "dx-key" }, "Key clue"))],
+            { class: `clue dx-tile t-${tr}`, "aria-label": `Check ${c.label}` })); }))),
+        h("fieldset", { class: "decide", id: "gDecide" }, h("legend", {}, "Your call"),
+          h("div", { class: "choices dcards" }, g.choices.map((c, i) => btn("choose", i, [svgIcon(choiceIcon(c.text), "gi"), h("span", {}, c.text)], { class: "choice dcard" }))))];
+    },
+    data: (R, g) => {
+      const c = g.chart, vals = c.values.map(Number), top = Math.max(...vals, 1), max = top * 1.15, n = vals.length;
+      return [h("figure", { class: `dchart k-${c.kind === "line" ? "line" : "bar"}` },
+        h("div", { class: "dc-unit" }, c.unit),
+        h("div", { class: "dc-plot", style: `--n:${n}` },
+          [0.5, 1].map(f => h("span", { class: "dc-grid", style: `bottom:${f * 100 / 1.15}%`, "aria-hidden": "true" }, h("i", {}, String(Math.round(top * f))))),
+          c.kind === "line" ? sv("svg", { class: "dc-line", viewBox: `0 0 ${n * 10} 100`, preserveAspectRatio: "none", "aria-hidden": "true" }, sv("polyline", { points: vals.map((v, i) => `${i * 10 + 5},${100 - v / max * 100}`).join(" ") })) : null,
+          vals.map((v, i) => btn("look", i, [h("span", { class: "dc-bar", style: `--h:${v / max * 100}%` }, h("b", { class: "dc-val" }, String(v)), h("span", { class: "dc-badge" })), h("span", { class: "dc-lab" }, String(c.labels[i]))],
+            { class: "dc-col", "aria-label": `${c.labels[i]}: tap to read` }))),
+        h("figcaption", { class: "small mute" }, "Made-up numbers for practice.")),
+        h("fieldset", { class: "decide", id: "gDecide" }, h("legend", {}, "What does it mean?"),
+          h("div", { class: "choices dcards" }, g.choices.map((ch, i) => btn("choose", i, [svgIcon(choiceIcon(ch.text), "gi"), h("span", {}, ch.text)], { class: "choice dcard" }))))];
+    },
+    code: (R, g) => [h("div", { class: "ed" },
+      h("div", { class: "ed-bar", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("span", {}, `${R.room.major.toLowerCase().replace(/[^a-z]+/g, "_")}.txt`)),
+      h("ol", { class: "ed-lines" }, g.lines.map((l, i) => h("li", {}, btn("line", i, [h("span", { class: "ln", "aria-hidden": "true" }, String(i + 1)), h("span", { class: "gut", "aria-hidden": "true" }), h("code", {}, codeTokens(String(l)))], { class: "cline", "aria-label": `Line ${i + 1}: ${l}` }),
+        h("div", { class: "fixrow", id: `gFix${i}`, hidden: "" }, h("span", { class: "ln", "aria-hidden": "true" }, "+"), h("span", { class: "fx" })))))),
+      h("div", { class: "gact" }, h("button", { type: "button", class: "btn primary", "data-act": "t", "data-t": "checkline", "data-v": "1", id: "gCheckLine", "data-busy": "" }, svgIcon("check", "gi bt"), "Check this line"),
+        h("p", { class: "says", id: "gSays", "aria-live": "polite" }))],
+    plan: (R, g) => [h("div", { class: "pl-budget" }, h("div", { class: "pl-head" }, svgIcon("coins", "gi sm"), h("b", {}, "Budget"), h("span", { id: "gTotal", "aria-live": "polite" })),
+      h("div", { class: "gtrack" }, h("div", { class: "gfill", id: "gFill" }))),
+      h("ul", { class: "pl-tags" }, g.items.map((it, i) => h("li", {}, btn("item", i, [h("span", { class: "pt-hole", "aria-hidden": "true" }), svgIcon(iconFor(it.label, "tag"), "gi"),
+        h("span", { class: "pt-lab" }, it.label), h("b", { class: "pt-cost" }, num(it.cost, g.unit)), h("span", { class: "pt-in", "aria-hidden": "true" }, svgIcon("check", "gi sm"), "In"), h("span", { class: "pt-must" }, "Must")], { class: "gitem ptag" }),
+        h("p", { class: "why small", id: `gw${i}`, hidden: "" })))),
+      h("div", { class: "gact" }, h("button", { type: "button", class: "btn primary", "data-act": "t", "data-t": "lock", "data-v": "1", id: "gLock" }, svgIcon("lock", "gi bt"), "Lock my plan"))],
+    build: (R, g) => [h("div", { class: "wb" },
+      h("div", { class: "wb-pic", id: "gPic" }),
+      h("div", { class: "wb-ctl" }, g.sliders.map(s => h("div", { class: "gslider" }, h("label", { for: `gs-${s.id}` }, s.label),
+        h("div", { class: "gsrow" }, gauge(s, `gg-${s.id}`), h("output", { id: `go-${s.id}`, for: `gs-${s.id}` })),
+        h("input", { type: "range", id: `gs-${s.id}`, min: s.min, max: s.max, step: s.step, value: s.start, "data-tin": "slider", "data-id": s.id, "data-busy": "" }))))),
+      h("div", { class: "gact" }, h("button", { type: "button", class: "btn primary", "data-act": "t", "data-t": "test", "data-v": "1", id: "gTest", "data-busy": "" }, svgIcon("bolt", "gi bt"), "Test it")),
+      h("ul", { class: "grules", id: "gRules", "aria-live": "polite" }, g.rules.map((r, i) => h("li", { id: `gr${i}` }, h("span", { class: "lamp", "aria-hidden": "true" }), h("span", { class: "rt" }, h("b", {}, ruleText(g, r)), h("span", { class: "rl" })))))],
+    experiment: (R, g) => {
+      R.tool.cards = g.vars.map((x, i) => btn("var", i, [svgIcon(iconFor(x.label, "flask"), "gi"), h("span", {}, x.label), h("span", { class: "vc-note" })], { class: "vcard", draggable: "true", "data-drag": String(i) }));
+      return [h("div", { class: "lab" },
+        h("div", { class: "lab-pool", id: "gPool", role: "group", "aria-label": "Cards to place" }, R.tool.cards),
+        h("div", { class: "trays" }, ROLES.map(([r]) => h("div", { class: `tray tr-${r}`, "data-drop": r, id: `gt-${r}` },
+          h("button", { type: "button", class: "tray-hd", "data-act": "t", "data-t": "tray", "data-v": r }, svgIcon(r === "change" ? "gear" : r === "measure" ? "ruler" : "lock", "gi sm"), h("span", {}, ROLE_TRAY[r]), h("b", { class: "tray-n" })),
+          h("div", { class: "tray-in" }), h("p", { class: "tray-warn", hidden: "" }, "Only one card here."))))),
+        h("div", { class: "gact" }, h("button", { type: "button", class: "btn primary", "data-act": "t", "data-t": "lock", "data-v": "1", id: "gLock" }, svgIcon("flask", "gi bt"), "Run the test"))];
+    },
+    design: (R, g) => [h("div", { class: "ds" },
+      h("div", { class: "ds-client" }, person(g.client, "#6b7a8f", { cls: "ds-face" }), h("div", { class: "ds-who" }, h("b", {}, String(g.client).replace(/\s*\(fictional\)\s*/i, "")), h("span", { class: "small mute" }, "Your client (fictional)")),
+        h("p", { class: "ds-say", id: "gSay", "aria-live": "polite" })),
+      h("div", { class: "ds-preview", id: "gBoard", "aria-live": "polite" }),
+      h("div", { class: "ds-groups" }, g.groups.map((gr, gi) => h("fieldset", { class: "gpick" }, h("legend", {}, gr.name),
+        h("div", { class: "opts" }, gr.picks.map((p, pi) => btn("pick", `${gi}.${pi}`, [svgIcon(iconFor(p.label, "pen"), "gi sm"), h("span", {}, p.label)], { class: "opt" }))), h("p", { class: "why small", id: `gw${gi}`, hidden: "" }))))),
+      h("div", { class: "gact" }, h("button", { type: "button", class: "btn primary", "data-act": "t", "data-t": "show", "data-v": "1", id: "gShow", "data-busy": "" }, svgIcon("eye", "gi bt"), `Show ${clientName(g.client)}`))],
+    argue: (R, g) => [h("p", { class: "ev-count", id: "gCount" }),
+      h("ul", { class: "evid" }, g.evidence.map((e, i) => { const [, ico, word] = evType(e.text);
+        return h("li", {}, btn("ev", i, [h("span", { class: `ev-type ev-${ico}` }, svgIcon(ico, "gi sm"), word), h("span", { class: "ev-text" }, e.text), h("span", { class: "ev-pin", "aria-hidden": "true" }, svgIcon("check", "gi sm"))], { class: "evcard" }),
+          h("p", { class: "why small", id: `gw${i}`, hidden: "" })); })),
+      h("div", { class: "gact" }, h("button", { type: "button", class: "btn primary", "data-act": "t", "data-t": "check", "data-v": "1", id: "gCheck" }, svgIcon("scales", "gi bt"), "Check my picks")),
+      h("div", { class: "scalebox", id: "gScale", hidden: "" })],
   },
   sync(R) {
     if (!$("#tool .gen")) return;
-    const T = R.tool, g = R.room.gen, k = g.type, P = (sel, on) => $$(sel).forEach(b => b.setAttribute("aria-pressed", String(on(b))));
+    const T = R.tool, g = R.room.gen, k = g.type, P = (sel, on) => $$(sel).forEach(b => b.setAttribute("aria-pressed", String(on(b)))), after = R.phase === "after";
     if (k === "diagnose" || k === "data") {
       if (k === "diagnose") {
-        P("#tool .clue", b => T.seen.includes(+b.dataset.v));
-        g.clues.forEach((c, i) => { const p = $(`#gf${i}`); p.hidden = !T.seen.includes(i); p.textContent = c.finding; });
+        $$("#tool .clue").forEach(b => { const i = +b.dataset.v, c = g.clues[i], on = T.seen.includes(i); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? `${c.label}: ${stop(c.finding)}${TREND_SAY[trendOf(c.finding)]}` : `Check ${c.label}`); });
       } else {
-        P('#tool [data-t="look"]', b => T.looked.includes(+b.dataset.v));
-        $$("#tool .g-val").forEach(t => t.classList.toggle("on", T.looked.includes(+t.dataset.i)));
-        $$("#tool .g-pt").forEach(t => t.classList.toggle("on", T.looked.includes(+t.dataset.i)));
+        $$("#tool .dc-col").forEach(b => { const i = +b.dataset.v, on = T.looked.includes(i) || after; b.setAttribute("aria-pressed", String(T.looked.includes(i))); b.classList.toggle("on", on); b.setAttribute("aria-label", on ? `${g.chart.labels[i]}: ${num(g.chart.values[i], g.chart.unit)}` : `${g.chart.labels[i]}: tap to read`); });
       }
       const can = (k === "diagnose" ? T.seen : T.looked).length > 0;
+      $("#gDecide").hidden = !can && !after;
       $$("#tool .choice").forEach(b => { b.disabled = !can; b.setAttribute("aria-pressed", String(T.choice === +b.dataset.v)); });
-      $("#gHint").textContent = !can ? (k === "diagnose" ? "Check at least one clue first." : "Read at least one point first.") : T.choice == null ? "Pick one." : "Now say why, in one line.";
     } else if (k === "build") {
-      g.sliders.forEach(s => { const inp = $(`#gs-${s.id}`), v = T.val[s.id]; if (+inp.value !== v) inp.value = String(v); $(`#go-${s.id}`).textContent = num(v, s.unit); inp.setAttribute("aria-valuetext", num(v, s.unit)); });
-      $("#gRules").replaceChildren(...g.rules.map(r => { const ok = OPS[r.op] && OPS[r.op](T.val[r.slider], r.value); return h("li", { class: ok ? "ok" : "no" }, h("b", {}, `${ok ? "Pass" : "Fail"}: ${ruleText(g, r)}. `), ok ? r.ok : r.fail); }));
+      g.sliders.forEach(s => {
+        const inp = $(`#gs-${s.id}`), v = T.val[s.id], f = (v - s.min) / ((s.max - s.min) || 1), nd = T.needle[s.id];
+        if (+inp.value !== v) inp.value = String(v);
+        $(`#go-${s.id}`).textContent = num(v, s.unit); inp.setAttribute("aria-valuetext", num(v, s.unit));
+        const gg = $(`#gg-${s.id}`); $(".ga-fill", gg).style.strokeDasharray = `${Math.round(f * 100)} 100`;
+        $(".ga-needle", gg).style.transform = `rotate(${(nd == null ? 0 : (nd - s.min) / ((s.max - s.min) || 1)) * 180 - 90}deg)`;
+      });
+      $("#gPic").replaceChildren(blueprint(R));
+      const st = GEN.rules(R);
+      g.rules.forEach((r, i) => { const li = $(`#gr${i}`); li.className = !T.tested ? "" : st.ok[i] ? "ok" : "no"; $(".rl", li).textContent = !T.tested ? "" : st.ok[i] ? r.ok : r.fail; });
     } else if (k === "design") {
       P("#tool .opt", b => { const [gi, pi] = b.dataset.v.split(".").map(Number); return T.pick[gi] === pi; });
-      $("#gBoard").replaceChildren(...g.groups.map((gr, gi) => h("div", { class: `tile${T.pick[gi] == null ? " empty" : ""}` }, h("span", { class: "small mute" }, gr.name), h("b", {}, T.pick[gi] == null ? "Not picked" : gr.picks[T.pick[gi]].label))));
+      const head = T.pick[0] == null ? null : g.groups[0].picks[T.pick[0]].label;
+      $("#gBoard").replaceChildren(h("div", { class: "pv-band", "aria-hidden": "true" }, svgIcon(iconFor(R.room.major, "megaphone"), "gi sm"), h("span", {}, "Preview")),
+        h("p", { class: `pv-head${head ? "" : " empty"}` }, head || `Pick a ${g.groups[0].name.toLowerCase()}`),
+        ...g.groups.slice(1).map((gr, gi) => { const p = T.pick[gi + 1] == null ? null : gr.picks[T.pick[gi + 1]];
+          return h("p", { class: `pv-row${p ? "" : " empty"}` }, svgIcon(p ? iconFor(p.label, "pen") : "pen", "gi sm"), h("span", {}, h("small", {}, gr.name), p ? p.label : "Not picked yet")); }));
       const all = g.groups.every((_, gi) => T.pick[gi] != null), sb = $("#gShow");
-      sb.hidden = T.pushed; sb.disabled = !all || R.busy;
+      sb.hidden = T.pushed; sb.disabled = !all || R.busy || T.shown;
+      $("#gSay").textContent = T.pushed ? pushText(g.pushback) : T.shown ? "Let me look." : "Show me what you have.";
+      $("#gSay").classList.toggle("worry", T.pushed);
     } else if (k === "code") {
-      $$("#tool .cline").forEach(b => { const i = +b.dataset.v, tried = T.tries.includes(i); b.setAttribute("aria-pressed", String(tried)); b.classList.toggle("bug", tried && i === g.bug); b.classList.toggle("fine", tried && i !== g.bug); });
+      $$("#tool .cline").forEach(b => { const i = +b.dataset.v, tried = T.tries.includes(i);
+        b.setAttribute("aria-pressed", String(T.mark === i)); b.classList.toggle("bug", T.found && i === Number(g.bug)); b.classList.toggle("fine", tried && i !== Number(g.bug)); });
+      const cb = $("#gCheckLine"); cb.hidden = T.found; cb.disabled = T.mark == null || R.busy;
+      const fr = $(`#gFix${g.bug}`); if (fr) { fr.hidden = !T.found; $(".fx", fr).replaceChildren(...(after ? codeTokens(fixPart(g.fix)) : [g.why])); fr.classList.toggle("code", after); }
     } else if (k === "argue") {
       P("#tool .evcard", b => T.sel.includes(+b.dataset.v));
       $$("#tool .evcard").forEach(b => (b.disabled = T.checked));
-      $("#gCount").textContent = T.checked ? `Checked: ${g.evidence.filter((e, i) => T.sel.includes(i) && e.strong).length} of ${g.pick} strong.` : `Pick ${g.pick} pieces of evidence (${T.sel.length} picked).`;
+      const strong = g.evidence.filter((e, i) => T.sel.includes(i) && e.strong).length, weak = T.sel.length - strong;
+      $("#gCount").replaceChildren(T.checked ? `${strong} of ${g.pick} picks are strong.` : h("span", {}, "Picked ", h("b", {}, `${T.sel.length} of ${g.pick}`)));
       const cb = $("#gCheck"); cb.hidden = T.checked; cb.disabled = T.sel.length !== Number(g.pick);
-      g.evidence.forEach((e, i) => { const p = $(`#gw${i}`); p.hidden = !(T.checked && (T.sel.includes(i) || R.phase === "after")); p.textContent = `${e.strong ? "Strong" : "Weak"}: ${e.why}`; p.className = `why small ${e.strong ? "good" : "bad"}`; });
+      g.evidence.forEach((e, i) => { const p = $(`#gw${i}`), show = T.checked && (T.sel.includes(i) || after); p.hidden = !show; p.textContent = `${e.strong ? "Strong" : "Weak"}: ${e.why}`; p.className = `why small ${e.strong ? "good" : "bad"}`;
+        const b = $(`#tool .evcard[data-v="${i}"]`); b.classList.toggle("good", show && e.strong); b.classList.toggle("bad", show && !e.strong); });
+      const sc = $("#gScale"); sc.hidden = !T.checked; if (T.checked && !sc.firstChild) sc.append(balance(strong, weak));
     } else if (k === "plan") {
       P("#tool .gitem", b => T.on.includes(+b.dataset.v));
+      $$("#tool .gitem").forEach(b => { b.disabled = T.locked && !after; b.classList.toggle("must", after && !!g.items[+b.dataset.v].must); });
       const tot = GEN.total(R), over = tot > g.budget, f = $("#gFill");
       f.style.width = `${Math.min(100, tot / g.budget * 100)}%`; f.classList.toggle("over", over);
-      $("#gTotal").textContent = `${num(tot, g.unit)} of ${num(g.budget, g.unit)}${over ? `: over by ${num(tot - g.budget, g.unit)}` : ""}`;
+      $("#gTotal").replaceChildren(h("b", {}, num(tot, g.unit)), ` of ${num(g.budget, g.unit)}`, over ? h("span", { class: "over" }, `, over by ${num(tot - g.budget, g.unit)}`) : "");
+      const lb = $("#gLock"); lb.hidden = T.locked; lb.disabled = !T.on.length;
     } else if (k === "experiment") {
-      P("#tool .opt", b => { const [i, r] = b.dataset.v.split("."); return T.role[i] === r; });
+      const act = document.activeElement;
+      T.cards.forEach((c, i) => {
+        const r = T.role[i], home = r ? $(`#gt-${r} .tray-in`) : $("#gPool");
+        if (c.parentElement !== home) { home.append(c); if (act === c) c.focus({ preventScroll: true }); }
+        c.setAttribute("aria-pressed", String(T.selV === i)); c.setAttribute("aria-label", `${g.vars[i].label}${r ? `, in ${ROLE_TRAY[r]}` : ""}`);
+        c.disabled = T.locked && !after;
+        const x = g.vars[i], ok = r === x.role; c.classList.toggle("good", after && ok); c.classList.toggle("bad", after && !ok);
+        $(".vc-note", c).textContent = after && !ok ? `Better: ${x.role === "keep" ? "keep the same" : x.role}` : "";
+      });
+      ROLES.forEach(([r]) => { const n = g.vars.filter((_, i) => T.role[i] === r).length, t = $(`#gt-${r}`); $(".tray-n", t).textContent = n ? String(n) : ""; $(".tray-warn", t).hidden = r === "keep" || n < 2; t.classList.toggle("ready", T.selV != null && !T.locked); });
+      $("#gPool").hidden = g.vars.every((_, i) => T.role[i]);
+      const lb = $("#gLock"); lb.hidden = T.locked; lb.disabled = !g.vars.every((_, i) => T.role[i]);
     }
+    spotSync(R);
+    if (R === S.R && R.st === 2) todoShow();
+  },
+  spotState(R, i) {
+    const T = R.tool, g = R.room.gen, k = g.type, after = R.phase === "after";
+    if (k === "diagnose") return after && g.clues[i].key ? "key" : T.seen.includes(i) ? "seen" : "idle";
+    if (k === "plan") return after && g.items[i].must ? (T.on.includes(i) ? "good" : "bad") : T.on.includes(i) ? "seen" : "idle";
+    if (k === "argue") return T.checked && T.sel.includes(i) ? (g.evidence[i].strong ? "good" : "bad") : T.sel.includes(i) ? "seen" : "idle";
+    if (k === "experiment") return after ? (T.role[i] === g.vars[i].role ? "good" : "bad") : T.role[i] ? "seen" : T.selV === i ? "key" : "idle";
+    return "idle";
   },
   total: R => R.tool.on.reduce((n, i) => n + Number(R.room.gen.items[i].cost), 0),
   act(R, type, val) {
@@ -2062,30 +2356,39 @@ const GEN = {
       const [gi, pi] = String(val).split(".").map(Number), gr = g.groups[gi]; if (!gr || !gr.picks[pi] || T.pick[gi] === pi) return;
       T.pick[gi] = pi;
       if (T.pushed && T.before && g.groups.some((_, x) => T.pick[x] !== T.before[x])) T.changed = true;
-      GEN.sync(R); record(R, `picked ${gr.name.toLowerCase()}: ${gr.picks[pi].label}`, { quiet: true }); return;
+      GEN.sync(R); composer(); record(R, `picked ${gr.name.toLowerCase()}: ${gr.picks[pi].label}`, { quiet: true }); return;
     }
     if (type === "show" && k === "design") {
       if (T.shown || !g.groups.every((_, gi) => T.pick[gi] != null)) return;
-      T.shown = true; T.before = { ...T.pick };
+      T.shown = true; T.before = { ...T.pick }; GEN.sync(R);
       const picks = g.groups.map((gr, gi) => `${gr.name}: ${gr.picks[T.pick[gi]].label}`).join("; ");
       const bad = g.groups.map((gr, gi) => gr.picks[T.pick[gi]]).filter(p => !p.good);
       record(R, "showed the client the design", { quiet: true });
-      const practice = `${bad.length ? bad.map(p => `${stop(p.label)}? ${p.why}`).join(" ") : "I like these choices."} One worry: ${g.pushback} Change what you need, then pitch it to me in one sentence.`;
-      return mentorTurn(R, `The student showed you their design: ${picks}. In role as the client, in at most 45 words: say one thing you like, then raise this worry in your own words: "${g.pushback}". Ask them to change what they need and pitch it in one sentence.`, practice, "reacted to the design", "Here is my design.")
+      const practice = `${bad.length ? bad.map(p => `${stop(p.label)}? ${p.why}`).join(" ") : "I like these choices."} Read the client's worry. Change what you need, then pitch it.`;
+      return mentorTurn(R, `The student showed you their design: ${picks}. In at most 45 words: say one thing you like, then raise this worry from the client in your own words: "${g.pushback}". Ask them to change what they need and pitch it in one sentence.`, practice, "reacted to the design", "Here is my design.")
         .then(out => {
           if (R !== S.R) return;
           if (out === "busy" || out === "safety" || out == null) { T.shown = false; T.before = null; GEN.sync(R); return; }
           T.pushed = true; R.mid = true; GEN.sync(R); composer(); dalilLead(R);
           noteSet(R, "gen", `Showed the client: ${picks}.`);
-          refocus($("#msg"));
+          refocus($("#reasons button") || $("#msg"));
         });
     }
     if (type === "line" && k === "code") {
-      if (T.found || !g.lines[i] || T.tries.includes(i)) return;
-      T.tries.push(i);
-      if (i === Number(g.bug)) { T.found = true; $("#gSays").textContent = `Line ${i + 1}: ${g.why}`; record(R, `picked line ${i + 1} as the bug: right`, { react: "found", line: g.why }); }
-      else { $("#gSays").textContent = `Line ${i + 1} looks fine. Look again.`; record(R, `picked line ${i + 1} as the bug: not this one`, { react: "wrong", line: P.react.wrong }); }
-      GEN.sync(R); composer(); noteSet(R, "gen", `Code: ${plural(T.tries.length, "line")} tried${T.found ? ", bug found" : ""}.`); return;
+      if (T.found || !g.lines[i]) return;
+      T.mark = T.mark === i ? null : i; GEN.sync(R); return;
+    }
+    if (type === "checkline" && k === "code") {
+      const j = T.mark; if (T.found || j == null || !g.lines[j]) return;
+      if (!T.tries.includes(j)) T.tries.push(j);
+      if (j === Number(g.bug)) { T.found = true; $("#gSays").textContent = `Line ${j + 1} is the bug.`; record(R, `picked line ${j + 1} as the bug: right`, { react: "found", line: g.why }); }
+      else {
+        $("#gSays").textContent = `Line ${j + 1} looks fine. ${R.room.hints[0]}`; T.mark = null;
+        const b = $(`#tool .cline[data-v="${j}"]`); if (b && !reduced()) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); }
+        record(R, `picked line ${j + 1} as the bug: not this one`, { react: "wrong", line: P.react.wrong });
+      }
+      GEN.sync(R); composer(); noteSet(R, "gen", `Code: ${plural(T.tries.length, "line")} tried${T.found ? ", bug found" : ""}.`);
+      if (T.found) refocus($("#reasons button")); return;
     }
     if (type === "ev" && k === "argue") {
       if (T.checked || !g.evidence[i]) return;
@@ -2099,46 +2402,112 @@ const GEN = {
       T.checked = true; GEN.sync(R); composer();
       const strong = T.sel.filter(j => g.evidence[j].strong).length, weak = T.sel.filter(j => !g.evidence[j].strong);
       record(R, `checked the picks: ${strong} of ${g.pick} strong`, { react: "check", line: strong === Number(g.pick) ? "All of them can be checked by someone else. That's a strong case." : `${strong} of ${g.pick} are strong. ${weak.map(j => g.evidence[j].why).join(" ")}` });
-      noteSet(R, "gen", `Picked ${g.pick} pieces of evidence: ${strong} strong.`); return;
+      noteSet(R, "gen", `Picked ${g.pick} pieces of evidence: ${strong} strong.`); refocus($("#reasons button")); return;
     }
     if (type === "item" && k === "plan") {
-      const it = g.items[i]; if (!it) return;
+      const it = g.items[i]; if (!it || T.locked) return;
       const at = T.on.indexOf(i); if (at >= 0) T.on.splice(at, 1); else T.on.push(i);
       GEN.sync(R); composer();
       const tot = GEN.total(R);
       record(R, `${at >= 0 ? "removed" : "added"} ${it.label} (${num(it.cost, g.unit)}): total ${tot} of ${g.budget}`, { react: `i${i}`, line: `${stop(it.label)}: ${it.why}` });
       noteSet(R, "gen", `Plan: ${plural(T.on.length, "item")}, ${num(tot, g.unit)} of ${num(g.budget, g.unit)}.`); return;
     }
+    if (type === "lock" && k === "plan") {
+      if (T.locked || !T.on.length) return;
+      T.locked = true; GEN.sync(R); composer();
+      const tot = GEN.total(R);
+      record(R, `locked the plan: ${tot} of ${g.budget} ${g.unit}`, { react: "lock", line: tot > g.budget ? "That goes over the budget. Tell me why you chose it." : "That fits the budget. Tell me why this plan." });
+      refocus($("#reasons button")); return;
+    }
+    if (type === "test" && k === "build") {
+      T.tested = true; T.needle = { ...T.val }; GEN.sync(R); composer();
+      const st = GEN.rules(R);
+      record(R, `tested the design: ${st.pass} of ${st.n} rules pass`, { react: st.pass === st.n ? "pass" : "fail", line: TPL.build.react[st.pass === st.n ? "pass" : "fail"] });
+      noteSet(R, "gen", `Design: ${g.sliders.map(x => `${x.label} ${num(T.val[x.id], x.unit)}`).join(", ")}; ${st.pass} of ${st.n} rules pass.`); return;
+    }
+    if (type === "var" && k === "experiment") {
+      if (T.locked || !g.vars[i]) return;
+      T.selV = T.selV === i ? null : i; GEN.sync(R); return;
+    }
+    if (type === "tray" && k === "experiment") {
+      if (T.locked) return;
+      if (T.selV == null) return toast("Tap a card first.");
+      const j = T.selV; T.selV = null;
+      return GEN.act(R, "role", `${j}.${val}`);
+    }
     if (type === "role" && k === "experiment") {
-      const [j, r] = String(val).split("."), x = g.vars[+j]; if (!x || !ROLES.some(([q]) => q === r) || T.role[j] === r) return;
-      T.role[j] = r; GEN.sync(R); composer();
-      const all = g.vars.every((_, q) => T.role[q]);
-      record(R, `marked "${x.label}" as ${r === "keep" ? "keep the same" : r}`, all ? { react: "set", line: "Now you have a plan. What do you expect to happen?" } : { quiet: true });
-      if (all) noteSet(R, "gen", `Set up the test: ${g.vars.map((v, q) => `${v.label} ${T.role[q]}`).join(", ")}.`);
+      const [j, r] = String(val).split("."), x = g.vars[+j]; if (T.locked || !x || !ROLES.some(([q]) => q === r) || T.role[j] === r) { GEN.sync(R); return; }
+      T.role[j] = r; T.selV = null; GEN.sync(R); composer();
+      record(R, `marked "${x.label}" as ${r === "keep" ? "keep the same" : r}`, { quiet: true }); return;
+    }
+    if (type === "lock" && k === "experiment") {
+      if (T.locked || !g.vars.every((_, q) => T.role[q])) return;
+      T.locked = true; GEN.sync(R); composer();
+      record(R, "ran the test setup", { react: "set", line: "Now you have a plan. What do you expect to happen?" });
+      noteSet(R, "gen", `Set up the test: ${g.vars.map((v, q) => `${v.label} ${T.role[q]}`).join(", ")}.`);
+      refocus($("#reasons button"));
     }
   },
   input(R, el, type) {
     const g = R.room.gen; if (g.type !== "build" || el.dataset.tin !== "slider") return;
     const s = g.sliders.find(x => x.id === el.dataset.id); if (!s) return;
     const v = Number(el.value), T = R.tool;
-    if (T.val[s.id] !== v) { T.val[s.id] = v; if (!T.moved.includes(s.id)) T.moved.push(s.id); GEN.sync(R); composer(); }
+    if (T.val[s.id] !== v) { T.val[s.id] = v; T.tested = false; if (!T.moved.includes(s.id)) T.moved.push(s.id); GEN.sync(R); composer(); }
     if (type !== "change") return;
-    const st = GEN.rules(R);
-    record(R, `set ${s.label.toLowerCase()} to ${num(v, s.unit)}: ${st.pass} of ${st.n} rules pass`, { react: st.pass === st.n ? "pass" : "fail", line: TPL.build.react[st.pass === st.n ? "pass" : "fail"] });
-    noteSet(R, "gen", `Design: ${g.sliders.map(x => `${x.label} ${num(T.val[x.id], x.unit)}`).join(", ")}; ${st.pass} of ${st.n} rules pass.`);
+    record(R, `set ${s.label.toLowerCase()} to ${num(v, s.unit)}`, { quiet: true });
   },
   rules(R) { const g = R.room.gen, T = R.tool, ok = g.rules.map(r => !!(OPS[r.op] && OPS[r.op](T.val[r.slider], r.value))); return { ok, pass: ok.filter(Boolean).length, n: ok.length }; },
   ready(R) {
     const T = R.tool, k = R.room.gen.type;
     if (R.retryOn) return null;
     if ((k === "diagnose" || k === "data") && T.choice != null) return { label: "Why? One line", button: "Submit my call", ph: "What you saw, and what it means" };
-    if (k === "build" && T.moved.length) return { label: "Explain your design in one line", button: "Submit design", ph: "What you set, and why it works" };
-    if (k === "design" && T.pushed) return { label: "Pitch it in one sentence", button: "Pitch it", ph: "Who it is for, and why it works" };
-    if (k === "code" && T.found) return { label: "Write the fixed line", button: "Submit the fix", ph: "The line, written correctly" };
-    if (k === "argue" && T.checked) return { label: "Make your case in one line", button: "Submit my case", ph: "Your strongest point first" };
-    if (k === "plan" && T.on.length) return { label: "Why this plan? One line", button: "Submit my plan", ph: "What you kept, and what you dropped" };
-    if (k === "experiment" && R.room.gen.vars.every((_, i) => T.role[i])) return { label: "Your prediction in one line", button: "Submit my test", ph: "If I change this, I expect that" };
+    if (k === "build" && T.tested) return { label: "Explain your design in one line", button: "Submit design", ph: "What you set, and why it works" };
+    if (k === "design" && T.pushed) return { label: "Pitch it in one sentence", pick: "Your pitch: tap one", button: "Pitch it", ph: "Who it is for, and why it works" };
+    if (k === "code" && T.found) return { label: "Write the fixed line", pick: "Pick the fixed line", button: "Submit the fix", ph: "The line, written correctly" };
+    if (k === "argue" && T.checked) return { label: "Make your case in one line", pick: "Your case: tap one", button: "Submit my case", ph: "Your strongest point first" };
+    if (k === "plan" && T.locked) return { label: "Why this plan? One line", button: "Submit my plan", ph: "What you kept, and what you dropped" };
+    if (k === "experiment" && T.locked) return { label: "Your prediction in one line", pick: "Your prediction: tap one", button: "Submit my test", ph: "If I change this, I expect that" };
     return null;
+  },
+  reasons(R) { // 2 or 3 ready answers built from the task data; "Write my own" is always offered too
+    const T = R.tool, g = R.room.gen, k = g.type, said = c => `${c.label}: ${low1(stop(c.finding))}`;
+    let list = [];
+    if (k === "diagnose") {
+      const keys = g.clues.filter((c, i) => c.key && T.seen.includes(i)), keyAll = keys.length ? keys : g.clues.filter(c => c.key), other = g.clues.find((c, i) => !c.key && T.seen.includes(i)) || g.clues.find(c => !c.key);
+      list = [keyAll.length ? `${keyAll.slice(0, 2).map(said).join(". ")}.` : null, other ? `${said(other)}.` : null, keyAll[2] ? `${said(keyAll[2])}.` : "It is too early to tell."];
+    } else if (k === "data") {
+      const v = g.chart.values.map(Number), hi = v.indexOf(Math.max(...v)), lo = v.indexOf(Math.min(...v)), u = g.chart.unit;
+      list = [`${g.chart.labels[hi]} is the highest, at ${num(v[hi], u)}.`, `${g.chart.labels[lo]} is the lowest, at ${num(v[lo], u)}.`, "All the values look about the same."];
+    } else if (k === "code") list = codeFixes(g).map(([t]) => t);
+    else if (k === "build") list = [`I set ${g.sliders.map(s => `${low1(s.label)} to ${num(T.val[s.id], s.unit)}`).join(" and ")}, so the rules pass.`, "It looked about right to me.", `I moved ${low1(g.sliders[0].label)} until it felt good.`];
+    else if (k === "design") {
+      const p0 = g.groups[0].picks[T.pick[0]];
+      list = [p0 ? `${stop(p0.label)}: clear for the people it is for.` : null, T.changed ? "I changed my picks to answer the client's worry." : "I kept my picks. They still fit the brief.", "I picked what looks the most exciting."];
+    } else if (k === "argue") {
+      const st = T.sel.filter(j => g.evidence[j].strong).map(j => g.evidence[j]), wk = g.evidence.find(e => !e.strong);
+      list = [st.length ? `${stop(st[0].text)}. Someone else can check that.` : "Someone else can check these facts.", "Lots of people already believe it.", wk ? `${stop(wk.text)}, so it must be true.` : null];
+    } else if (k === "plan") list = ["I kept every must first, then added extras that fit.", "I picked the most exciting things first.", "I spent as much of the budget as I could."];
+    else if (k === "experiment") {
+      const c = g.vars.find(x => x.role === "change"), m = g.vars.find(x => x.role === "measure");
+      if (c && m) list = [`If I change the ${low1(c.label)}, the ${low1(m.label)} will change.`, `If I change the ${low1(m.label)}, the ${low1(c.label)} will change.`, "Nothing will change at all."];
+    }
+    list = list.filter(Boolean).slice(0, 3);
+    return list.length ? rot(list, hashOf(R.id) % list.length) : [];
+  },
+  todo(R) { // the one thing to do now, and the step it belongs to
+    const T = R.tool, g = R.room.gen, k = g.type;
+    if (R.phase === "after") return ["Done", "Read the idea, then go to station 4."];
+    const of = k === "code" ? 2 : 3, S3 = (n, t) => [`Step ${n} of ${of}`, t], why = R.own ? "Write your reason in one line." : "Tap the reason that fits best.";
+    if (R.final) return S3(of, "Wait for the answer.");
+    if (k === "diagnose") return T.choice != null ? S3(3, why) : T.seen.length < Math.min(2, g.clues.length) ? S3(1, isHealth(R) ? "Tap each reading on the monitor." : "Tap each clue to check it.") : S3(2, "Pick what you will do now.");
+    if (k === "data") return T.choice != null ? S3(3, why) : T.looked.length < Math.min(3, g.chart.values.length) ? S3(1, g.chart.kind === "line" ? "Tap each point to read its value." : "Tap each bar to read its value.") : S3(2, "Pick what the chart tells you.");
+    if (k === "code") return T.found ? S3(2, R.own ? "Write the fixed line." : "Pick the fixed line.") : S3(1, T.mark == null ? "Tap the line you think is wrong." : "Press Check to test that line.");
+    if (k === "plan") return T.locked ? S3(3, why) : !T.on.length ? S3(1, "Tap price tags to add them to your plan.") : S3(2, GEN.total(R) > g.budget ? "Remove something. You are over the budget." : "Lock your plan when it fits.");
+    if (k === "build") return T.tested ? S3(3, GEN.rules(R).pass === g.rules.length ? why : "Fix the red lights, or give your reason.") : !T.moved.length ? S3(1, "Move the sliders to set your design.") : S3(2, "Press Test it to check every rule.");
+    if (k === "experiment") return T.locked ? S3(3, R.own ? "Write what you expect to happen." : "Tap what you expect to happen.") : g.vars.every((_, i) => T.role[i]) ? S3(2, "Press Run the test.") : S3(1, T.selV == null ? "Tap a card, then tap its tray." : "Tap the tray this card belongs in.");
+    if (k === "design") return T.pushed ? S3(3, R.own ? "Pitch your design in one sentence." : "Tap the pitch you would give.") : g.groups.every((_, gi) => T.pick[gi] != null) ? S3(2, T.shown ? "Wait for the client's answer." : `Show your design to ${clientName(g.client)}.`) : S3(1, "Pick one option in each group.");
+    if (k === "argue") return T.checked ? S3(3, why) : T.sel.length < Number(g.pick) ? S3(1, `Pick the ${g.pick} strongest pieces of evidence.`) : S3(2, "Press Check my picks.");
+    return ["", ""];
   },
   score(R, text) { // code scores the skill from the template; 1 to 5
     const T = R.tool, g = R.room.gen, k = g.type;
@@ -2185,22 +2554,20 @@ const GEN = {
     const g = R.room.gen, r = GEN.score(R, text); R.tool.fin = r;
     return { k1: r.k1, k2: r.k2, what: "taught the idea to take away",
       plan: `The student finished the task. ${r.sum} Their one-line answer is above. React to it in one sentence, in role. Then teach the idea to take away: ${g.rule} End warmly, in at most 70 words, with no new question.`,
-      practice: `${r.practice} The idea to take away: ${g.rule}`, after: () => GEN.reveal(R) };
+      practice: r.practice, after: () => GEN.reveal(R) };
   },
-  reveal(R) { // after the task: show the answers in the tool, then the rule
+  reveal(R) { // after the task: the answers show in the tool itself
     const T = R.tool, g = R.room.gen, k = g.type;
-    if (k === "diagnose") g.clues.forEach((c, i) => { const b = $(`#tool .clue[data-v="${i}"]`); if (b && c.key) b.classList.add("key"); const p = $(`#gf${i}`); if (p) { p.hidden = false; p.textContent = `${c.key ? "Key clue. " : ""}${c.finding}`; } });
+    if (k === "diagnose") g.clues.forEach((c, i) => { const b = $(`#tool .clue[data-v="${i}"]`); if (b) { b.classList.add("shown"); b.classList.toggle("key", !!c.key); } });
     if (k === "diagnose" || k === "data") $$("#tool .choice").forEach(b => b.classList.add(g.choices[+b.dataset.v].correct ? "good" : "bad"));
-    if (k === "data") $$("#tool .g-val, #tool .g-pt").forEach(t => t.classList.add("on"));
+    if (k === "data") { const v = g.chart.values.map(Number), hi = v.indexOf(Math.max(...v)), lo = v.indexOf(Math.min(...v));
+      $$("#tool .dc-col").forEach(b => { const i = +b.dataset.v, bd = $(".dc-badge", b); b.classList.toggle("hi", i === hi); b.classList.toggle("lo", i === lo && lo !== hi); bd.textContent = i === hi ? "Highest" : i === lo ? "Lowest" : ""; }); }
     if (k === "design") g.groups.forEach((gr, gi) => { const p = gr.picks[T.pick[gi]], w = $(`#gw${gi}`); if (p && w) { w.hidden = false; w.textContent = `${p.good ? "Fits" : "Doesn't fit"}: ${p.why}`; w.className = `why small ${p.good ? "good" : "bad"}`; } });
-    if (k === "code") { const b = $(`#tool .cline[data-v="${g.bug}"]`); if (b) b.classList.add("fixed"); $("#gSays").textContent = `Line ${Number(g.bug) + 1}: ${g.why} ${stop(g.fix)}.`; }
-    if (k === "argue") GEN.sync(R);
-    if (k === "plan") g.items.forEach((it, i) => { const p = $(`#gw${i}`); p.hidden = false; p.textContent = `${it.must ? "Must" : "Extra"}: ${it.why}`; p.className = `why small ${it.must ? "good" : ""}`; });
-    if (k === "experiment") g.vars.forEach((x, i) => { const p = $(`#gw${i}`); p.hidden = false; p.textContent = `${T.role[i] === x.role ? "Right" : "Better"}: ${x.role === "keep" ? "keep it the same" : `${x.role} it`}.`; p.className = `why small ${T.role[i] === x.role ? "good" : "bad"}`; });
-    const r = $("#gRule"); r.replaceChildren(h("b", {}, "The idea to take away. "), g.rule); r.hidden = false;
+    if (k === "plan") g.items.forEach((it, i) => { const p = $(`#gw${i}`); p.hidden = !it.must && !T.on.includes(i); p.textContent = `${it.must ? "Must" : "Extra"}: ${it.why}`; p.className = `why small ${it.must ? "good" : ""}`; });
+    GEN.sync(R);
   },
   quality: R => (R.tool && R.tool.fin ? R.tool.fin.q : 1),
-  stage(R) { const T = R.tool, k = R.room.gen.type; return (k === "diagnose" || k === "data") ? (T.choice != null ? 1 : 0) : k === "design" ? (T.pushed ? 1 : 0) : k === "code" ? (T.found ? 1 : 0) : k === "argue" ? (T.checked ? 1 : 0) : k === "plan" ? (T.on.length ? 1 : 0) : 0; },
+  stage(R) { const T = R.tool, k = R.room.gen.type; return (k === "diagnose" || k === "data") ? (T.choice != null ? 1 : 0) : k === "design" ? (T.pushed ? 1 : 0) : k === "code" ? (T.found ? 1 : 0) : k === "argue" ? (T.checked ? 1 : 0) : k === "plan" ? (T.locked ? 1 : 0) : k === "build" ? (T.tested ? 1 : 0) : k === "experiment" ? (T.locked ? 1 : 0) : 0; },
   measures(R) {
     const T = R.tool, g = R.room.gen, k = g.type, time = ["Time to finish", R.tFinal != null && R.t3 != null ? fmt(R.tFinal - R.t3) : "not yet"];
     const out = k === "diagnose" ? [["Key clues checked", `${T.seen.filter(i => g.clues[i].key).length} of ${g.clues.filter(c => c.key).length}`], ["Other clues", T.seen.filter(i => !g.clues[i].key).length], ["Call", T.choice == null ? "none yet" : g.choices[T.choice].correct ? "the best call" : "not the best call"]]
@@ -2440,7 +2807,7 @@ function showProfile() {
   $("#pfMore").hidden = watching() || S.mode !== "try" || S.byAuto;
   if (S.R) stopRoom(S.R);
   S.R = null; S.prof = { sc, text: null };
-  stamps(); show("profile");
+  stamps(); if (watching()) btsBack(); show("profile");
   $("#pfWho").textContent = watching() ? "Noor's profile (fictional student)" : S.byAuto ? "Profile of the simulated student (made up, played by autopilot)" : "Your profile (made-up student)";
   drawChart();
   $("#bars").replaceChildren(...Object.keys(DIMS).map(k => bar(DIMS[k], sc.shape[k], String(sc.shape[k]))));
@@ -2579,7 +2946,7 @@ async function copyProfile() {
 
 /* ===== Watch Noor: the replay engine drives the same stations, tools and profile code ===== */
 async function startWatch() {
-  setup("watch", ROOMS.map(r => r.id)); S.flow = "labs";
+  setup("watch", ROOMS.map(r => r.id)); S.flow = "labs"; btsTemp();
   const tok = S.token;
   if (CV.mode === "3d" && window.TryCampus) { // Noor walks through the campus first
     if ($("#home").hidden) show("home");
@@ -2641,7 +3008,7 @@ async function rpDo([type, a, b], tok) {
     case "st": { rpHit($(`#stepper .step[data-v="${a}"]`)); await rpWait(450); if (!ok()) return 0; goStation(a, { scroll: true }); return 900; }
     case "sub": { const el = $(`.subchip[data-k="${a}"]`); view(el); rpHit(el); await rpWait(450); if (!ok()) return 0; openSubject(a, "replay"); return 1900; }
     case "dq": {
-      if (PHONE.matches) { dalilOpen(true); RP.dalil = true; }
+      dalilOpen(true); RP.dalil = true;
       const el = $(`#dalilSugg [data-i="${a}"]`); view(el); rpHit(el); await rpWait(450); if (!ok()) return 0;
       await askDalil(R.room.dalil.asks[a][0], a); return 1800 + R.room.dalil.asks[a][1].length * 13;
     }
@@ -2775,7 +3142,7 @@ function autopilot() {
   if (AP || $("#consent").open || $("#safety").open) return;
   const ids = AUTO_MAJORS.filter(id => MAJ[id] && !MAJ[id].flagship && MAJ[id].task.type === "diagnose");
   if (!ids.length) return toast("Autopilot needs the majors catalog, and it did not load here.");
-  setup("try", []); S.flow = "campus"; S.byAuto = true;
+  setup("try", []); S.flow = "campus"; S.byAuto = true; btsTemp();
   $("#msg").readOnly = true; $("#dq").readOnly = true;
   const a = AP = { tok: S.token, t0: performance.now(), live: isLive(), dec: 0, fb: 0, stopped: false, major: "" };
   $("#autoKind").textContent = a.live ? "played by AI" : "scripted";
@@ -2829,12 +3196,12 @@ async function apRun(a, ids, first) {
     seen: `Dalil, the AI guide for ${m.name}, offers these questions.`, opts: asks.map(x => x[0]), shape: `{"choice": option number, "why": "one short sentence"}`,
     check: o => okIndex(o.choice, asks.length), fallback: Math.min(1, asks.length - 1), chosen: v => [v] });
   if (qi == null) return;
-  if (PHONE.matches) dalilOpen(true);
+  dalilOpen(true);
   if (!(await apTap(a, $(`#dalilSugg [data-i="${qi}"]`)))) return;
   apSay("Dalil is answering");
   await askDalil(asks[qi][0], qi);
   if (!(await apWait(a, 2400))) return;
-  if (PHONE.matches) dalilOpen(false);
+  dalilOpen(false);
   // Station 3: the Mentor opens the case, the student checks clues, makes the call and says why
   goStation(2, { scroll: true });
   apSay(`Station 3: ${R.room.mentor[0]} opens the case`);
@@ -2930,7 +3297,7 @@ function apDone(a) {
       h("button", { type: "button", class: "btn", "data-act": "auto-campus" }, "Back to the campus")));
   $$(".auto-summary").forEach(e => e.remove());
   $("#profile .pfhead").after(card);
-  AP = null; teamDock();
+  AP = null; btsBack(); teamDock();
   window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
   $("#autoSumH").focus({ preventScroll: true });
 }
@@ -2984,7 +3351,7 @@ const ACT = {
   "ex-tx": b => { const tx = $("#xTx"); tx.hidden = !tx.hidden; b.setAttribute("aria-expanded", String(!tx.hidden)); b.textContent = tx.hidden ? "Transcript" : "Hide transcript"; },
   sub: b => openSubject(b.dataset.k, "user"), "sub-close": closeSubject,
   explain: b => explain(b.dataset.k), dq: b => askDalil(S.R.room.dalil.asks[+b.dataset.i][0], +b.dataset.i),
-  read: toggleRead, "dalil-toggle": () => dalilOpen(!$("#dalil").classList.contains("open")),
+  read: toggleRead, "dalil-toggle": () => dalilOpen(!$("#dalil").classList.contains("open"), true),
   t: b => toolAct(b.dataset.t, b.dataset.v, "user"), check: retryCheck,
   hint, retry: retryStart, skip: retrySkip,
   energy: b => setEnergy(+b.dataset.v), more: b => setMore(b.dataset.v === "1"), next: () => nextRoom(),
@@ -2994,10 +3361,13 @@ const ACT = {
   "safe-back": safetyBack, "safe-end": () => { $("#safety").close(); wipe("Session ended. Take care of yourself."); },
   "rp-play": rpToggle, "rp-next": rpNext, "rp-speed": rpSpeed, "rp-restart": startWatch,
   autopilot: () => autopilot(), "auto-stop": () => autoStop(), "auto-campus": () => show("home"),
+  bts: () => btsSet(document.documentElement.dataset.bts !== "on"), "chat-all": () => chatAll(!$("#chat").classList.contains("full")),
+  reason: b => { const R = S.R; if (!R || !R.reasonList[+b.dataset.i]) return; $("#msg").value = R.reasonList[+b.dataset.i]; send(); },
+  own: () => { const R = S.R; if (!R) return; R.own = true; composer(); $("#msg").focus(); },
   team: b => teamOpen(b.dataset.v), "team-all": () => teamFilter(null), "team-log": () => teamOpen(null), "guard-test": guardTest,
 };
-const AUTO_OK = new Set(["auto-stop", "team", "team-all", "tab", "read", "dalil-toggle", "ex-tx", "aud", "sub-close"]); // what a viewer may press while autopilot runs
-const ROOM_ACTS = new Set(["guard-test", "door", "pf-go", "hint", "retry", "skip", "energy", "more", "next", "st", "ex-play", "ex-dot", "sub", "explain", "dq", "t", "check"]);
+const AUTO_OK = new Set(["bts", "chat-all", "auto-stop", "team", "team-all", "tab", "read", "dalil-toggle", "ex-tx", "aud", "sub-close"]); // what a viewer may press while autopilot runs
+const ROOM_ACTS = new Set(["reason", "own", "guard-test", "door", "pf-go", "hint", "retry", "skip", "energy", "more", "next", "st", "ex-play", "ex-dot", "sub", "explain", "dq", "t", "check"]);
 function onClick(e) {
   const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
   const act = b.dataset.act;
@@ -3007,6 +3377,7 @@ function onClick(e) {
   if (ACT[act]) safe(() => ACT[act](b));
 }
 function onKey(e) {
+  if (e.key === "Escape" && $("#dalil").classList.contains("open")) { e.preventDefault(); dalilOpen(false, true); return; }
   if (e.key === "Escape" && !$("#fpanel").hidden && $("#fpanel").contains(document.activeElement)) { e.preventDefault(); closeFac(); return; }
   if (e.key === "Escape" && !$("#subCard").hidden && $("#subCard").contains(document.activeElement)) { e.preventDefault(); closeSubject(); }
 }
@@ -3018,6 +3389,14 @@ function init() {
   if (PUBLIC_URL) { const p = $("#pubLink"); p.hidden = false; p.replaceChildren("Public page: ", h("a", { href: PUBLIC_URL, target: "_blank", rel: "noopener" }, PUBLIC_URL)); }
   $("#sigs").replaceChildren(...SIGNALS.map(([k]) => h("div", { class: "sig" }, h("dt", {}, k), h("dd", {}, "")))); // label + value pairs
   totals(); noteCount(); teamBuild();
+  let bts = "off"; try { bts = sessionStorage.getItem("try.bts") === "on" ? "on" : "off"; } catch (_) { /* storage blocked: student view */ }
+  btsSet(bts === "on", false);
+  addEventListener("tryspot", e => safe(() => spotPick(e.detail && e.detail.id)));
+  addEventListener("tryroom3d", () => safe(() => { if (S.R && !SC.on && !$("#room").hidden) { sceneMount(S.R); sceneStation(S.R, S.R.st); } }));
+  addEventListener("trymotion", () => safe(() => { if (SC.on && window.TryRoom3D.setMotion) window.TryRoom3D.setMotion(motionLevel()); }));
+  $("#tool").addEventListener("dragstart", e => { const c = e.target.closest && e.target.closest("[data-drag]"); if (c) { e.dataTransfer.setData("text/plain", c.dataset.drag); e.dataTransfer.effectAllowed = "move"; } });
+  $("#tool").addEventListener("dragover", e => { if (e.target.closest && e.target.closest("[data-drop]")) e.preventDefault(); });
+  $("#tool").addEventListener("drop", e => { const t = e.target.closest && e.target.closest("[data-drop]"), v = e.dataTransfer.getData("text/plain"); if (!t || v === "") return; e.preventDefault(); if (AP || watching()) return; safe(() => toolAct("role", `${v}.${t.dataset.drop}`, "user")); });
   const ab = $("#autoBtn"); if (ab) ab.replaceChildren("Run the agent team ", h("small", { id: "autoSub" }));
   modeChip();
   for (const [k, m] of Object.entries(FLAGSHIP)) ROOM[k].cat = m;
@@ -3037,7 +3416,7 @@ function init() {
   $("#safety").addEventListener("cancel", e => { e.preventDefault(); safe(safetyBack); });
   const place = () => {
     (PHONE.matches ? $("#nbmBody") : $("#side")).append($("#nb"));
-    if (!PHONE.matches) { dalilOpen(false); $("#mapYears").after($("#subCard")); } // the phone puts the subject card inside a year
+    if (!PHONE.matches) $("#mapYears").after($("#subCard")); // the phone puts the subject card inside a year
   };
   if (PHONE.addEventListener) PHONE.addEventListener("change", place); else PHONE.addListener(place);
   place();

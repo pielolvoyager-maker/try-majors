@@ -9,8 +9,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
-<link rel="stylesheet" href="team.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="team.css?v=5">
+<link rel="stylesheet" href="room.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -179,6 +180,10 @@
       <ol class="stamps"></ol>
     </div>
     <div class="rtitle"><span id="roomStep" class="mute small">Room 1 of 3</span><h2 id="roomName">Clinic, Medicine</h2></div>
+    <button type="button" class="bts" id="btsBtn" data-act="bts" aria-pressed="false" title="Show the notebook, the agent log and the AI team">
+      <span class="bts-dots" aria-hidden="true"><i data-v="mentor"></i><i data-v="guard"></i><i data-v="observer"></i><i data-v="coach"></i><i data-v="guide"></i></span>
+      <span class="bts-lab">Behind the scenes</span>
+    </button>
     <p class="timer"><span class="mute small">Time in room</span> <b id="timer">0:00</b></p>
   </div>
   <nav class="stepper" id="stepper" aria-label="Stations in this room">
@@ -191,8 +196,11 @@
   </nav>
   <div class="roomgrid">
     <div class="roommain">
+      <div class="scene" id="scene" role="group" aria-label="The room"></div>
       <details class="nbm" id="nbm"><summary id="nbmSum">Notebook (0 notes)</summary><div id="nbmBody"></div></details>
 
+      <div class="stcard">
+      <div class="donow" id="donow" aria-live="polite"><span class="dn-step" id="doStep" hidden></span><p class="dn-text" id="doNow"></p></div>
       <!-- Station 1: Meet the major -->
       <section class="station" id="st0" aria-labelledby="st0h">
         <h3 class="sthead" id="st0h" tabindex="-1"><span class="snum" aria-hidden="true">1</span> Meet the major</h3>
@@ -253,28 +261,40 @@
       <!-- Station 3: Try the work -->
       <section class="station" id="st2" aria-labelledby="st2h" hidden>
         <h3 class="sthead" id="st2h" tabindex="-1"><span class="snum" aria-hidden="true">3</span> Try the work</h3>
-        <div class="mentorbar"><span class="avatar" id="avatar" aria-hidden="true">PH</span><div><b id="mName">Prof. Hana</b><span id="mRole" class="mute"></span></div></div>
+        <div class="talk">
+          <span class="avatar" id="avatar" aria-hidden="true"></span>
+          <div class="tmain">
+            <p class="mwho"><b id="mName">Prof. Hana</b> <span id="mRole" class="mute"></span></p>
+            <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Chat with the Mentor"></div>
+            <div class="trow"><button type="button" class="linkbtn" id="chatAll" data-act="chat-all" aria-expanded="false" aria-controls="chat" hidden>Show the conversation</button><div class="chips" id="chips"></div></div>
+          </div>
+        </div>
         <div class="task"><h4>Your task</h4><p id="taskText"></p></div>
         <div class="work">
           <section class="toolwrap" id="toolwrap" aria-labelledby="toolH">
             <h4 class="toolh" id="toolH" tabindex="-1"></h4>
             <div id="tool"></div>
           </section>
-          <div class="talk">
-            <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Chat with the Mentor"></div>
-            <div class="chips" id="chips"></div>
-            <form class="composer" id="composer" autocomplete="off" hidden>
-              <label class="msglab" id="msgLab" for="msg">Your answer</label>
-              <div class="crow">
-                <textarea id="msg" rows="2" dir="auto" maxlength="600" placeholder="Type your answer"></textarea>
-                <button type="submit" class="btn primary" id="send">Send</button>
-              </div>
-            </form>
+          <form class="composer" id="composer" autocomplete="off" hidden>
+            <label class="msglab" id="msgLab" for="msg">Your answer</label>
+            <div class="reasons" id="reasons" role="group" aria-labelledby="msgLab" hidden></div>
+            <div class="crow" id="crow">
+              <textarea id="msg" rows="2" dir="auto" maxlength="600" placeholder="Type your answer"></textarea>
+              <button type="submit" class="btn primary" id="send">Send</button>
+            </div>
             <p class="small mute below" id="composerNote" hidden>English or Arabic. Enter sends, Shift+Enter adds a line.</p>
-            <p class="practice-line small" hidden></p>
-          </div>
+          </form>
+          <p class="practice-line small" hidden></p>
         </div>
         <div class="after" id="after" hidden>
+          <section class="result" id="result" aria-labelledby="resH">
+            <svg class="rtick" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M18 33l9 9 19-20"/></svg>
+            <div class="rbody">
+              <h4 id="resH" tabindex="-1">Task done</h4>
+              <p class="ridea" id="resIdea"></p>
+              <div class="stnext"><button type="button" class="btn primary big" data-act="st" data-v="3">Next: real life</button></div>
+            </div>
+          </section>
           <section class="card coach" id="coach" aria-labelledby="coachH">
             <h4 id="coachH" tabindex="-1"><span class="tag ai">Coach</span> One tip</h4>
             <p id="coachTip"></p>
@@ -282,7 +302,6 @@
             <div class="row"><button type="button" class="btn primary" data-act="retry">Try the retry</button><button type="button" class="btn" data-act="skip">Skip</button></div>
             <p id="coachFb" class="fb" aria-live="polite"></p>
           </section>
-          <div class="stnext"><button type="button" class="btn primary" data-act="st" data-v="3">Next: real life</button></div>
         </div>
       </section>
 
@@ -312,6 +331,7 @@
         </section>
         <div class="endrow"><button type="button" class="btn primary big next" id="nextBtn" data-act="next">Next room</button><button type="button" class="btn big" id="pfBtn" data-act="pf-go" hidden>See my profile</button></div>
       </section>
+      </div>
     </div>
 
     <aside class="roomside" id="side" aria-label="Dalil the guide, the notebook and the agent log">
@@ -320,7 +340,7 @@
           <span class="davatar" aria-hidden="true">D</span>
           <div class="dname"><b id="dalilH">Dalil</b><span class="small mute dsub">Your guide (AI) · <span id="dalilFor"></span></span></div>
           <button type="button" class="btn small dread" data-act="read" aria-pressed="false">Read aloud: off</button>
-          <button type="button" class="btn small dtoggle" id="dToggle" data-act="dalil-toggle" aria-expanded="false" aria-controls="dalilBody">Open</button>
+          <button type="button" class="btn small dtoggle" id="dToggle" data-act="dalil-toggle" aria-expanded="false" aria-controls="dalil">Close</button>
         </div>
         <p class="dpeek" id="dPeek" aria-hidden="true"></p>
         <div class="dbody" id="dalilBody">
@@ -357,6 +377,7 @@
       </div>
     </aside>
   </div>
+  <button type="button" class="dfab" id="dalilFab" data-act="dalil-toggle" aria-expanded="false" aria-controls="dalil"><span class="davatar" aria-hidden="true">D</span><span>Ask Dalil</span></button>
 </section>
 
 <!-- ===== Profile ===== -->
@@ -439,22 +460,23 @@
 
 <p id="termHint" hidden>Dalil explains this word.</p>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="majors/index.js?v=4"></script>
-<script src="majors/health.js?v=4"></script>
-<script src="majors/engineering.js?v=4"></script>
-<script src="majors/computing.js?v=4"></script>
-<script src="majors/sciences.js?v=4"></script>
-<script src="majors/business.js?v=4"></script>
-<script src="majors/design.js?v=4"></script>
-<script src="majors/arts.js?v=4"></script>
-<script src="majors/law.js?v=4"></script>
-<script src="majors/social.js?v=4"></script>
-<script src="majors/education.js?v=4"></script>
-<script src="majors/environment.js?v=4"></script>
-<script src="majors/services.js?v=4"></script>
-<script src="content.js?v=4"></script>
-<script src="hero.js?v=4"></script>
-<script src="app.js?v=4"></script>
-<script type="module" src="campus.js?v=4"></script>
+<script src="majors/index.js?v=5"></script>
+<script src="majors/health.js?v=5"></script>
+<script src="majors/engineering.js?v=5"></script>
+<script src="majors/computing.js?v=5"></script>
+<script src="majors/sciences.js?v=5"></script>
+<script src="majors/business.js?v=5"></script>
+<script src="majors/design.js?v=5"></script>
+<script src="majors/arts.js?v=5"></script>
+<script src="majors/law.js?v=5"></script>
+<script src="majors/social.js?v=5"></script>
+<script src="majors/education.js?v=5"></script>
+<script src="majors/environment.js?v=5"></script>
+<script src="majors/services.js?v=5"></script>
+<script src="content.js?v=5"></script>
+<script src="hero.js?v=5"></script>
+<script src="app.js?v=5"></script>
+<script type="module" src="campus.js?v=5"></script>
+<script type="module" src="rooms3d.js?v=5"></script>
 </body>
 </html>
