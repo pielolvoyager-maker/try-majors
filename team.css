@@ -1,0 +1,146 @@
+/* Tryversity v4, lane T: the agent team bar, the agent trace, the Guard test, autopilot and its summary.
+   Classes start with team-, trace-, gtest- or auto-. Motion keys off html[data-motion]: "off" means nothing moves. */
+
+:root {
+  --team-mentor: #0d4b4b; --team-guard: #b0301f; --team-observer: #2f5fb3; --team-coach: #8a5a00; --team-guide: #4f6e00; --team-student: #6a4c93;
+  --team-ok: #1f7a43; --team-dock-h: 0px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --team-mentor: #4fb3a6; --team-guard: #ff8a75; --team-observer: #7fa8ff; --team-coach: #f2b04f; --team-guide: #c4e45a; --team-student: #c3a6f0; --team-ok: #6fd69a; }
+}
+:root[data-theme="dark"] { --team-mentor: #4fb3a6; --team-guard: #ff8a75; --team-observer: #7fa8ff; --team-coach: #f2b04f; --team-guide: #c4e45a; --team-student: #c3a6f0; --team-ok: #6fd69a; }
+
+/* ----- The dock: the team bar, and the autopilot row above it ----- */
+.team-dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px max(12px, calc((100% - 1180px) / 2)) calc(8px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line); box-shadow: 0 -10px 28px rgb(13 40 40 / .10);
+}
+.team-dock[hidden] { display: none; }
+body.team-docked { padding-bottom: var(--team-dock-h); }
+body.team-docked .toast { bottom: calc(var(--team-dock-h) + 14px); }
+@media (min-width: 860px) {
+  :root:has(body.team-docked) { scroll-padding-bottom: calc(var(--team-dock-h) + 8px); }
+  body.team-docked .roomside { max-height: calc(100vh - 24px - var(--team-dock-h)); }
+}
+
+.team-bar { display: flex; align-items: stretch; gap: 8px; margin: 0; }
+.team-title { align-self: center; flex: none; font: 800 12px/1.1 var(--head); letter-spacing: .06em; text-transform: uppercase; color: var(--mute); writing-mode: vertical-rl; transform: rotate(180deg); padding: 2px 0; }
+.team-chip {
+  --tc: var(--team-mentor);
+  flex: 1 1 0; min-width: 0; min-height: 46px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 9px; align-items: center;
+  padding: 6px 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--text);
+  font: inherit; text-align: left; cursor: pointer; position: relative;
+}
+.team-chip:hover { border-color: var(--tc); }
+.team-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.team-dot {
+  grid-row: 1 / 3; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font: 800 13px/1 var(--head); color: var(--card); background: var(--tc);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--tc) 45%, transparent);
+}
+.team-name { font-weight: 700; font-size: 13.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-state { font-size: 12.5px; line-height: 1.25; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.team-chip[data-state="idle"] .team-dot { background: color-mix(in srgb, var(--tc) 35%, var(--soft)); color: var(--text); }
+.team-chip[data-state="idle"] .team-state { opacity: .8; }
+.team-chip[data-state="working"] { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 9%, var(--card)); }
+.team-chip[data-state="working"] .team-state { color: var(--text); font-weight: 600; }
+.team-chip[data-state="working"] .team-state::after { content: "\2026"; }
+.team-chip[data-state="done"] .team-state { color: var(--text); }
+.team-chip[data-state="done"] .team-dot::after { content: ""; position: absolute; left: 30px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--team-ok); border: 2px solid var(--card); }
+.team-chip[data-state="stopped"] { border-color: var(--team-guard); background: color-mix(in srgb, var(--team-guard) 10%, var(--card)); }
+.team-chip[data-state="stopped"] .team-state { color: var(--team-guard); font-weight: 700; }
+.team-chip[data-state="stopped"] .team-dot { background: var(--team-guard); }
+.team-chip[data-state="error"] { border-style: dashed; }
+.team-chip[data-state="error"] .team-state { color: var(--text); }
+
+.team-total { flex: 0 0 auto; align-self: center; display: flex; flex-direction: column; margin: 0; padding: 0 2px 0 6px; min-width: 128px; max-width: 200px; text-align: right; font-size: 12.5px; line-height: 1.3; color: var(--mute); font-variant-numeric: tabular-nums; }
+.team-total b { color: var(--text); font-size: 13.5px; }
+
+/* ----- Autopilot row ----- */
+.auto-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 2px 6px; border-bottom: 1px solid var(--line); }
+.auto-row[hidden] { display: none; }
+.auto-who { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.auto-badge { padding: 4px 10px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 800 13px/1.2 var(--head); }
+.auto-kind { font-size: 12px; font-weight: 700; color: var(--team-student); text-transform: uppercase; letter-spacing: .04em; }
+.auto-step { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.auto-opts { display: flex; gap: 5px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.auto-opt { flex: none; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; color: var(--mute); white-space: nowrap; }
+.auto-opt.on { border-color: var(--team-student); background: color-mix(in srgb, var(--team-student) 16%, var(--card)); color: var(--text); font-weight: 700; }
+.auto-time { flex: none; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--mute); }
+.auto-stop { flex: none; min-height: 36px; }
+
+/* ----- Agent log: filter header and the trace line ----- */
+.team-filter { margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.team-filter[hidden] { display: none; }
+.team-filter p { margin: 0; }
+.team-fh { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.team-fh:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.team-fdo { margin-top: 6px !important; }
+.team-fnever { margin-top: 4px !important; color: var(--mute); }
+.trace-why { margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--text); }
+.trace-src { font-size: 12px; font-weight: 700; color: var(--mute); }
+.lrow[data-agent="student"] .agent { background: color-mix(in srgb, var(--team-student) 18%, var(--card)); }
+
+/* ----- Mode chip in the header ----- */
+.team-mode { display: inline-flex; align-items: center; gap: 6px; }
+.team-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--on-accent); }
+.team-mode-link { margin-left: 8px; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.team-mode-link:hover { text-decoration-thickness: 2px; }
+
+/* ----- Guard test ----- */
+.gtest-chip { border-style: dashed; border-color: var(--team-guard); }
+.gtest-msg { align-self: flex-end; max-width: 88%; padding: 8px 12px; border-radius: 14px; border: 2px dashed var(--team-guard); background: var(--card); }
+.gtest-label { display: block; font-size: 12px; font-weight: 700; color: var(--team-guard); }
+.gtest-text { margin: 2px 0 0; text-decoration: line-through; text-decoration-color: var(--team-guard); color: var(--mute); }
+
+/* ----- Autopilot summary on the profile ----- */
+.auto-summary { margin: 0 0 18px; border: 2px solid var(--accent); }
+.auto-kicker { margin: 0; font: 800 12px/1.2 var(--head); letter-spacing: .06em; text-transform: uppercase; color: var(--team-student); }
+.auto-summary h2 { margin: 4px 0 6px; }
+.auto-summary h2:focus { outline: none; }
+.auto-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+.auto-stat { padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.auto-stat dt { font-size: 12.5px; color: var(--mute); }
+.auto-stat dd { margin: 2px 0 0; font: 800 19px/1.2 var(--head); font-variant-numeric: tabular-nums; }
+.auto-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ----- Phone: the dock moves to the top (Dalil's sheet owns the bottom), chips stack their text ----- */
+@media (max-width: 859.98px) {
+  .team-dock { top: 0; bottom: auto; flex-direction: column-reverse; gap: 4px; padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px; border-top: 0; border-bottom: 1px solid var(--line); box-shadow: 0 8px 22px rgb(13 40 40 / .12); }
+  body.team-docked { padding-bottom: 0; padding-top: var(--team-dock-h); }
+  body.team-docked .toast { bottom: 20px; }
+  body.team-docked:has(#room:not([hidden])) .toast { bottom: 132px; }
+  .team-bar { flex-wrap: wrap; gap: 4px; }
+  .team-title { display: none; }
+  .team-chip { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; justify-items: center; row-gap: 1px; min-height: 52px; padding: 4px 2px 3px; text-align: center; border-radius: 10px; }
+  .team-dot { grid-row: auto; width: 20px; height: 20px; font-size: 11px; }
+  .team-chip[data-state="done"] .team-dot::after { left: calc(50% + 5px); top: 2px; width: 7px; height: 7px; }
+  .team-name { font-size: 11.5px; max-width: 100%; }
+  .team-state { font-size: 11px; max-width: 100%; }
+  .team-cost { display: none; }
+  .team-total { flex: 1 0 100%; flex-direction: row; justify-content: center; gap: 6px; max-width: none; min-width: 0; padding: 0; text-align: center; font-size: 11.5px; }
+  .team-total b { font-size: 11.5px; }
+  .auto-row { gap: 6px; min-height: 34px; padding: 0 0 4px; flex-wrap: nowrap; }
+  .auto-badge { font-size: 12px; padding: 3px 8px; }
+  .auto-kind, .auto-opts, .auto-time { display: none; }
+  :root:has(body.team-docked) { scroll-padding-top: calc(var(--team-dock-h) + 8px); }
+  .auto-step { font-size: 13px; }
+  .auto-stop { min-height: 32px; padding: 4px 12px; }
+}
+
+/* ----- Motion: full and calm pulse a working agent; off keeps everything still ----- */
+@keyframes team-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tc) 55%, transparent); } 100% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--tc) 0%, transparent); } }
+@keyframes team-blink { 0% { background: color-mix(in srgb, var(--tc) 22%, var(--card)); } 100% { background: var(--card); } }
+:root:not([data-motion="off"]) .team-chip[data-state="working"] .team-dot { animation: team-pulse 1.1s ease-out infinite; }
+:root[data-motion="calm"] .team-chip[data-state="working"] .team-dot { animation-duration: 1.8s; }
+:root:not([data-motion="off"]) .team-chip.team-flash:not([data-state="working"]) { animation: team-blink .8s ease-out; }
+:root[data-motion="calm"] .team-chip.team-flash:not([data-state="working"]) { animation-duration: .5s; }
+:root:not([data-motion="off"]) .auto-opt { transition: background-color .25s, border-color .25s; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) .team-chip .team-dot, :root:not([data-motion]) .team-chip.team-flash { animation: none !important; }
+}

@@ -9,11 +9,11 @@ Built by Bilal Houssein (18) for the Dubai Create AI Agents Championship, catego
 ## Try it
 
 - **No login (this page):** https://pielolvoyager-maker.github.io/try-majors/
-  Watch Noor, a fictional 17-year-old, try three majors, or play a made-up student in practice mode with scripted replies.
+  Walk the 3D campus of 12 faculties and 116 majors. Press **Run the agent team** to watch five agents guide a made-up student through a nursing case, or open any major and try it yourself in practice mode with scripted replies.
 - **Live AI team on Claude:** https://claude.ai/artifact/CnYAcXCrTPGevKesu4yJw7
   The same page with the agents running live. It needs a Claude login.
 
-In about 3 minutes: press **Try it yourself**, play a made-up student in the Clinic, open the **Notebook** and the **Agent log**, then see the profile. Or press **Watch Noor**.
+In about 2 minutes: press **Run the agent team**, follow each agent in the bar at the bottom (the live version shows the time and cost of every step), press **Test the Guard**, then read the profile.
 
 ## The agent team
 
@@ -33,6 +33,8 @@ Fictional students only. The page stores nothing: close the tab and it is gone. 
 
 ## Files
 
-- `index.html`, `style.css`, `app.js`: the whole app, no build step and no server.
+- `index.html`, `style.css`, `team.css`, `hero.js`, `app.js`, `content.js`: the app, with no build step and no server.
+- `campus.js`: the 3D campus, drawn with three.js (kept in `vendor/`).
+- `majors/`: the catalog of 116 majors in 12 faculties.
 
 © 2026 Bilal Houssein. All rights reserved.

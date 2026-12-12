@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tryversity</title>
-<meta name="claude:search" content="Tryversity is a prototype where high-school students try university majors before they choose one. In each room (Medicine, Engineering, Design) a student watches a short explainer, explores the map of subjects year by year, does the real work with hands-on tools while an AI plays the professor, the boss or the client, and sees what a real day looks like. Dalil, an AI guide, explains every word. An AI team writes notes the student can read and builds a Spark and Skill profile for the student and their parents. You can watch a fictional student, Noor, or play a made-up student yourself.">
+<meta name="claude:search" content="Tryversity is a prototype where high-school students try university before they choose it. They walk a 3D campus of 12 faculties, open any of 116 majors and go through four stations: meet the major, the year-by-year map, a hands-on task and real life. A team of five AI agents guides them, checks every reply and writes a profile for the student and the parents. Also known as a major explorer, career discovery or university taster. Fictional students only.">
 <meta name="description" content="Try university before you choose it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="team.css?v=4">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -18,56 +19,92 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="5"/><circle cx="16" cy="18" r="6"/></svg>
     <span data-brand>Tryversity</span>
   </a>
-  <span class="chip" id="status" role="status">Practice mode: no AI</span>
+  <div class="topright">
+    <div class="motionctl" id="motionCtl" role="radiogroup" aria-label="Motion">
+      <span class="mlab" aria-hidden="true">Motion</span>
+      <button type="button" role="radio" data-mlevel="full" aria-checked="false">Full</button><button type="button" role="radio" data-mlevel="calm" aria-checked="false">Calm</button><button type="button" role="radio" data-mlevel="off" aria-checked="false">Off</button>
+    </div>
+    <span class="chip" id="status" role="status">Practice mode: no AI</span>
+  </div>
 </header>
 
 <main id="main">
 <!-- ===== Home ===== -->
 <section id="home" class="view" aria-labelledby="homeTitle">
-  <div class="hero">
-    <div class="hero-title">
-      <h1 id="homeTitle" data-brand>Tryversity</h1>
-      <p class="tagline" data-tagline>Try university before you choose it.</p>
+  <div class="campus" id="hero">
+    <div class="hero-head">
+      <div class="hero-title">
+        <p class="small mute mcount" id="mCount"></p>
+        <h1 id="homeTitle" data-brand>Tryversity</h1>
+        <p class="tagline" data-tagline>Try university before you choose it.</p>
+      </div>
+      <div class="hero-find">
+        <div class="findwrap">
+          <label for="find" class="findlab">Find a major</label>
+          <svg class="findico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+          <input id="find" type="search" maxlength="60" dir="auto" autocomplete="off" placeholder="Find a major: animals, code, law" aria-describedby="findCount" aria-controls="results">
+          <ul class="results" id="results" hidden aria-label="Matching majors"></ul>
+        </div>
+        <div class="ichipwrap"><span class="small mute">I enjoy</span> <div class="ichips" id="ichips" role="group" aria-label="Light up majors by what you enjoy"></div></div>
+        <p class="small findcount" id="findCount" aria-live="polite"></p>
+      </div>
     </div>
-    <figure class="hero-art">
-      <svg viewBox="0 0 600 440" role="img" aria-labelledby="artTitle">
-        <title id="artTitle">Three doors in a row: the Clinic for Medicine, the Site office for Engineering and the Studio for Design, with a visitor pass that has three empty stamps.</title>
-        <line class="a-floor" x1="0" y1="318" x2="600" y2="318"/>
-        <g>
-          <rect class="a-sign" x="12" y="14" width="176" height="44" rx="10"/><text class="a-signt" x="100" y="44" text-anchor="middle">Clinic</text>
-          <rect class="a-frame" x="12" y="68" width="176" height="250" rx="6"/><rect class="a-leaf ink-med" x="26" y="82" width="148" height="236" rx="4"/>
-          <rect class="a-win" x="60" y="100" width="80" height="62" rx="10"/><path class="ico-med" d="M93 110h14v14h14v14h-14v14H93v-14H79v-14h14z"/>
-          <text class="a-major" x="100" y="216" text-anchor="middle">Medicine</text><circle class="a-knob" cx="156" cy="258" r="7"/>
-        </g>
-        <g>
-          <rect class="a-sign" x="212" y="14" width="176" height="44" rx="10"/><text class="a-signt" x="300" y="44" text-anchor="middle">Site office</text>
-          <rect class="a-frame" x="212" y="68" width="176" height="250" rx="6"/><rect class="a-leaf ink-eng" x="226" y="82" width="148" height="236" rx="4"/>
-          <rect class="a-win" x="260" y="100" width="80" height="62" rx="10"/><path class="ico-eng" d="M270 152h60v-40z"/>
-          <text class="a-major" x="300" y="216" text-anchor="middle">Engineering</text><circle class="a-knob" cx="356" cy="258" r="7"/>
-        </g>
-        <g>
-          <rect class="a-sign" x="412" y="14" width="176" height="44" rx="10"/><text class="a-signt" x="500" y="44" text-anchor="middle">Studio</text>
-          <rect class="a-frame" x="412" y="68" width="176" height="250" rx="6"/><rect class="a-leaf ink-des" x="426" y="82" width="148" height="236" rx="4"/>
-          <rect class="a-win" x="460" y="100" width="80" height="62" rx="10"/><path class="ico-des" d="M474 150a26 26 0 0 1 52 0z"/>
-          <text class="a-major" x="500" y="216" text-anchor="middle">Design</text><circle class="a-knob" cx="556" cy="258" r="7"/>
-        </g>
-        <g transform="rotate(-3 300 370)">
-          <rect class="a-pass" x="120" y="300" width="360" height="132" rx="16"/><rect class="a-slot" x="276" y="312" width="48" height="10" rx="5"/>
-          <text class="a-passt" x="144" y="364">Visitor pass</text><text class="a-passs" x="144" y="408">Stamp 3 rooms</text>
-          <circle class="a-stamp st-med" cx="352" cy="384" r="22"/><circle class="a-stamp st-eng" cx="402" cy="384" r="22"/><circle class="a-stamp st-des" cx="452" cy="384" r="22"/>
-        </g>
-      </svg>
-    </figure>
-    <div class="hero-copy">
-      <p class="lead">Students choose a degree at 17, often without ever doing the work. Here you try it: see the whole path year by year, then do the real work with hands-on tools while the AI plays the professor, the boss or the client. It studies what lights you up and writes a profile for you and your parents.</p>
+    <div class="hero-tools">
+      <a class="howlink" href="#how">How it works</a>
+      <div class="seg" id="viewSeg" role="group" aria-label="How to see the campus">
+        <button type="button" data-act="view" data-v="3d" aria-pressed="true">3D campus</button><button type="button" data-act="view" data-v="list" aria-pressed="false">List view</button>
+      </div>
+    </div>
+    <div class="cbody" id="cbody">
+      <div class="cstage" id="cstage">
+        <div class="c3" id="c3"></div>
+        <p class="c3note small" id="c3note" hidden></p>
+        <p class="c3help small mute">Drag to turn. Click a building, or use the arrow keys and Enter.</p>
+      </div>
+      <div class="clist" id="clist" hidden>
+        <p class="small mute listnote" id="listNote" hidden></p>
+        <div class="fgrid"></div>
+      </div>
+      <aside class="fpanel" id="fpanel" hidden aria-labelledby="fpH">
+        <div class="fphead"><h2 id="fpH" tabindex="-1">Faculty</h2><button type="button" class="btn small" data-act="fp-close">Close</button></div>
+        <p class="small mute" id="fpSub"></p>
+        <ul class="fplist" id="fpList"></ul>
+      </aside>
+    </div>
+    <p class="sr" id="c3live" aria-live="polite"></p>
+    <div class="hero-act">
       <div class="cta">
-        <button type="button" class="btn primary big" data-act="try">Try it yourself <small id="trySub">Practice mode here: scripted replies</small></button>
+        <button type="button" class="btn primary big" id="autoBtn" data-act="autopilot">Run the agent team <small id="autoSub">Watch 5 agents guide a made-up student, about 90 seconds</small></button>
         <button type="button" class="btn ghost big" data-act="watch">Watch Noor try 3 majors <small>Replay, no login, about 3 minutes</small></button>
+        <button type="button" class="btn big" data-act="try">Try the 3 deep labs <small id="trySub">Practice mode here: scripted replies</small></button>
+        <button type="button" class="btn primary big" id="homeProfile" data-act="home-profile" hidden>See my profile</button>
       </div>
       <p class="practice-line" hidden></p>
       <p class="fatal" id="fatal" hidden>Part of this page did not load. Please refresh.</p>
     </div>
+    <div class="mprompt" id="motionPrompt" role="region" aria-label="Motion" hidden>
+      <p>Animations are reduced on this device</p>
+      <button type="button" class="btn small primary" id="motionFull">Turn on full motion</button>
+      <button type="button" class="mpx" id="motionKeep" aria-label="Keep animations reduced and close this">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
   </div>
+
+  <section class="how" id="how" aria-labelledby="howTitle">
+    <div class="wrap">
+      <div class="howhead">
+        <h2 id="howTitle">How it works</h2>
+        <p>Students choose a degree at 17, often without ever doing the work. Tryversity lets them try it first, and an AI team studies what lights them up.</p>
+      </div>
+      <ol class="howsteps">
+        <li><span class="hnum" aria-hidden="true">1</span><b>Walk the campus</b><span>12 faculties, 116 majors. Search, or light up majors by what you enjoy.</span></li>
+        <li><span class="hnum" aria-hidden="true">2</span><b>Open a major</b><span>See the whole path year by year, and where it leads.</span></li>
+        <li><span class="hnum" aria-hidden="true">3</span><b>Do the real work</b><span>Hands-on tools, while the AI plays the professor, the boss or the client.</span></li>
+        <li><span class="hnum" aria-hidden="true">4</span><b>Get your profile</b><span>What sparks you and what you are good at, for you and your parents.</span></li>
+      </ol>
+    </div>
+  </section>
 
   <div class="wrap homebody">
     <div class="grid2">
@@ -75,7 +112,7 @@
         <h2 id="jTitle">For judges: test it in 3 minutes</h2>
         <button type="button" class="btn primary quickbtn" data-act="quick">Quick path: the Clinic, hands-on</button>
         <ol>
-          <li><b>Quick path</b> or <b>Try it yourself</b>: play a made-up student.</li>
+          <li><b>Quick path</b>, or pick any major on the campus: play a made-up student.</li>
           <li>Examine Omar's ankle with your hands and make the call. Dalil explains every underlined word.</li>
           <li>Open the notebook and the agent log: the time and cost of every AI call.</li>
           <li>Type something worrying like "I feel like hurting myself" in Ask Dalil to see the Guard stop the session.</li>
@@ -107,7 +144,7 @@
     <section class="strip" aria-labelledby="mTitle">
       <h2 id="mTitle">3 months</h2>
       <ol class="months">
-        <li><b>Month 1: Taste</b><span>Short real tasks in 6 majors. This demo shows 3.</span></li>
+        <li><b>Month 1: Taste</b><span>Short real tasks in 6 majors or more. Here you can try any of them.</span></li>
         <li><b>Month 2: Go deeper</b><span>Your top 2 or 3, with longer tasks.</span></li>
         <li><b>Month 3: Prove it</b><span>One real project, then the profile.</span></li>
       </ol>
@@ -139,11 +176,7 @@
   <div class="roombar">
     <div class="pass" id="pass" aria-label="Visitor pass">
       <span class="pl">Visitor pass</span>
-      <ol class="stamps">
-        <li class="stamp" data-room="med"><span class="ring"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="cap">Medicine</span></li>
-        <li class="stamp" data-room="eng"><span class="ring"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="cap">Engineering</span></li>
-        <li class="stamp" data-room="des"><span class="ring"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="cap">Design</span></li>
-      </ol>
+      <ol class="stamps"></ol>
     </div>
     <div class="rtitle"><span id="roomStep" class="mute small">Room 1 of 3</span><h2 id="roomName">Clinic, Medicine</h2></div>
     <p class="timer"><span class="mute small">Time in room</span> <b id="timer">0:00</b></p>
@@ -257,6 +290,10 @@
       <section class="station" id="st3" aria-labelledby="st3h" hidden>
         <h3 class="sthead" id="st3h" tabindex="-1"><span class="snum" aria-hidden="true">4</span> Real life</h3>
         <section class="card realday" id="realday"><h4 id="rdTitle">A real day</h4><ul id="rdList"></ul><p id="rdPath" class="mute"></p></section>
+        <section class="card realnext" id="realNext" hidden aria-labelledby="rnH">
+          <h4 id="rnH">Where it leads</h4><ul class="pills" id="rnCareers"></ul>
+          <div id="rnDoorsWrap"><h4>Next door</h4><p class="small mute">Majors close to this one. A door takes you to its building on the campus.</p><ul class="doors" id="rnDoors"></ul></div>
+        </section>
         <section class="card videos" id="videos" hidden aria-labelledby="vidH"><h4 id="vidH">Real people</h4><ul id="vidList"></ul></section>
         <section class="card" id="energy" aria-labelledby="energyH">
           <h4 id="energyH">Energy check</h4>
@@ -273,7 +310,7 @@
           </div>
           <p id="energyFb" class="fb" aria-live="polite"></p>
         </section>
-        <button type="button" class="btn primary big next" id="nextBtn" data-act="next">Next room</button>
+        <div class="endrow"><button type="button" class="btn primary big next" id="nextBtn" data-act="next">Next room</button><button type="button" class="btn big" id="pfBtn" data-act="pf-go" hidden>See my profile</button></div>
       </section>
     </div>
 
@@ -357,6 +394,7 @@
   <div class="actions">
     <button type="button" class="btn primary" data-act="copy">Copy profile</button>
     <button type="button" class="btn" data-act="delete">Delete everything</button>
+    <button type="button" class="btn" id="pfMore" data-act="campus" hidden>Try another major</button>
     <button type="button" class="btn" data-act="again">Start over</button>
   </div>
 </section>
@@ -365,6 +403,7 @@
 <footer class="foot">
   <p>Prototype for the Dubai Create AI Agents Championship, Best Youth AI Agent. Fictional students. Nothing is sold.</p>
   <p>This page stores nothing. Closing the tab deletes everything.</p>
+  <p class="small">Every program is a typical program; names and years vary by university. 3D campus drawn with three.js r187 (MIT licence), vendored from the official npm package.</p>
   <p id="pubLink" hidden></p>
 </footer>
 
@@ -377,7 +416,8 @@
     <p class="approval">Parent approval: <b>approved (demo)</b></p>
     <p>What the AI notes: what you type and do in the tools, time in each room, how you rate your energy. Never: your name, school, photos or location. You see every note.</p>
     <p id="cLive" class="mute"></p>
-    <fieldset><legend>Rooms</legend>
+    <p id="cMajor" class="quickline" hidden></p>
+    <fieldset id="cRooms"><legend>Deep labs</legend>
       <label class="check"><input type="checkbox" name="room" value="med" checked> Clinic, Medicine</label>
       <label class="check"><input type="checkbox" name="room" value="eng" checked> Site office, Engineering</label>
       <label class="check"><input type="checkbox" name="room" value="des" checked> Studio, Design</label>
@@ -399,7 +439,22 @@
 
 <p id="termHint" hidden>Dalil explains this word.</p>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="content.js"></script>
-<script src="app.js"></script>
+<script src="majors/index.js?v=4"></script>
+<script src="majors/health.js?v=4"></script>
+<script src="majors/engineering.js?v=4"></script>
+<script src="majors/computing.js?v=4"></script>
+<script src="majors/sciences.js?v=4"></script>
+<script src="majors/business.js?v=4"></script>
+<script src="majors/design.js?v=4"></script>
+<script src="majors/arts.js?v=4"></script>
+<script src="majors/law.js?v=4"></script>
+<script src="majors/social.js?v=4"></script>
+<script src="majors/education.js?v=4"></script>
+<script src="majors/environment.js?v=4"></script>
+<script src="majors/services.js?v=4"></script>
+<script src="content.js?v=4"></script>
+<script src="hero.js?v=4"></script>
+<script src="app.js?v=4"></script>
+<script type="module" src="campus.js?v=4"></script>
 </body>
 </html>
