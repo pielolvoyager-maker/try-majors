@@ -9,7 +9,7 @@ Built by Bilal Houssein (18) for the Dubai Create AI Agents Championship, catego
 ## Try it
 
 - **No login (this page):** https://pielolvoyager-maker.github.io/try-majors/
-  - **Majors:** 116 majors in 12 faculties. Each one opens in the 3D room of its field (a hospital ward, a workshop, a courtroom) where you try the work one step at a time. 97 of them also walk through every year of the degree, subject by subject, with a small real problem to try in each subject.
+  - **Majors:** 116 majors in 12 faculties. Each one opens in the 3D room of its field (a hospital ward, a workshop, a courtroom) where you try the work one step at a time. All of them also walk through every year of the degree, subject by subject, with a small real problem to try in each subject.
   - **UAE map:** a 3D map of the seven emirates with 57 universities, 216 colleges and 864 programs. 43 of the universities open as a 3D campus.
   - **Universities:** the same 57 universities as a list you can filter by emirate.
   - **Dalil:** press **Run Dalil on a made-up student** to watch the agent pick 3 real programs and hand back the source of every number.
