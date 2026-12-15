@@ -12,6 +12,14 @@
   const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const FOLD = 8;
+  // v9: colleges.js (counts, clean names, program groups) is fetched the first time the page opens; what is on screen is redrawn once it is here.
+  const HERE_SRC = (document.currentScript && document.currentScript.src) || "";
+  const LATE = []; let TCP = null;
+  function needColleges() {
+    if (window.TryColleges || TCP) return;
+    TCP = new Promise(res => { try { const sc = document.createElement("script"); sc.src = HERE_SRC ? new URL("colleges.js?v=9", HERE_SRC).href : "colleges.js?v=9"; sc.async = true; sc.onload = () => res(true); sc.onerror = () => { sc.remove(); res(false); }; document.head.append(sc); } catch (e) { res(false); } })
+      .then(ok => { if (ok) for (const f of LATE.splice(0)) { try { f(); } catch (e) { /* the page keeps its plain text */ } } });
+  }
 
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -156,9 +164,11 @@
     const field = h("input", { class: "tu-field", id: uid + "-q", type: "search", autocomplete: "off", spellcheck: "false", placeholder: "University, city, college or program" });
     const status = h("p", { class: "tu-status", role: "status", "aria-live": "polite" });
 
+    let headCount = null;
+    const headText = nc => `${plural(all.length, "university and campus", "universities and campuses")}, ${plural(nc, "college")}, ${plural(nProgs, "program")} in ${nEm <= 10 ? WORDS[nEm] : nEm} ${nEm === 1 ? "emirate" : "emirates"}`;
     const top = h("header", { class: "tu-top" },
       h("p", { class: "tu-kicker", text: "Directory" }),
-      h("h2", { class: "tu-count", text: `${plural(all.length, "university and campus", "universities and campuses")}, ${plural(nCols, "college")}, ${plural(nProgs, "program")} in ${nEm <= 10 ? WORDS[nEm] : nEm} ${nEm === 1 ? "emirate" : "emirates"}` }),
+      headCount = h("h2", { class: "tu-count", text: headText(nCols) }),
       h("p", { class: "tu-legal", text: `Independent student project. Not affiliated with or endorsed by any university. Facts come from official pages, checked on ${fmtDate(data.checked)}.` }),
       chips,
       h("div", { class: "tu-tools" },
@@ -208,6 +218,8 @@
 
     const start = opts.start || {};
     if (start.emirate && (start.emirate === "All" || emList.includes(start.emirate))) st.emirate = start.emirate;
+    LATE.push(() => { const T = window.TryColleges; if (headCount && T) headCount.textContent = headText(all.reduce((a, u) => a + (u.colleges || []).filter(c => !T.isGroup(c)).length, 0)); });
+    needColleges();
     order();
     apply();
     if (start.uni && st.cards.has(start.uni)) open(start.uni, { focus: false, scroll: false, quiet: true });
@@ -221,9 +233,14 @@
       h("span", { class: "tu-chev", "aria-hidden": "true" }));
     const meta = h("p", { class: "tu-meta" },
       h("span", { text: place }), h("span", { class: "tu-sep", "aria-hidden": "true", text: "/" }), h("span", { text: TYPE[u.type] || "University" }));
-    const counts = h("p", { class: "tu-counts" },
-      h("span", { class: "tu-big", text: String(inf.cols) }), h("span", { text: inf.cols === 1 ? " college " : " colleges " }),
-      h("span", { class: "tu-big", text: String(inf.progs) }), h("span", { text: inf.progs === 1 ? " program" : " programs" }));
+    const counts = h("p", { class: "tu-counts" });
+    const fillCounts = () => {
+      const T = window.TryColleges, S = T ? T.summary(u) : null, kids = [];
+      if (!S || S.entries > 1 || S.split) { const n = S ? S.entries : inf.cols, unit = S && !S.split ? "program group" : "college"; kids.push(h("span", { class: "tu-big", text: String(n) }), h("span", { text: ` ${n === 1 ? unit : unit + "s"} ` })); }
+      kids.push(h("span", { class: "tu-big", text: String(inf.progs) }), h("span", { text: inf.progs === 1 ? " program" : " programs" }));
+      counts.replaceChildren(...kids);
+    };
+    fillCounts(); LATE.push(fillCounts);
     let dots = null;
     if (inf.fac.length) {
       dots = h("ul", { class: "tu-dots", "aria-label": "Tryversity faculties taught here: " + inf.fac.map(f => f.name).join(", ") });
@@ -249,7 +266,7 @@
       h("h4", { class: "tu-h" }, toggleBtn), meta, counts, dots, acts, body);
     const i = EMIRATES.indexOf(u.emirate);
     el.style.setProperty("--ac", ACCENT[i >= 0 ? i : 0]);
-    return { u, el, btn: toggleBtn, body, drawn: false };
+    return { u, inf, el, btn: toggleBtn, body, drawn: false };
   }
 
   function progRow(p, u) {
@@ -273,11 +290,14 @@
     if (c.drawn) return;
     c.drawn = true;
     const u = c.u, frag = document.createDocumentFragment();
+    const T = window.TryColleges, SS = T ? T.summary(u) : null;
+    const sm = (u.colleges || []).length ? (SS ? `${SS.text}.${SS.split ? " Every college is listed below." : ""}` : `${plural(u.colleges.length, "college")}, ${plural(u.colleges.reduce((n, k) => n + (k.programs || []).length, 0), "program")}. Every college is listed below.`) : "";
+    if (sm) frag.append(h("p", { class: "tu-sumline", text: sm }));
     for (const col of u.colleges || []) {
       const progs = col.programs || [];
       const ul = h("ul", { class: "tu-progs" });
       progs.slice(0, FOLD).forEach(p => ul.append(progRow(p, u)));
-      const box = h("section", { class: "tu-col" }, h("h5", { class: "tu-col-h" }, h("span", { text: col.name }), h("span", { class: "tu-col-n", text: plural(progs.length, "program") })), ul);
+      const box = h("section", { class: "tu-col" }, h("h5", { class: "tu-col-h" }, h("span", { text: T ? T.display(col).name : col.name }), h("span", { class: "tu-col-n", text: plural(progs.length, "program") })), ul);
       if (progs.length > FOLD) {
         const more = h("button", { type: "button", class: "tu-more", "data-act": "more", "data-uni": u.id, "aria-label": `Show all ${progs.length} programs of ${col.name}`, text: `Show all ${progs.length}` });
         more._rest = { ul, progs, u };

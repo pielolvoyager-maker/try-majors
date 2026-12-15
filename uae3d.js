@@ -46,13 +46,14 @@ const loadScript = rel => new Promise(res => {
 let READY_DONE = false, PENDING = null, FEATURES = null, GEO = null; // GEO: the outline rings, built once (v7 speed)
 const READY = (async () => {
   const jobs = [];
-  if (window.TRY_UAE_COUNTRY === undefined) jobs.push(loadScript("uae/country.js?v=6"));
-  if (window.TRY_UAE_CAMPUS_INDEX === undefined) jobs.push(loadScript("uae/campus-index.js?v=6"));
+  if (window.TRY_UAE_COUNTRY === undefined) jobs.push(loadScript("uae/country.js?v=9"));
+  if (window.TRY_UAE_CAMPUS_INDEX === undefined) jobs.push(loadScript("uae/campus-index.js?v=9"));
+  if (!window.TryColleges) jobs.push(loadScript("colleges.js?v=9")); // small; the panel and the university buttons use it
   await Promise.all(jobs);
 })();
 // Roads, places, peaks and green: optional, loaded once after the first picture. The map looks right without them.
 const loadFeatures = () => {
-  if (!FEATURES) FEATURES = window.TRY_UAE_FEATURES !== undefined ? Promise.resolve(true) : loadScript("uae/features.js?v=1");
+  if (!FEATURES) FEATURES = window.TRY_UAE_FEATURES !== undefined ? Promise.resolve(true) : loadScript("uae/features.js?v=9");
   return FEATURES.then(() => { const F = window.TRY_UAE_FEATURES; return F && typeof F === "object" ? F : null; });
 };
 // v7 optional files: loaded once each, after the first picture. A missing file resolves to null and changes nothing.
@@ -62,10 +63,10 @@ const loadOpt = (name, rel, check) => {
   return OPT[name];
 };
 const okObj = x => (x && typeof x === "object" ? x : null);
-const loadFabric = () => loadOpt("fabric", "uae/fabric.js?v=7", () => okObj(window.TRY_UAE_FABRIC));
-const loadDistricts = () => loadOpt("districts", "uae/district-index.js?v=7", () => { const D = okObj(window.TRY_UAE_DISTRICT_INDEX); return D && Array.isArray(D.districts) ? D : null; });
-const loadCoast = () => loadOpt("coast", "uae/coast.js?v=7", () => { const X = okObj(window.TRY_UAE_COAST); return X && Array.isArray(X.boxes) ? X : null; });
-const loadImgIndex = () => loadOpt("img", "uae/img/index.js?v=7", () => { const I = okObj(window.TRY_UAE_IMG_INDEX); return I && Array.isArray(I.tiles) ? I : null; });
+const loadFabric = () => loadOpt("fabric", "uae/fabric.js?v=9", () => okObj(window.TRY_UAE_FABRIC));
+const loadDistricts = () => loadOpt("districts", "uae/district-index.js?v=9", () => { const D = okObj(window.TRY_UAE_DISTRICT_INDEX); return D && Array.isArray(D.districts) ? D : null; });
+const loadCoast = () => loadOpt("coast", "uae/coast.js?v=9", () => { const X = okObj(window.TRY_UAE_COAST); return X && Array.isArray(X.boxes) ? X : null; });
+const loadImgIndex = () => loadOpt("img", "uae/img/index.js?v=9", () => { const I = okObj(window.TRY_UAE_IMG_INDEX); return I && Array.isArray(I.tiles) ? I : null; });
 // v7 part B: one district file (streets, buildings, green, water, rail, stops), loaded only when the view comes close
 const DIST_LOAD = {};
 const loadDistrictFile = (id, file) => {
@@ -800,8 +801,24 @@ function panelUI(root, D, o, api) {
       h("span", { class: "uae-pname" }, p.name), facts(u, p),
       p.exact === false && roomName(p.tryId) ? h("span", { class: "uae-closest" }, `Closest room: ${roomName(p.tryId)}`) : null),
     tryBtn(u, p));
+  // v9: every college of a university, each with its program count; a tap shows its programs (same rows, same Try it button).
+  // colleges.js loads the first time a university is opened. Until it is here, a short note stands in; if it cannot load, the old plain lists.
+  const hasCampusFor = u => { try { const CU = window.TryUAECampus; if (CU) return !!(CU.hasOutlines ? CU.hasOutlines(u.id) : CU.has(u.id)); const I = window.TRY_UAE_CAMPUS_INDEX || {}; return !!I[u.id] || Object.keys(I).some(k => I[k] && I[k].uni === u.id); } catch (_) { return false; } }; // the campus script loads later than the panel can open: the index file answers the same question // a 3D campus = building outlines on the open map
+  const plainColleges = u => h("div", {}, (u.colleges || []).filter(c => (c.programs || []).length).map(c => h("div", { class: "uae-col" }, h("h5", {}, c.name), h("ul", { class: "uae-progs" }, c.programs.map(p => progRow(u, p))))));
+  function collegeBlock(u, campus) {
+    const slot = h("div", { class: "uae-cblock" });
+    const draw = () => {
+      if (window.TryColleges) slot.replaceChildren(window.TryColleges.list(u, { campus: campus ? "built" : "none", progRow: (c, p) => progRow(u, p) }));
+      else slot.replaceChildren(plainColleges(u));
+    };
+    if (window.TryColleges) draw();
+    else { slot.replaceChildren(h("p", { class: "uae-sub" }, "Loading colleges...")); loadScript("colleges.js?v=9").then(draw); }
+    return slot;
+  }
+  // "N colleges, M bachelor majors" (or program groups, or just the majors, by what the data really has). colleges.js is fetched when the map opens.
+  const uniScale = u => { const T = window.TryColleges; return [T ? T.summary(u).lead : plural((u.colleges || []).length, "college"), plural(u._n, "bachelor major")].filter(Boolean).join(", "); };
   const uniBtn = (u, lit) => h("li", {}, h("button", { type: "button", class: "uae-ubtn" + (lit ? " uae-lit" : ""), "data-uni": u.id, onclick: () => api.openUni(u.id), onmouseenter: () => api.hoverUni(u.id), onmouseleave: () => api.hoverUni(null) },
-    h("b", {}, u.name), h("small", {}, `${u.city === u.emirate ? "" : u.city + ". "}${plural(u._n, "bachelor major")}${lit ? `. Offers ${st.label}` : ""}${u._sites && !u._sites.length ? ". Location not confirmed yet" : ""}`)));
+    h("b", {}, u.name), h("small", {}, `${u.city === u.emirate ? "" : u.city + ". "}${uniScale(u)}${lit ? `. Offers ${st.label}` : ""}${u._sites && !u._sites.length ? ". Location not confirmed yet" : ""}`)));
   const back = (txt, fn) => h("button", { type: "button", class: "uae-back", onclick: fn }, h("span", { "aria-hidden": "true" }, "← "), txt);
 
   function render() {
@@ -814,7 +831,7 @@ function panelUI(root, D, o, api) {
         parts.push(h("h3", { class: "uae-h", id: "uaeUniH" }, u.name));
         parts.push(h("p", { class: "uae-sub" }, `${u.city === u.emirate ? u.city : `${u.city}, ${u.emirate}`}. ${TYPE[u.type] || "University"}${u.founded ? `, founded ${u.founded}` : ""}.`));
         const CU = window.TryUAECampus; let canCampus = false; try { canCampus = !!(CU && api.exploreCampus && CU.has(u.id)); } catch (_) { canCampus = false; }
-        if (canCampus) parts.push(h("button", { type: "button", class: "uae-explore", onclick: () => api.exploreCampus(u.id) }, "Explore the campus"));
+        if (canCampus) parts.push(h("button", { type: "button", class: "uae-explore", onclick: () => api.exploreCampus(u.id) }, hasCampusFor(u) ? "Explore the campus" : "See the area"));
         const ss = u._sites || [];
         if (ss.length > 1 || (u._missing && u._missing.length)) {
           parts.push(h("h4", { class: "uae-h4" }, `Campuses (${ss.length + (u._missing || []).length})`));
@@ -828,9 +845,8 @@ function panelUI(root, D, o, api) {
         parts.push(h("p", { class: "uae-site" }, h("a", { href: u.url, target: "_blank", rel: "noopener" }, "Official website")));
         const mine = st.rows ? st.rows.filter(r => r.u.id === u.id) : [];
         if (mine.length) parts.push(h("div", { class: "uae-match" }, h("h4", {}, `Matches "${st.label}"`), h("ul", { class: "uae-progs" }, mine.map(r => progRow(u, r.p)))));
-        parts.push(h("h4", { class: "uae-h4" }, `All bachelor majors (${u._n})`));
-        for (const c of u.colleges || []) if ((c.programs || []).length) parts.push(h("div", { class: "uae-col" }, h("h5", {}, c.name), h("ul", { class: "uae-progs" }, c.programs.map(p => progRow(u, p)))));
-        if (!u._n) parts.push(h("p", { class: "uae-sub" }, "No bachelor majors in our list yet. See the official website."));
+        parts.push(h("h4", { class: "uae-h4" }, "Colleges and majors"));
+        parts.push(collegeBlock(u, hasCampusFor(u)));
       }
     } else if (st.rows) {
       const groups = new Map(); for (const r of st.rows) { if (!groups.has(r.u.id)) groups.set(r.u.id, { u: r.u, rows: [] }); groups.get(r.u.id).rows.push(r); }
@@ -861,7 +877,7 @@ function panelUI(root, D, o, api) {
             d.addEventListener("toggle", () => {
               if (!d.open || d.dataset.filled) return; d.dataset.filled = "1";
               d.append(h("p", { class: "uae-sub" }, `${TYPE[u.type] || "University"}. `, h("a", { href: u.url, target: "_blank", rel: "noopener" }, "Official website")));
-              for (const c of u.colleges || []) if ((c.programs || []).length) d.append(h("div", { class: "uae-col" }, h("h5", {}, c.name), h("ul", { class: "uae-progs" }, c.programs.map(p => progRow(u, p)))));
+              d.append(collegeBlock(u, hasCampusFor(u)));
               if (o.onOpen) o.onOpen(u.id);
             });
             parts.push(d);

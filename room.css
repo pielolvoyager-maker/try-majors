@@ -412,3 +412,20 @@ html[data-motion="full"] .vcard[aria-pressed="true"] { transform: translateY(-3p
 
 /* v7: the room's head (title row, the years button, the four stations) keeps the width of the stage under it, so the edges line up */
 html:not([data-bts="on"]) #room > .roombar, html:not([data-bts="on"]) #room > .dp-yearswrap, html:not([data-bts="on"]) #room > .stepper, html:not([data-bts="on"]) #room > .replaybar { width: 100%; max-width: 980px; margin-inline: auto; }
+
+/* the mission: the card in the room that starts it (mission.js and mission.css load only when it is pressed) */
+.msn-entry { display: flex; align-items: center; gap: 16px; margin: 12px 0; padding: 14px 16px; border-radius: 18px; border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 12%, var(--card)), var(--card) 70%); box-shadow: var(--shadow); }
+.msn-entry svg.art { width: 92px; height: 64px; flex: none; }
+.msn-entry .et { flex: 1; min-width: 0; }
+.msn-entry .et p { margin: 0; font-size: 13px; color: var(--mute); }
+.msn-entry .et b { display: block; font: 700 18px/1.2 var(--head); margin: 2px 0; }
+.msn-entry .btn { flex: none; gap: 6px; }
+
+.msn-entry svg.art .b { fill: var(--soft); stroke: var(--line); stroke-width: 1.5; }
+.msn-entry svg.art .t { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+.msn-entry svg.art .t.a { stroke: var(--accent); stroke-width: 2.5; }
+.msn-entry svg.art .d { fill: var(--accent); }
+@media (max-width: 859.98px) { .msn-entry { flex-wrap: wrap; } .msn-entry svg.art { width: 70px; height: 50px; } .msn-entry .btn { width: 100%; } }
+html:not([data-bts="on"]) #room > .msn-entry { width: 100%; max-width: 980px; margin-inline: auto; box-sizing: border-box; }
+.msn-entry .msn-ego { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
+.msn-entry .msn-again0 { font-size: 13px; }

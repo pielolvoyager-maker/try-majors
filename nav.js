@@ -32,14 +32,14 @@
       let ok = await wait(() => !!window.TRY_UAE, 1500);
       if (!ok) { const u = safe(() => A.dataUrl()); if (u) await script(u); ok = !!window.TRY_UAE; }
       if (!ok) ok = await wait(() => !!window.TRY_UAE, 8000);
-      if (window.TRY_UAE_CAMPUS_INDEX === undefined && !document.querySelector("script[data-ucv-index]")) { const u = safe(() => A.dataUrl()); if (u) await script(new URL("campus-index.js?v=6", u).href, { "data-ucv-index": "1" }); }
+      if (window.TRY_UAE_CAMPUS_INDEX === undefined && !document.querySelector("script[data-ucv-index]")) { const u = safe(() => A.dataUrl()); if (u) await script(new URL("campus-index.js?v=9", u).href, { "data-ucv-index": "1" }); }
       return ok;
     })());
   }
   function unisCode() {
     if (window.TryUnis) return Promise.resolve(true);
-    css(base + "unis.css?v=7");
-    return script(base + "unis.js?v=7").then(() => !!window.TryUnis);
+    css(base + "unis.css?v=9");
+    return script(base + "unis.js?v=9").then(() => !!window.TryUnis);
   }
 
   /* ---------- the Look (Space or Day), memory only ---------- */

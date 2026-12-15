@@ -324,3 +324,8 @@
 .ucv-dark .ucv-legend{border-color:rgb(69 224 255/.35)}
 .ucv-dark .ucv-legend i{box-shadow:0 0 8px currentColor}
 .ucv-phone .ucv-legend{font-size:11px;padding:5px 8px;gap:2px}
+/* v9: Show on campus (colleges.js pins) and the college name under a pinned building's label */
+.ucv-note.ucv-good{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ucv-showc{min-height:36px;padding:6px 14px;border-radius:999px;border:2px solid var(--c-acc);background:var(--c-acc);color:var(--c-on-acc);font:700 13.5px var(--c-head,inherit);cursor:pointer}
+.ucv-showc:focus-visible{outline:3px solid var(--c-text);outline-offset:2px}
+.ucv-lab-col{flex:none;padding-left:7px;border-left:1.5px solid var(--c-line);font:600 11.5px/1.15 var(--c-body,inherit);color:var(--c-mute)}

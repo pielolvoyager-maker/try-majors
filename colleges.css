@@ -1,0 +1,30 @@
+/* Tryversity v9: the college list (colleges.js). Tokens come from the host (map panel: --u-*, campus: --c-*), with fallbacks. */
+.tc{--tc-card:var(--u-card,var(--c-card,#fffdf8));--tc-soft:var(--u-soft,var(--c-soft,#ece6d8));--tc-line:var(--u-line,var(--c-line,#dcd3c1));
+  --tc-text:var(--u-text,var(--c-text,#142525));--tc-mute:var(--u-mute,var(--c-mute,#4a5f5c));--tc-acc:var(--u-acc,var(--c-acc,#d4f25b));--tc-on:var(--u-on-acc,var(--c-on-acc,#0b2f2f));
+  --tc-head:var(--u-head,var(--c-head,"Outfit","Segoe UI",system-ui,sans-serif));
+  margin:0 0 14px;color:var(--tc-text);font-family:var(--u-body,"Inter","Segoe UI",system-ui,sans-serif)}
+.tc *{box-sizing:border-box}
+.tc-sum{margin:0 0 8px;font:500 15px/1.3 var(--tc-head);color:var(--tc-mute)}
+.tc-sum b{font-weight:800;color:var(--tc-text);font-size:17px}
+.tc-camp,.tc-note{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:var(--tc-soft);color:var(--tc-text);font-size:13.5px;line-height:1.4;box-shadow:inset 4px 0 0 var(--tc-line)}
+.tc-none{margin:0;color:var(--tc-mute);font-size:14px}
+.tc-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.tc-row{border-radius:14px;border:1.5px solid var(--tc-line);background:var(--tc-card);overflow:hidden}
+.tc-row.tc-open{border-color:var(--tc-acc);box-shadow:inset 5px 0 0 var(--tc-acc)}
+.tc-head{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:8px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tc-head:hover{background:var(--tc-soft)}
+.tc-head:focus-visible{outline:3px solid var(--tc-acc);outline-offset:-3px}
+.tc-name{flex:1;min-width:0;font:700 14.5px/1.25 var(--tc-head);overflow-wrap:anywhere}
+.tc-n{flex:none;padding:3px 9px;border-radius:999px;background:var(--tc-soft);color:var(--tc-mute);font:600 12.5px/1.2 var(--tc-head);white-space:nowrap}
+.tc-pin{flex:none;padding:3px 9px;border-radius:999px;background:var(--tc-acc);color:var(--tc-on);font:700 12px/1.2 var(--tc-head);white-space:nowrap}
+.tc-chev{flex:none;width:9px;height:9px;border-right:2.5px solid var(--tc-mute);border-bottom:2.5px solid var(--tc-mute);transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}
+.tc-open>.tc-head .tc-chev{transform:rotate(225deg) translate(-2px,-2px)}
+.tc-body{padding:0 10px 10px}
+.tc-body[hidden]{display:none}
+.tc-where{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:11px;background:var(--tc-soft);font-size:13.5px;line-height:1.35}
+.tc-where.tc-soft{color:var(--tc-mute)}
+.tc-show{min-height:36px;padding:6px 14px;border-radius:999px;border:2px solid var(--tc-acc);background:var(--tc-acc);color:var(--tc-on);font:700 13.5px var(--tc-head);cursor:pointer}
+.tc-show:focus-visible{outline:3px solid var(--tc-text);outline-offset:2px}
+.tc-progs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.tc-prog{padding:8px 10px;border-radius:11px;background:var(--tc-soft);font-size:14px}
+@media (prefers-reduced-motion:reduce){.tc-chev{transition:none}}

@@ -336,3 +336,6 @@
 .uae-unplaced summary:focus-visible,.uae-unplaced button:focus-visible{outline:3px solid var(--u-acc);outline-offset:2px}
 /* v7 fix: a "+N" badge reads on top of the names around it, never under one */
 .uae-lab.uae-more{z-index:4}
+
+/* v9: college list in the university panel (colleges.css styles the list itself) */
+.uae-cblock{margin:0 0 6px}

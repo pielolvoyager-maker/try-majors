@@ -205,3 +205,6 @@
 /* the coloured dots on a card are the faculties taught there: say so (the list itself carries the full names for screen readers) */
 .tu-dots { align-items: center; }
 .tu-dots::before { content: "Faculties"; margin-right: 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mute, #93a5cc); }
+
+/* v9: one honest line above the colleges */
+.tu-sumline { margin: 0 0 10px; font-size: 13.5px; color: var(--tu-dim); }

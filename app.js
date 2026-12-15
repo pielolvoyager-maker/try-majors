@@ -796,7 +796,77 @@ const learnHost = R => ({
   onMission: () => { stationMarks(); },
   liveLine: o => (isLive() && R === S.R ? learnLive(R, o) : null),
 });
+/* ----- the mission (mission.js): a first-job case, the main action in the room of a major that has missions/<id>.js. Other majors load nothing. ----- */
+const MISSION_IDS = ["nursing", "computer-science", "marketing"]; // majors with a missions/<id>.js file (add an id here when its file is written)
+const MSN_BASE = (() => { try { return new URL(".", (document.currentScript && document.currentScript.src) || location.href).href; } catch (_) { return ""; } })();
+const MSN_FILES = {};
+function msnFile(src, css) {
+  if (MSN_FILES[src]) return MSN_FILES[src];
+  return (MSN_FILES[src] = new Promise(res => {
+    const e = css ? h("link", { rel: "stylesheet", href: src }) : document.createElement("script");
+    if (!css) { e.src = src; e.async = true; }
+    e.onload = () => res(true); e.onerror = () => { delete MSN_FILES[src]; e.remove(); res(false); };
+    document.head.append(e);
+  }));
+}
+const MSN_ART = '<rect x="4" y="6" width="84" height="52" rx="10" class="b"/><rect x="12" y="15" width="30" height="16" rx="4" class="t"/><rect x="48" y="15" width="30" height="16" rx="4" class="t a"/><rect x="12" y="36" width="30" height="16" rx="4" class="t"/><rect x="48" y="36" width="30" height="16" rx="4" class="t"/><circle cx="71" cy="20" r="2.5" class="d"/>';
+function missionEntry(R) {
+  const old = $("#msnEntry"); if (old) old.remove();
+  const id = learnId(R);
+  if (S.mode !== "try" || !MISSION_IDS.includes(id) || !MSN_BASE) return;
+  msnFile(`${MSN_BASE}missions/${id}.js?v=9`).then(ok => {
+    const M = ok && window.TRY_MISSIONS && window.TRY_MISSIONS[id];
+    if (R !== S.R || !M || !Array.isArray(M.beats) || !M.beats.length || !Array.isArray(M.meters) || $("#msnEntry")) return; // a missing or broken file: today's training only
+    const bar = $("#room .roombar"); if (!bar) return;
+    const art = sv("svg", { viewBox: "0 0 92 64", class: "art", "aria-hidden": "true" }); art.innerHTML = MSN_ART;
+    const b = h("button", { type: "button", class: "btn primary", id: "msnStart", "aria-haspopup": "dialog" }, "Start the mission");
+    b.addEventListener("click", () => missionOpen(id, b));
+    const again = h("button", { type: "button", class: "linkbtn msn-again0", id: "msnAgain", hidden: true }, "Start again");
+    again.addEventListener("click", () => { try { sessionStorage.removeItem("try.mission"); } catch (_) { /* blocked */ } missionOpen(id, b); });
+    const n = M.beats.filter(x => !x.if).length;
+    bar.after(h("div", { class: "msn-entry", id: "msnEntry", "data-m": id }, art, h("div", { class: "et" }, h("p", {}, `Your first job as a ${String(M.major || R.room.major).toLowerCase()} graduate · ${n} decisions`), h("b", {}, M.title), h("p", {}, `${M.minutes || "6 to 9 minutes"}. You decide, the board reacts, and each step links to a real subject.`)), h("div", { class: "msn-ego" }, b, again)));
+    missionLabel(id);
+  });
+}
+function missionLabel(id) { // a paused mission says where it stopped; resuming still needs a click
+  const b = $("#msnStart"), a = $("#msnAgain"); if (!b) return;
+  let o = null; try { o = JSON.parse(sessionStorage.getItem("try.mission") || "null"); } catch (_) { /* blocked */ }
+  const live = o && o.id === id && o.phase && o.phase !== "intro" && o.phase !== "end" && !o.done, n = live ? (o.hist || []).length + (o.phase === "result" ? 0 : 1) : 0;
+  b.textContent = live ? `Continue the mission (decision ${n})` : "Start the mission";
+  if (a) a.hidden = !live;
+}
+function missionHost(id, btn) {
+  const R = S.R && learnId(S.R) === id ? S.R : null;
+  return {
+    mentorName: R ? R.room.mentor[0] : "Mentor", returnFocus: btn || null,
+    log: (agent, what, why) => { if (!R || R === S.R) logRow(agent, what, { why }); },
+    note: t => { if (R && R === S.R) addNote(R, "Measured", t); },
+    onPlay: () => { if (R && R === S.R) { R.acts++; signals(); } },
+    onClose: () => missionLabel(id),
+    onYears: () => missionYears(id),
+    onUnis: () => { if (window.TryNav && typeof window.TryNav.go === "function") window.TryNav.go("unis"); else show("unis"); },
+  };
+}
+function missionOpen(id, btn) {
+  if (btn) { if (btn.dataset.busy) return; btn.dataset.busy = "1"; btn.setAttribute("aria-busy", "true"); }
+  Promise.all([msnFile(`${MSN_BASE}mission.css?v=9`, true), msnFile(`${MSN_BASE}mission.js?v=9`), msnFile(`${MSN_BASE}missions/${id}.js?v=9`)]).then(([, ok, data]) => {
+    if (btn) { delete btn.dataset.busy; btn.removeAttribute("aria-busy"); }
+    if (!ok || !data || !window.TryMission || !window.TryMission.open(id, missionHost(id, btn))) { const c = $("#msnEntry"); if (c) c.remove(); return; }
+    logRow("Mentor", "opened the mission", { why: "The student started the first-job mission of this major." });
+  });
+}
+function missionYears(id) { // the debrief's "walk all the years": the room's own button, after the room of that major is open
+  const go = () => { const b = $("#dYearsWay"); if (b && b.dataset.m === id && b.offsetParent) { b.click(); return true; } return false; };
+  if (go()) return;
+  if (!S.R || learnId(S.R) !== id || $("#room").hidden) tryMajor(id);
+  let n = 0; const t = setInterval(() => { if (go() || ++n > 50) clearInterval(t); }, 150);
+}
+function missionResume() { // a refresh in the middle of a mission comes back to the same decision
+  let id = null; try { const o = JSON.parse(sessionStorage.getItem("try.mission") || "null"); id = o && o.open ? o.id : null; } catch (_) { return; }
+  if (id && MISSION_IDS.includes(id) && MSN_BASE) missionOpen(id, null);
+}
 function learnMount(R) {
+  safe(() => missionEntry(R));
   const el = $("#learn"), TL = window.TryLearn, id = learnId(R);
   R.learn = !!(TL && S.mode === "try" && TL.has(id));
   $("#st2h .sttxt").textContent = stName(2); $('#stepper .step[data-v="2"] .slab').textContent = stName(2);
@@ -3490,8 +3560,8 @@ function glanceOpen() {
   if (window.TRY_UAE && window.TRY_UAE_COUNTRY === undefined && UAE_FILES && UAE_FILES.data && !UL.country) {
     UL.country = true;
     const redraw = () => { if ($("#dGlance").open && window.TRY_UAE_COUNTRY) safe(() => TD.glance(el, { names, note: "" })); };
-    if (UL.want && !UL.failed) { let n = 0; const iv = setInterval(() => { if (window.TRY_UAE_COUNTRY !== undefined || ++n > 80) { clearInterval(iv); if (window.TRY_UAE_COUNTRY) redraw(); else uaeScript(new URL("country.js?v=6", UAE_FILES.data).href).then(redraw); } }, 250); } // the 3D map brings it
-    else uaeScript(new URL("country.js?v=6", UAE_FILES.data).href).then(redraw);
+    if (UL.want && !UL.failed) { let n = 0; const iv = setInterval(() => { if (window.TRY_UAE_COUNTRY !== undefined || ++n > 80) { clearInterval(iv); if (window.TRY_UAE_COUNTRY) redraw(); else uaeScript(new URL("country.js?v=9", UAE_FILES.data).href).then(redraw); } }, 250); } // the 3D map brings it
+    else uaeScript(new URL("country.js?v=9", UAE_FILES.data).href).then(redraw);
   }
   if (TD.glance(el, { names, note: "" })) { if (window.TRY_UAE && !UL.glFacts) { UL.glFacts = true; factsReady().then(T => { if (T && $("#dGlance").open) TD.glance(el, { names, note: "" }); }); } return; } // the independent-project line is on the screen once already
   let n = 0; const iv = setInterval(() => { n++; if (window.TRY_UAE || n > 60 || !$("#dGlance").open) { clearInterval(iv); if (window.TRY_UAE) safe(glanceOpen); } }, 500);
@@ -3818,4 +3888,5 @@ window.TryApp = {
   facultyOf: tryId => { const m = MAJ[tryId], f = m && FAC[m.faculty]; return f ? { id: f.id, name: f.name, color: f.color } : null; },
 };
 try { init(); } catch (err) { console.warn("Tryversity could not start:", err); const f = document.getElementById("fatal"); if (f) f.hidden = false; }
+setTimeout(() => safe(missionResume), 0);
 })();

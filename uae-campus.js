@@ -188,8 +188,10 @@ const STOPW = new Set("college colleges school schools faculty faculties departm
 const PLACEW = new Set("dining library mosque hostel residence residences sports sport complex gate admin administration office offices dormitory housing female male restaurant guest apartments parking theater theatre amphitheatre black box".split(" "));
 const wordsOf = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z\s]/g, " ").split(/\s+/).filter(w => w.length >= 4 && !STOPW.has(w));
 const sameWord = (a, b) => a === b || a + "s" === b || b + "s" === a || (a.length >= 6 && b.length >= 6 && (a.startsWith(b) || b.startsWith(a)));
-function plainCollege(name, colleges, uni) {
+function plainCollege(name, colleges, uni) { // v9: the strict rule lives in colleges.js (same words after normalising, or no pin at all)
+  if (window.TryColleges) return window.TryColleges.pinIndex(name, colleges, uni);
   if (!name || !colleges || !colleges.length) return -1;
+  return -1;
   const own = wordsOf(uni ? `${uni.name || ""} ${uni.short || ""}` : "");
   const bw = wordsOf(name).filter(w => !PLACEW.has(w) && !own.some(o => sameWord(o, w)));
   if (!bw.length) return -1;
@@ -202,7 +204,9 @@ function plainCollege(name, colleges, uni) {
   return bestS >= 1 && !tie ? best : -1;
 }
 
-function plainMatch(name, college, uni) { // the building name shares a subject word with this one faculty (other faculties may share it too)
+function plainMatch(name, college, uni) {
+  if (window.TryColleges) return window.TryColleges.match(name, college && college.name, uni);
+  return false; // the building name shares a subject word with this one faculty (other faculties may share it too)
   if (!name || !college) return false;
   const own = wordsOf(uni ? `${uni.name || ""} ${uni.short || ""}` : "");
   const bw = wordsOf(name).filter(w => !PLACEW.has(w) && !own.some(o => sameWord(o, w))), cw = wordsOf(college.name).filter(w => !own.some(o => sameWord(o, w)));
@@ -1301,7 +1305,7 @@ function fire(detail) { try { window.dispatchEvent(new CustomEvent("tryuaecampus
 
 function ensureCss() {
   if (document.querySelector("link[data-ucv-css]")) return;
-  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = new URL("uae-campus.css?v=7", HERE).href; l.dataset.ucvCss = "1"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = new URL("uae-campus.css?v=9", HERE).href; l.dataset.ucvCss = "1"; document.head.appendChild(l);
 }
 function loadScript(src) {
   return new Promise((ok, bad) => {
@@ -1311,8 +1315,10 @@ function loadScript(src) {
     document.head.appendChild(s);
   });
 }
+let TCP = null;
 async function loadCampus(id) {
   window.TRY_UAE_CAMPUS = window.TRY_UAE_CAMPUS || {};
+  if (!window.TryColleges) { try { await (TCP = TCP || loadScript(new URL("colleges.js?v=9", HERE).href)); } catch (e) { TCP = null; /* no pins then, never a guess */ } }
   if (window.TRY_UAE_CAMPUS[id]) return window.TRY_UAE_CAMPUS[id];
   const ix = window.TRY_UAE_CAMPUS_INDEX && window.TRY_UAE_CAMPUS_INDEX[id];
   const file = (ix && ix.file) || `uae/campus/${encodeURIComponent(id)}.js`;
@@ -1375,7 +1381,7 @@ function loadDix() {
   if (!dixP) {
     const have = document.querySelector('script[src*="uae/district-index.js"]');
     dixP = (have ? new Promise(ok => { have.addEventListener("load", ok, { once: true }); have.addEventListener("error", ok, { once: true }); setTimeout(ok, 4000); })
-      : loadScript(new URL("uae/district-index.js?v=7", HERE).href)).then(() => DIX(), () => null).then(d => { if (d) fire({ districts: true }); else dixP = null; return d; });
+      : loadScript(new URL("uae/district-index.js?v=9", HERE).href)).then(() => DIX(), () => null).then(d => { if (d) fire({ districts: true }); else dixP = null; return d; });
   }
   return Promise.race([dixP, new Promise(ok => setTimeout(() => ok(DIX()), 5000))]);
 }
@@ -1686,7 +1692,7 @@ function createView(uniId, opts) {
       let text = b.name;
       const code = /^([A-Z]{1,2}\d{1,3}[A-Z]?(?:-[A-Z])?)\s+Building$/i.exec(b.name); if (code) text = code[1];
       if (text.length > 36) text = text.slice(0, 34).replace(/\s+\S*$/, "") + "...";
-      const n = el("div", { class: "ucv-lab" + (b.mine ? " ucv-lab-mine" : "") }, b.col >= 0 ? el("i", { style: `background:${K.cColour[b.col]}` }) : null, text);
+      const n = el("div", { class: "ucv-lab" + (b.mine ? " ucv-lab-mine" : "") }, b.col >= 0 ? el("i", { style: `background:${K.cColour[b.col]}` }) : null, text, b.col >= 0 && uni && uni.colleges[b.col] && noDash(uni.colleges[b.col].name).toLowerCase() !== text.toLowerCase() ? el("small", { class: "ucv-lab-col" }, noDash(uni.colleges[b.col].name)) : null);
       labels.appendChild(n);
       const pri = (b.mine ? 900 : 0) + (b.col >= 0 ? 400 : 0) + 200 + (b.k === "library" || b.k === "mosque" || b.k === "sports" ? 120 : b.k === "academic" ? 80 : b.k === "housing" ? 10 : 0) + Math.min(100, Math.sqrt(b.area));
       labs.push({ b, n, pri, w: 0, h: 0, named: true });
@@ -1846,24 +1852,24 @@ function createView(uniId, opts) {
   function renderSheet() {
     sheet.innerHTML = "";
     const head = el("div", { class: "ucv-shead" },
-      el("div", {}, el("h3", {}, "Faculties"), el("p", {}, uni && uni.colleges && uni.colleges.length ? "Tap one to see its majors. Then try one." : "No faculty list for this university yet.")),
+      el("div", {}, el("h3", {}, "Faculties"), el("p", {}, uni && uni.colleges && uni.colleges.length ? (window.TryColleges ? window.TryColleges.summary(uni).text + ". " : "") + "Tap one to see its majors." : "No faculty list for this university yet.")),
       el("button", { type: "button", class: "ucv-x", "aria-label": "Close faculties", html: ICON.close, onclick: () => toggleSheet(false) }));
     sheet.append(head);
     const body = el("div", { class: "ucv-sbody" });
     const cols = (uni && uni.colleges) || [];
     const list = el("ul", { class: "ucv-colls" });
     cols.forEach((c, ci) => {
-      const bs = collBuildings(ci), onMap = bs.length > 0, isOpen = openColl === ci;
+      const bs = collBuildings(ci), onMap = bs.length > 0, isOpen = openColl === ci, isGrp = !!(window.TryColleges && window.TryColleges.display(c).group);
       const row = el("li", { class: "ucv-coll" + (isOpen ? " ucv-open" : "") });
       const btn = el("button", { type: "button", class: "ucv-chead", "aria-expanded": isOpen ? "true" : "false", onclick: () => chooseCollege(ci) },
         el("i", { class: "ucv-dot", style: `background:${K ? K.cColour[ci] : collegeColour(c.name, ci)}` }),
-        el("span", { class: "ucv-cname" }, el("b", {}, noDash(c.name)), el("small", {}, `${c.programs.length} major${c.programs.length === 1 ? "" : "s"}`)),
-        el("span", { class: "ucv-where" + (onMap ? " ucv-yes" : ""), html: onMap ? ICON.pin + "<span>On the map</span>" : "<span>Not on the map</span>" }));
+        el("span", { class: "ucv-cname" }, el("b", {}, window.TryColleges ? window.TryColleges.display(c).name : noDash(c.name)), el("small", {}, `${c.programs.length} major${c.programs.length === 1 ? "" : "s"}`)),
+        isGrp ? null : el("span", { class: "ucv-where" + (onMap ? " ucv-yes" : ""), html: onMap ? ICON.pin + "<span>On the map</span>" : "<span>Not on the map</span>" }));
       row.append(btn);
       if (isOpen) {
         const box = el("div", { class: "ucv-cbody" });
-        if (!onMap) box.append(el("p", { class: "ucv-note" }, "Building not marked on the open map. You can still try every major below."));
-        else box.append(el("p", { class: "ucv-note ucv-good" }, bs.length > 1 ? `Glowing on the map: ${bs.length} buildings.` : "Glowing on the map now." + (bs[0].colBy === "name" ? " Matched by the building name on the open map." : "")));
+        if (isGrp) { /* a program group is not a college: no building to find */ } else if (!onMap) box.append(el("p", { class: "ucv-note" }, "Building not confirmed on the open map. You can still try every major below."));
+        else box.append(el("p", { class: "ucv-note ucv-good" }, el("span", {}, bs.length > 1 ? `${bs.length} buildings on the open map: ${bs.slice(0, 2).map(b => noDash(b.name)).join(", ")}${bs.length > 2 ? "..." : ""}.` : `Building on the open map: ${noDash(bs[0].name)}.`), el("button", { type: "button", class: "ucv-showc", onclick: () => showOnCampus(ci) }, "Show on campus")));
         box.append(el("ul", { class: "ucv-majors" }, c.programs.map(p => majorRow(p, false))));
         row.append(box);
       }
@@ -1898,13 +1904,21 @@ function createView(uniId, opts) {
     selColl = openColl; K.U.uSelCol.value = openColl >= 0 ? openColl : mineCol; if (openColl < 0 && mineCol >= 0) K.U.uGlow.value.set(K.cColour[mineCol]);
     if (openColl >= 0) K.U.uGlow.value.set(K.cColour[ci]);
     renderSheet(); invalidate();
+    if (openColl >= 0) flyToCollege(ci, !phone);
+  }
+  function showOnCampus(ci) { // v9: the list button: select the college, fly to its confirmed building(s), and on a phone slide the list away so the building is in view
+    openColl = ci; selColl = ci; K.U.uSelCol.value = ci; K.U.uGlow.value.set(K.cColour[ci]);
+    if (phone) { sheet.hidden = true; facBtn.setAttribute("aria-expanded", "false"); facBtn.classList.remove("ucv-act"); } else renderSheet();
+    invalidate(); flyToCollege(ci, true);
+  }
+  function flyToCollege(ci, card) {
     const bs = collBuildings(ci);
-    if (openColl >= 0 && bs.length) {
+    if (bs.length) {
       let x = 0, z = 0, r = 0; for (const b of bs) { x += b.cx; z += b.cz; } x /= bs.length; z /= bs.length;
       for (const b of bs) r = Math.max(r, Math.hypot(b.cx - x, b.cz - z) + Math.sqrt(b.area) / 2);
       const big = bs.reduce((a, b) => (b.area > a.area ? b : a));
       fly({ tx: x, tz: z, ty: big.h * 0.3, dist: clamp(r * 3 + big.h * 3 + 90, 110, fitDist), pitch: 0.7 });
-      if (!phone) showCard(big);
+      if (card) showCard(big);
     }
   }
   function showCard(b) {
@@ -2372,7 +2386,7 @@ function createView(uniId, opts) {
     if (district) { try { DD = await loadDistrict(district); } catch (e) { DD = null; district = null; } }
     if (stale()) return { ok: false };
     await new Promise(r => setTimeout(r, 20)); // let the loading card paint
-    if (C && C.landmark && !window.TryUAEBuildings) { try { await import("./uae-buildings.js?v=8"); } catch (e) { /* plain block instead */ } }
+    if (C && C.landmark && !window.TryUAEBuildings) { try { await import("./uae-buildings.js?v=9"); } catch (e) { /* plain block instead */ } }
     if (stale()) return { ok: false };
     const point = !C;
     const Cuse = C || { id: `${uniId}--${s.key}`, buildings: [], paths: [], greens: [], water: [], pitches: [], parking: [], boundary: null, landmark: null, size: { w: 220, d: 220 } };
