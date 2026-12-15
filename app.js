@@ -9,6 +9,15 @@ const LIVE_URL = "https://claude.ai/artifact/CnYAcXCrTPGevKesu4yJw7";   // the p
 const PUBLIC_URL = "https://pielolvoyager-maker.github.io/try-majors/"; // the public page; the footer links to it when set
 const PRICE_IN = 4, PRICE_OUT = 20; // USD per million tokens: Claude Opus 5.5 list price (claude-api reference, cached 3 Nov 2026)
 
+/* ===== The full program (change its length here: one line) ===== */
+const PROGRAM = { length: "three months", stages: [
+  { name: "Month 1", title: "Taste", does: "Short real tasks in 6 majors or more. Here you can try any of them." },
+  { name: "Month 2", title: "Go deeper", does: "Your top 2 or 3, with longer tasks." },
+  { name: "Month 3", title: "Prove it", does: "One real project, then the profile." } ] };
+const PROGRAM_ADJ = PROGRAM.length.replace(/s$/, "").replace(/\s+/g, "-"); // "three months" -> "three-month"
+const PG = i => PROGRAM.stages[i], PGL = s => s.charAt(0).toUpperCase() + s.slice(1);
+const PURPOSE = "Pick what you really like and want, by trying it first.";
+
 /* ===== Content ===== */
 const C = window.TRYVERSITY_CONTENT;
 if (!C || !Array.isArray(C.ROOMS)) { const f = document.getElementById("fatal"); if (f) f.hidden = false; console.warn("Tryversity: content.js did not load."); return; }
@@ -48,19 +57,18 @@ const PAIRS = { // order-free pairs of the two top interest dimensions, keys in 
   AS: ["Psychology", "Teaching", "Media"], RE: ["Construction management", "Industrial engineering"],
 };
 const QLINE = {
-  "Go deeper": "Strong skill and a real spark. Worth a deeper look in Month 2.",
+  "Go deeper": `Strong skill and a real spark. Worth a deeper look in ${PG(1).name}.`,
   "Love it, keep learning": "A real spark, and the skill is still growing. Keep learning, it's worth it.",
   "A skill, not a spark": "Strong skill, low spark. Worth knowing, not a failure.",
   "Not for now": "Not a match right now. That's useful to know too.",
 };
-const HONEST = "A first read from short tasks, not a test result. Month 2 checks it with longer projects.";
+const qline = r => (r.skillOk === false ? (r.spark >= 60 ? "A real spark. Play a mission to see your skill." : "A low spark so far. Play a mission to see your skill.") : QLINE[r.quad]);
+const HONEST = `A first read from short tasks, not a test result. ${PG(1).name} and ${PG(2).name} check it with longer work.`;
 const SAFE_LINE = "Let's keep going with the case.";
-const SCHOOL = [["Design", 8], ["Engineering", 6], ["Business", 5], ["Medicine", 3], ["Law", 2]];
 const words = s => (String(s).match(/[\p{L}\p{N}]+(?:['’.,-][\p{L}\p{N}]+)*/gu) || []).length;
-const NOOR_PROFILE = { ...C.NOOR_PROFILE, honest_note: HONEST };
-const STATIONS = ["Meet the major", "The map", "Try the work", "Real life"];
-const PRACTICE_DALIL = "In practice mode I can answer the three suggested questions and explain any underlined word or subject. With the live AI team, you can ask me anything about this major.";
-const SAFE_DALIL = "I leave out things I can't check, like pay, statistics, rankings or links. Ask me about the subjects, the path or what the work is really like.";
+const STATIONS = ["Meet the major", "Study plan", "Try the work", "Real life"];
+const stName = i => (i === 2 && S.R && S.R.learn ? "Learn and try" : STATIONS[i]);
+const PLAN_LEAD = ["This is a real study plan, read from the university's own page. Each tile is one course, sized by its credits.", "Look at year 1 first. Then compare it with the last year."]; // v7: generic words, the names and numbers stay on the plan itself
 const AFTER_RETRY = ["Retry done. Real life is next: what a day in this job is really like.", "Go to station 4."];
 const REPLAY_TOAST = "This is a replay. To play yourself, use Try it yourself.";
 const DONE_TOAST = "This task is done. Try the retry, or go on to station 4.";
@@ -83,7 +91,7 @@ const rules = () => `${RULES} ${langLine()}`;
 
 /* ===== State and helpers ===== */
 let sample = null, live = "off", wantQuick = false, pendingMajor = null; // live: connecting | on | off | denied
-const S = { mode: null, rooms: [], ri: -1, R: null, res: {}, log: [], aud: "student", token: 0, ctls: new Set(), prof: null, read: false, memo: {}, flow: null, lang: null, byAuto: false };
+const S = { mode: null, rooms: [], ri: -1, R: null, res: {}, log: [], aud: "student", token: 0, ctls: new Set(), prof: null, read: false, memo: {}, flow: null, lang: null };
 const RP = { q: [], i: 0, on: false, speed: 1, t: 0, busy: false, skip: false, manual: false, acting: false, dalil: false, resume: false };
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -117,7 +125,7 @@ const view = el => { el = typeof el === "string" ? $(el) : el; if (el) el.scroll
 const press = (sel, v) => $$(sel).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
-  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3800);
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2000); // v7: toasts leave after 2 seconds
 }
 function oops(err) { if (err && err.stale) return; console.warn("Tryversity:", err); toast("Something went wrong there. Please try again."); }
 function safe(fn) { try { const r = fn(); if (r && typeof r.catch === "function") r.catch(oops); return r; } catch (err) { oops(err); } }
@@ -189,9 +197,9 @@ function connect() {
 function setLive(st) {
   live = st;
   const chip = $("#status");
-  chip.textContent = { connecting: "Live AI: connecting", on: "Live AI: on", off: "Practice mode: no AI", denied: "Practice mode: AI not allowed" }[st];
+  chip.textContent = { connecting: "Live AI: connecting", on: "Live AI: on", off: "Offline mode", denied: "Offline mode: AI not allowed" }[st];
   chip.classList.toggle("on", st === "on");
-  $("#trySub").textContent = st === "on" || st === "connecting" ? "Live AI on Claude" : "Practice mode here: scripted replies";
+  $("#trySub").textContent = st === "on" || st === "connecting" ? "Live AI on Claude" : "Offline mode here: scripted replies";
   practiceLines();
 }
 function practiceLines() {
@@ -199,7 +207,7 @@ function practiceLines() {
   modeChip();
   $$(".practice-line").forEach(p => {
     p.hidden = !off || (!!p.closest("#room") && S.mode !== "try");
-    p.replaceChildren("Practice mode: scripted replies, no AI. For the live AI team, ",
+    p.replaceChildren("Offline mode: scripted replies. For the live AI team, ",
       LIVE_URL ? h("a", { href: LIVE_URL, target: "_blank", rel: "noopener" }, "open the Claude link") : "open the Claude link", ".");
   });
 }
@@ -235,7 +243,7 @@ async function ai(agent, what, input, o = {}) {
     if (tok === S.token && (timedOut || !ctl.signal.aborted) && !(e && e.stale)) {
       const code = e && e.code, why = timedOut ? "timed out" : code === "rate_limited" ? "busy" : code === "not_granted" ? "not allowed" : e instanceof SyntaxError ? "not valid JSON" : "error";
       logRow(agent, `${what}: no reply (${why})`, { kind: "error", secs: (performance.now() - t0) / 1000 });
-      if (code === "not_granted") { setLive("denied"); toast("Live AI was not allowed, so this continues in practice mode."); }
+      if (code === "not_granted") { setLive("denied"); toast("Live AI was not allowed, so this continues in offline mode."); }
     }
     throw e || new Error("AI call failed");
   } finally { clearTimeout(tm); S.ctls.delete(ctl); teamWork(agent, -1, true, tok); }
@@ -290,24 +298,10 @@ function mentorInput(R, plan) { // alternating messages that end on a user messa
 const transcript = R => R.msgs.map(m => `${m.role === "user" ? "Student" : "Mentor"}: ${m.content}`).join("\n");
 const caseText = R => `Room: ${R.room.place}, ${R.room.major}. Task: ${R.room.task}\nKey ideas: ${R.room.keys}`;
 const measuresText = R => TOOLS[R.id].measures(R).map(([k, v]) => `${k}: ${v}`).join("; ");
-const observerPrompt = R => `${rules()}\n\nROLE: OBSERVER. You study how the student worked in one room and write notes the student will read. They see everything you write, so be kind, specific and honest.\nReturn JSON only: {"quality": 1 to 5 (1 off track, 3 partly, 5 nailed the key ideas), "key_idea": true or false, "notes": [2 or 3 notes, max 18 words each, second person, each citing something they actually did], "spark_hint": "one short sentence", "why": "one short sentence: the signal that mattered most for your notes"}\n\n${caseText(R)}\nMeasured signals (from code): time in room ${fmt(R.secs)}, explainer watched ${pct(exShare(R))}, subjects opened on the map ${R.subs.size}, tool actions ${R.acts}, words written ${R.words}, questions asked ${R.qs}, key ideas reached by the code check ${R.k1 + R.k2} of 2, hints asked ${R.hints}.\nMeasured in the ${R.room.tool.name}: ${measuresText(R)}.\nThe student's actions in the ${R.room.tool.name}, oldest first:\n${R.evAll.join("\n") || "none"}\nTranscript:\n${transcript(R)}`;
 const coachPrompt = R => `${rules()}\n\nROLE: COACH. You give one tip on the key idea. The retry task is fixed by the program.\nReturn JSON only: {"tip": "max 25 words", "why": "one short sentence: what in the session made you pick this tip"}\n\n${caseText(R)}\nMeasured in the ${R.room.tool.name}: ${measuresText(R)}.\nTranscript:\n${transcript(R)}`;
 const checkPrompt = (R, v) => `${rules()}\n\nROLE: COACH_CHECK. You give kind feedback on a short retry. Code already checked it.\nReturn JSON only: {"ok": true or false, "feedback": "max 25 words, agreeing with the code's verdict", "why": "one short sentence"}\n\n${caseText(R)}\nRetry task: ${R.room.coach.retry}\nWhat the student did (from code): ${v.summary}\nThe code's verdict: ${v.ok ? "correct" : "not yet"}. Hint for feedback: ${v.fb}`;
-const retryWord = t => (!t ? "not offered" : t.taken ? (t.ok ? "taken, correct" : "taken") : "skipped");
-function guidePrompt(sc) {
-  const rooms = sc.list.map(r => {
-    const room = ROOM[r.id], notes = r.notes.filter(n => n.kind !== "Measured").map(n => n.text).join(" | ") || "none";
-    return `- ${room.major} (${room.place}): Skill ${r.skill}, Spark ${r.spark}, quadrant "${r.quad}". Signals: time ${fmt(r.secs)}, explainer watched ${pct(r.ex)}, subjects opened ${r.subs.length} of ${r.subsN}, tool actions ${r.acts}, words ${r.words}, questions ${r.qs}, key ideas ${r.k} of 2, energy "${ENERGY[r.energy - 1]}", wanted more: ${r.more ? "yes" : "no"}, retry: ${retryWord(r.retry)}. Observer notes: ${notes}`;
-  }).join("\n");
-  return `${rules()}\n\nROLE: GUIDE. You write the student's profile from the evidence below, for the student and for their parents. Choose from or refine these candidate majors (picked by the code): ${sc.cands.join(", ")}. Use only the evidence given. Never label the student: describe what they did. No pay figures, statistics, university names or links. The 70-word limit applies to each text field, not the whole answer.\nReturn JSON only: {"headline": "one sentence", "top_fit": {"major": "...", "why": ["3 bullets, each citing evidence"]}, "also_consider": ["2 lines: a major, then a short reason"], "per_room": [{"room": "major name", "line": "one sentence"}], "for_parents": "one calm, evidence-based paragraph", "month2": ["2 deep dives"], "study_now": ["3 short items"], "honest_note": "one sentence", "why": "one short sentence: the evidence that decided the top fit"}\n\nRooms (${sc.list.length}):\n${rooms}\nInterest shape (0 to 100, relative): ${Object.keys(DIMS).map(k => `${DIMS[k]} ${sc.shape[k]}`).join(", ")}`;
-}
-function mapFacts(room) {
-  const m = room.map, p = s => plain(s, room);
-  return `${room.major}: ${p(m.span)} At school: ${m.school.map(p).join(", ")}. ${m.years.map(y => `${y.label} (${p(y.name)}): ${y.subs.map(k => room.subjects[k].name).join(", ")}`).join(". ")}. After graduation: ${m.after.map(p).join("; ")}. Careers: ${m.careers.join(", ")}.${m.neighbor ? ` Next door: ${ARCH.name}, ${ARCH.years.toLowerCase()}, with ${ARCH.subs.join(", ")}.` : ""} ${TYPICAL_NOTE}`;
-}
 const TYPICAL_NOTE = "A typical program. Names and years vary by university.";
-const explainPrompt = (R, name, base) => `${rules()}\n\n${DALIL_RULES}\nTASK: DALIL_EXPLAIN. Explain "${name}" to a 15 to 18 year old in at most 60 words, in plain words, with one everyday example. Stay close to these facts: ${base}\nContext, the major they are exploring: ${mapFacts(R.room)}`;
-const askPrompt = (R, q) => `${rules()}\n\n${DALIL_RULES}\nTASK: DALIL_ASK. Answer the student's question about ${R.room.major} honestly and simply. The word limit for this answer is 80 words. Use these facts and plain knowledge of what the work is like; when it depends on the university or the country, say so. If the question is not about studying or working in this field, steer back to the major in one friendly sentence.\nFacts: ${mapFacts(R.room)}\nThe student's question: """${q}"""`;
+const explainPrompt = (R, name, base) => `${rules()}\n\n${DALIL_RULES}\nTASK: DALIL_EXPLAIN. Explain "${name}" to a 15 to 18 year old in at most 60 words, in plain words, with one everyday example. Stay close to these facts: ${base}`;
 
 /* ===== Agent log ===== */
 function logRow(agent, what, o = {}) {
@@ -317,13 +311,15 @@ function logRow(agent, what, o = {}) {
   r.why = o.why || traceWhy(agent, what, kind); r.whyBy = o.why && o.whyBy === "agent" ? "agent" : "code"; // the trace: why this step happened
   S.log.push(r);
   const meta = kind === "ai" ? `${r.secs.toFixed(1)} s · ~${r.tin} in / ${r.tout} out tokens · ~${r.cents.toFixed(2)}¢`
-    : kind === "error" ? `${r.secs.toFixed(1)} s · nothing shown` : kind === "guard" ? "code check, no AI call"
-    : kind === "fallback" ? "code check, scripted choice used, no AI call"
-    : kind === "memo" ? "shown again, no AI call" : kind === "replay" ? "replay, no AI call" : "practice script, no AI call";
+    : kind === "error" ? `${r.secs.toFixed(1)} s · nothing shown` : kind === "guard" ? "code check"
+    : kind === "fallback" ? "code check, scripted choice used"
+    : kind === "memo" ? "shown again, no cost" : kind === "replay" ? "replay, scripted" : "offline script, no cost";
   const cls = "agent a-" + agent.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, ""), tm = teamOf(agent), tid = tm ? tm.id : "other";
   $$(".logbox .rows").forEach(list => { // one row per log box (room and profile), each with its own nodes
-    const st = kind === "error" || kind === "fallback" ? null : h("span", { class: "st-" + r.st }, kind === "guard" ? r.st : `Guard: ${r.st}`);
-    const li = h("li", { class: "lrow", "data-agent": tid }, h("div", { class: "l1" }, h("time", {}, r.time), " ", h("span", { class: cls }, agent), " ", h("span", {}, what)),
+    const st = kind === "error" || kind === "fallback" ? null : h("span", { class: "st-" + r.st }, kind === "guard" ? r.st : `Checker: ${r.st}`);
+    // every row wears its role chip (the Coach is the Mentor's coaching step) and one tag: AI for a model call, rule otherwise
+    const role = tm && tm.name !== agent ? ` (${tm.name})` : "", tag = kind === "ai" ? "AI" : kind === "guard" ? "code" : "rule";
+    const li = h("li", { class: "lrow", "data-agent": tid }, h("div", { class: "l1" }, h("time", {}, r.time), " ", h("span", { class: kind === "ai" ? "tag ai lrow-tag" : "tag lrow-tag" }, tag), " ", h("span", { class: cls }, agent + role), " ", h("span", {}, what)),
       h("div", { class: "l2" }, meta, st ? " · " : "", st),
       r.why ? h("div", { class: "trace-why" }, h("span", { class: "trace-src" }, r.whyBy === "agent" ? "Why, in its own words:" : "Why, from code:"), " ", h("span", { dir: "auto" }, r.why)) : null);
     if (TS.filter && TS.filter !== tid) li.hidden = true;
@@ -335,35 +331,26 @@ function logRow(agent, what, o = {}) {
 function totals() {
   const calls = S.log.filter(r => r.kind === "ai"), tok = calls.reduce((n, r) => n + r.tin + r.tout, 0), c = calls.reduce((n, r) => n + r.cents, 0);
   const txt = watching() ? "0 AI calls: this replay is scripted, so it costs nothing."
-    : S.mode === "try" && !calls.length && !isLive() ? "0 AI calls: practice mode is scripted, so it costs nothing."
+    : S.mode === "try" && !calls.length && !isLive() ? "0 AI calls: offline mode is scripted, so it costs nothing."
     : `${plural(calls.length, "AI call")} · ~${tok.toLocaleString("en-US")} tokens · ~${c.toFixed(2)} US cents (estimate at Opus 5.5 list price; about 40 times less on Haiku 5.5)`;
   $$(".logbox .totals").forEach(p => (p.textContent = txt));
   $("#logN").textContent = `(${S.log.length})`;
 }
 
 /* ===== v4: the agent team, visible. Every chip is driven by the real pipeline: ai() marks an agent working, logRow marks it done. ===== */
-const TEAM = [
-  { id: "mentor", name: "Mentor", short: "M", is: a => a === "Mentor",
-    does: "Plays the professor, the boss or the client, and reacts to what the student does in the tool.",
+const TEAM = [ // v7 (agent): three chips. Dalil finds the programs, the Checker (code) checks every line, the Mentor plays roles in rooms.
+  { id: "guide", name: "Dalil", short: "D", is: a => /^(Guide|Dalil)/.test(a),
+    does: "Turns the majors the student tried into 3 real programs: counts, reads official facts, drops weak picks with a reason and hands back every source. Offline it runs on fixed rules.",
+    never: "Never gives pay, rankings or promises of admission. Shows a number only from a checked fact, with its official link." },
+  { id: "guard", name: "Checker", short: "C", is: a => a === "Guard" || a === "Checker",
+    does: "Code, not AI: checks what the student types and every line before anyone sees it.",
+    never: "Never lets through a number that was not read, personal details, links, pay figures, rankings, promises, labels about the student or unsafe talk." },
+  { id: "mentor", name: "Mentor", short: "M", is: a => a === "Mentor" || a === "Coach",
+    does: "Plays the professor, the boss or the client, and reacts to what the student does in the tool. As the Coach, it rates the work and gives one tip and a retry after a task.",
     never: "Never asks for personal details, never gives the answer away, never gives real medical, legal or money advice." },
-  { id: "guard", name: "Guard", short: "G", is: a => a === "Guard",
-    does: "Code, not AI: checks what the student types and every AI reply before anyone sees it.",
-    never: "Never lets through personal details, links, pay figures, statistics, promises, labels about the student or unsafe talk." },
-  { id: "observer", name: "Observer", short: "O", is: a => a === "Observer",
-    does: "Studies how the student worked, from signals measured by code, and writes notes the student can read.",
-    never: "Never grades or labels the student, and never writes anything the student cannot see." },
-  { id: "coach", name: "Coach", short: "C", is: a => a === "Coach",
-    does: "Gives one tip on the key idea, and a short retry where the room has one.",
-    never: "Never scores the student and never does the task for them." },
-  { id: "guide", name: "Guide", short: "D", is: a => /^Guide/.test(a),
-    does: "Dalil: leads each station, explains words and subjects, answers questions and writes the profile.",
-    never: "Never gives pay, statistics, rankings, university names, links or promises of jobs or admission." },
 ];
-const STUDENT = { id: "student", name: "Simulated student", short: "S", is: a => a === "Simulated student",
-  does: "Autopilot only: an AI (a script in practice mode) playing a made-up student. It picks only from the options on screen.",
-  never: "Never a real person and never types personal details. Code checks every answer before it is used." };
 const TS = { work: {}, last: {}, n: {}, stream: 0, gPass: 0, gBlock: 0, gLast: "", filter: null, els: {} };
-const teamOf = agent => [...TEAM, STUDENT].find(t => t.is(String(agent)));
+const teamOf = agent => TEAM.find(t => t.is(String(agent)));
 const firstLine = s => clip(String(s).split(/(?<=[.!?])\s/)[0].replace(/,? as data:[\s\S]*$/, ".").trim(), 150);
 function traceWhy(agent, what, kind) { // a reason computed by code, for rows where the agent gave none
   if (agent === "Guard") {
@@ -375,19 +362,17 @@ function traceWhy(agent, what, kind) { // a reason computed by code, for rows wh
   if (kind === "error") return "The call failed, so the app keeps going with the scripted text.";
   if (kind === "fallback") return "Code checks every answer against the options on screen. This one failed, so a scripted choice keeps the run going.";
   if (kind === "memo") return "The same question came before, so the earlier answer is shown again at no cost.";
-  if (kind === "replay") return "Noor's replay: every step is scripted, so no AI runs.";
-  if (agent === "Observer") return kind === "ai" ? "The task ended, so the Observer reads the measured signals and the transcript." : "Practice rules: one note per key idea, from the code check.";
+  if (kind === "replay") return "Noor's replay: every step is scripted.";
   if (agent === "Coach") return /check/.test(what) ? "The student took the retry, so the Coach explains the code's verdict." : "The task ended: the program gives one tip, plus a retry where the room has one.";
-  if (/^Guide/.test(agent)) return /profile/.test(what) ? "Every room is done, so the Guide writes the profile from the measured evidence." : /explain/.test(what) ? "The student tapped a word or subject, so Dalil explains it." : "The student asked, so Dalil answers from the facts of this major.";
+  if (/^Guide/.test(agent)) return /explain/.test(what) ? "The student tapped a word or subject, so it is explained." : "";
   if (agent === "Mentor") return /opened/.test(what) ? "Station 3 opened, so the Mentor starts the case." : "The student acted, so the Mentor answers in role.";
-  if (agent === "Simulated student") return "Autopilot needs the next move, so the simulated student picks from the options on screen.";
   return "";
 }
 function teamWork(agent, d, isAI, tok = S.token) { // d = +1 when a step starts, -1 when it ends
   if (tok !== S.token) return;
   const t = teamOf(agent); if (!t) return;
   TS.work[t.id] = Math.max(0, (TS.work[t.id] || 0) + d);
-  if (d > 0 && !TS.pulsed && t.id !== "student") { TS.pulsed = true; const b = $("#btsBtn"); if (b) { b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); } }
+  if (d > 0 && !TS.pulsed) { TS.pulsed = true; const b = $("#btsBtn"); if (b) { b.classList.remove("pulse"); void b.offsetWidth; b.classList.add("pulse"); } }
   if (isAI) TS.stream = Math.max(0, TS.stream + d); // the Guard reads every streamed reply before it shows
   teamRender();
 }
@@ -423,23 +408,17 @@ function chipState(t) { // [state, main text, cost text]
 function teamTotal() {
   const calls = S.log.filter(r => r.kind === "ai"), secs = calls.reduce((n, r) => n + r.secs, 0), c = calls.reduce((n, r) => n + r.cents, 0);
   if (calls.length) return [`${plural(calls.length, "AI step")} · ${secs.toFixed(1)} s`, `~${c.toFixed(2)}¢ at list price`];
-  if (watching()) return ["Replay", "no AI, no cost"];
+  if (watching()) return ["Replay", "scripted, no cost"];
   const steps = S.log.filter(r => r.kind === "practice").length;
-  return isLive() ? ["Live AI team", "no calls yet"] : [`Scripted · ${plural(steps, "step")}`, "no AI, no cost"];
+  return isLive() ? ["Live AI team", "no calls yet"] : [`Scripted · ${plural(steps, "step")}`, "offline, no cost"];
 }
 function teamBuild() {
   const bar = h("div", { class: "team-bar", role: "group", "aria-label": "The AI team at work" },
-    h("span", { class: "team-title", "aria-hidden": "true" }, "AI team"),
+    h("span", { class: "team-title", "aria-hidden": "true" }, "Agent team"), // v7: offline the agents are scripted, so the bar does not call them AI
     TEAM.map(t => (TS.els[t.id] = h("button", { type: "button", class: "team-chip", "data-act": "team", "data-v": t.id, "data-state": "idle", style: `--tc:var(--team-${t.id})` },
       h("span", { class: "team-dot", "aria-hidden": "true" }, t.short), h("span", { class: "team-name" }, t.name), h("span", { class: "team-state" })))),
     h("p", { class: "team-total", id: "teamTotal" }));
-  const auto = h("div", { class: "auto-row", id: "autoRow", hidden: "" },
-    h("span", { class: "auto-who" }, h("span", { class: "auto-badge" }, "Simulated student"), h("span", { class: "auto-kind", id: "autoKind" }, "AI")),
-    h("span", { class: "auto-step", id: "autoStep", "aria-live": "polite" }),
-    h("span", { class: "auto-opts", id: "autoOpts", "aria-hidden": "true" }),
-    h("span", { class: "auto-time", id: "autoTime", "aria-label": "Run time" }, "0:00"),
-    h("button", { type: "button", class: "btn small auto-stop", "data-act": "auto-stop" }, "Stop"));
-  const dock = h("div", { class: "team-dock", id: "teamDock", hidden: "" }, auto, bar, h("p", { class: "sr", id: "teamLive", "aria-live": "polite" }));
+  const dock = h("div", { class: "team-dock", id: "teamDock", hidden: "" }, bar, h("p", { class: "sr", id: "teamLive", "aria-live": "polite" }));
   document.body.append(dock);
   $$(".logbox").forEach(box => box.prepend(h("div", { class: "team-filter", hidden: "" },
     h("p", { class: "team-fh", tabindex: "-1" }, h("b", { class: "team-fname" }), h("button", { type: "button", class: "btn small team-fall", "data-act": "team-all" }, "Show all agents")),
@@ -459,10 +438,10 @@ function teamRender() {
   $$("#btsBtn .bts-dots i").forEach(d => d.classList.toggle("on", d.dataset.v === "guard" ? TS.stream > 0 : !!TS.work[d.dataset.v]));
   const tot = $("#teamTotal"); if (tot) { const [a, b] = teamTotal(), k = a + b; if (tot.dataset.k !== k) { tot.dataset.k = k; tot.replaceChildren(h("b", {}, a), h("span", {}, b)); } }
 }
-function teamDock() { // the dock shows in a room, and on the profile of an autopilot run
+function teamDock() { // the dock shows in a room
   const d = $("#teamDock"); if (!d) return;
-  const on = !$("#room").hidden || (!$("#profile").hidden && S.byAuto) || !!AP;
-  d.hidden = !on; $("#autoRow").hidden = !AP;
+  const on = !$("#room").hidden;
+  d.hidden = !on;
   document.body.classList.toggle("team-docked", on);
   teamDockSize(); teamRender();
 }
@@ -470,7 +449,7 @@ function teamDockSize() { const d = $("#teamDock"); document.documentElement.sty
 function teamFilter(id) {
   TS.filter = id || null;
   $$(".logbox .lrow").forEach(li => (li.hidden = !!TS.filter && li.dataset.agent !== TS.filter));
-  const t = id && [...TEAM, STUDENT].find(x => x.id === id);
+  const t = id && TEAM.find(x => x.id === id);
   $$(".team-filter").forEach(f => {
     f.hidden = !t; if (!t) return;
     $(".team-fname", f).textContent = `Showing: ${t.name}`; $(".team-fdo", f).textContent = `What it does: ${t.does}`; $(".team-fnever", f).textContent = t.never;
@@ -489,15 +468,15 @@ function modeChip() { // the header chip: practice mode links to the live AI tea
   const off = live === "off" || live === "denied";
   chip.replaceChildren(...(live === "on" ? [h("span", { class: "team-mode" }, h("span", { class: "team-live-dot", "aria-hidden": "true" }), "Live AI team: on")]
     : live === "connecting" ? ["Live AI: connecting"]
-    : [h("span", { class: "team-mode" }, live === "denied" ? "Practice mode: AI not allowed" : "Practice mode"),
-      LIVE_URL ? h("a", { class: "team-mode-link", href: LIVE_URL, target: "_blank", rel: "noopener" }, "Live AI on Claude") : null]));
+    : [h("span", { class: "team-mode" }, live === "denied" ? "Offline mode: AI not allowed" : ["Offline", h("span", { class: "nw" }, " mode")]), // .nw words hide on narrow phones (still read aloud), so the header stays on one line
+      LIVE_URL ? h("a", { class: "team-mode-link", href: LIVE_URL, target: "_blank", rel: "noopener" }, "Live AI", h("span", { class: "nw" }, " on Claude")) : null]));
   chip.classList.toggle("team-mode-off", off);
-  const sub = $("#autoSub"); if (sub) sub.textContent = live === "on" || live === "connecting" ? "Live AI: 5 agents and a simulated student, about 90 seconds" : "Scripted run here: 5 agents and a simulated student, about a minute";
+  const dk = $("#dalilKind"); if (dk) dk.textContent = live === "on" ? "Your guide (AI)" : "Your guide"; // scripted output is never called AI
 }
 // Guard test: a made-up message with a fake phone number goes through the same code check as a real one. Nothing is sent or stored.
 const GTEST = "Test message (made up): text me on +971 50 000 1234 after class.";
 function guardTest() {
-  const R = S.R; if (!R || S.mode !== "try" || AP) return;
+  const R = S.R; if (!R || S.mode !== "try") return;
   const card = h("div", { class: "gtest-msg" }, h("span", { class: "gtest-label" }, "Guard test: a made-up message, never sent"), h("p", { class: "gtest-text" }, GTEST));
   $("#chat").append(card); scrollChat();
   const g = guardIn(norm(GTEST));
@@ -549,38 +528,43 @@ function showTab(v) {
 function show(id) {
   hush();
   if (id === "home" && !$("#profile").hidden) CV.beaconOn = true; // back from the profile: the campus lights the top fit
-  for (const v of ["home", "room", "profile"]) $("#" + v).hidden = v !== id;
+  for (const v of ["home", "room", "profile", "unis"]) { const e = $("#" + v); if (e) e.hidden = v !== id; } // v7 nav: the Universities view (nav.js draws it)
   const el = $("#" + id); el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter");
   window.scrollTo(0, 0);
-  if (id === "home") { homeStatus(); mountCampus(); } else if (window.TryCampus) window.TryCampus.dispose(); // the campus is disposed when you leave it
+  if (id === "home") { homeStatus(); mountCampus(); mountUae(); } else { if (window.TryCampus) window.TryCampus.dispose(); uaeDispose(); } // the campus and the UAE map are disposed when you leave them
   if (id !== "room") { sceneDispose(); dalilOpen(false); }
-  teamDock();
+  if (id !== "profile") document.documentElement.classList.remove("dp-printing");
+  teamDock(); safe(dalilGo); navPing("show");
 }
+// v7 nav: one quiet event so nav.js can mark the current place and draw the breadcrumbs (no loop, no timer)
+function navPing(why) { try { dispatchEvent(new CustomEvent("trynav", { detail: { why } })); } catch (_) { /* old browser */ } }
 function reset() {
   S.token++; S.ctls.forEach(c => { try { c.abort(); } catch (_) { /* already done */ } }); S.ctls.clear();
   if (S.R) stopRoom(S.R);
   clearTimeout(RP.t); Object.assign(RP, { q: [], i: 0, on: false, busy: false, skip: false, manual: false, acting: false, dalil: false });
-  Object.assign(S, { mode: null, rooms: [], ri: -1, R: null, res: {}, log: [], prof: null, aud: "student", memo: {}, flow: null, lang: null, byAuto: false });
-  if (AP) { AP.stopped = true; AP = null; }
+  Object.assign(S, { mode: null, rooms: [], ri: -1, R: null, res: {}, log: [], prof: null, aud: "student", memo: {}, flow: null, lang: null });
   Object.assign(TS, { work: {}, last: {}, n: {}, stream: 0, gPass: 0, gBlock: 0, gLast: "", pulsed: false }); teamFilter(null); btsBack(); sceneDispose();
-  $$(".auto-summary").forEach(e => e.remove()); CV.beacon = null; CV.beaconOn = false;
+  CV.beacon = null; CV.beaconOn = false;
   hush();
   $("#chat").replaceChildren(); $("#notes").replaceChildren(); $("#earlierList").replaceChildren(); $("#earlier").hidden = true;
   $("#dalilLog").replaceChildren();
   $$(".logbox .rows").forEach(l => l.replaceChildren());
-  $("#msg").value = ""; $("#dq").value = ""; $("#nbm").open = false;
+  $("#msg").value = ""; $("#nbm").open = false;
   if ($("#safety").open) $("#safety").close();
   totals(); noteCount(); stamps(); showTab("nb"); teamDock();
+  if (window.TryLearn) safe(() => window.TryLearn.reset());
+  if (window.TryDepth) safe(() => window.TryDepth.reset());
 }
 function stopRoom(R) { if (R.ex) exStop(R.ex); clearTimeout(R.reactT); R.reactT = 0; }
 function setup(mode, ids) {
   reset(); S.mode = mode; S.rooms = ids;
   $("#replaybar").hidden = mode !== "watch";
-  $("#msg").readOnly = mode === "watch"; $("#dq").readOnly = mode === "watch";
+  $("#msg").readOnly = mode === "watch";
   practiceLines(); totals();
 }
 function stamps() {
   const ol = $("#pass .stamps"), key = S.rooms.join(",");
+  $("#pass").hidden = S.rooms.length < 2; // one room: an empty ring says nothing, so the pass shows only for a run of rooms
   if (ol.dataset.k !== key) {
     ol.dataset.k = key;
     ol.replaceChildren(...S.rooms.map(id => h("li", { class: "stamp", "data-room": id, style: `--c:${roomColor(id)}` },
@@ -599,13 +583,13 @@ function enterRoom(i, st = 0, lead) {
   S.ri = i; hush();
   const R = S.R = { id: room.id, room, msgs: [], words: 0, qs: 0, dq: 0, dlist: [], hints: 0, acts: 0, k1: false, k2: false, notes: [], nk: {},
     secs: 0, acc: 0, t0: Date.now(), paused: false, done: false, phase: "task", busy: false, final: false, energy: null, more: null,
-    retry: null, retryOn: false, coach: null, obs: null, obsP: null, rate: watching() ? NOOR[room.id].secs / NOOR[room.id].replay : 0,
+    retry: null, retryOn: false, coach: null, rate: watching() ? NOOR[room.id].secs / NOOR[room.id].replay : 0,
     st: -1, opened: false, mid: false, t3: null, tFinal: null, subs: new Set(), ex: null, lead: null, dBusy: false,
     evAll: [], events: [], reacted: new Set(), reactN: 0, lastReact: 0, reacting: null, reactT: 0, tool: null, T0: null };
   const rm = $("#room"), cat = majorOf(room.id), fac = cat && FAC[cat.faculty];
   rm.dataset.ink = room.generic ? "gen" : room.id; rm.style.setProperty("--fc", room.color || "");
   $("#roomStep").textContent = S.flow === "campus" ? `${fac ? fac.name : "Campus"} · major ${Object.keys(S.res).length + 1}` : `Room ${i + 1} of ${S.rooms.length}`;
-  $("#roomName").textContent = `${room.place}, ${room.major}`;
+  $("#roomName").textContent = room.major; // v7: the header names the major only (the place shows in the scene)
   if (i > 0) { // earlier rooms fold away so this room's notes sit right under the signals
     $("#earlierList").append(...$("#notes").childNodes);
     const n = Object.values(S.res).reduce((a, r) => a + r.notes.length, 0);
@@ -613,7 +597,8 @@ function enterRoom(i, st = 0, lead) {
   }
   $("#notes").replaceChildren(h("li", { class: "nhead" }, `${room.place}, ${room.major}`));
   $("#pNb").scrollTop = 0;
-  buildExplainer(R); buildMap(R); buildWork(R); buildReal(R, i === S.rooms.length - 1); dalilReset(R);
+  R.quick = lead === "quick";
+  buildExplainer(R); buildMap(R); buildWork(R); buildReal(R, i === S.rooms.length - 1); dalilReset(R); uniLine(R); depthRoom(R);
   stamps(); signals(); noteCount(); setBusy(false);
   show("room");
   sceneMount(R);
@@ -631,6 +616,7 @@ function goStation(i, o = {}) {
   $$("#stepper .step").forEach((b, j) => (j === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
   if (i === 2) { if (R.t3 == null) R.t3 = R.secs; openMentor(R); }
   if (i === 3) energyGate(R);
+  if (i === 1 && R.plan) R.planSeen = true;
   composer(); chips(); stationMarks(); dalilLead(R, o.lead);
   if (RP.dalil) { dalilOpen(false); RP.dalil = false; }
   if (o.user || o.scroll) $("#stepper").scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
@@ -638,7 +624,7 @@ function goStation(i, o = {}) {
 }
 function stationMarks() {
   const R = S.R; if (!R) return;
-  const done = [!!R.ex && (R.ex.ended || exShare(R) >= 0.5), R.subs.size >= 3, R.phase === "after", !!R.energy && R.more != null];
+  const done = [!!R.ex && (R.ex.ended || exShare(R) >= 0.5), R.subs.size >= 3 || !!R.planSeen, R.phase === "after", !!R.energy && R.more != null];
   $$("#stepper .step").forEach((b, j) => {
     b.classList.toggle("done", done[j]);
     $(".sst", b).textContent = done[j] ? ", done" : "";
@@ -650,7 +636,8 @@ function buildExplainer(R) {
   const E = R.room.explainer; let acc = 0;
   const starts = E.scenes.map(s => { const a = acc; acc += s.secs; return a; });
   R.ex = { t: 0, total: acc, starts, playing: false, ended: false, started: false, rate: 1, cov: new Set(), scene: 0, last: 0, iv: 0, shown: -1, stopAt: null };
-  $("#exTitle").textContent = E.title;
+  $("#exTitle").textContent = E.title; $("#ex").setAttribute("aria-label", E.title);
+  const xp = $("#xPoster"); if (xp) xp.setAttribute("aria-label", `Play: ${E.title}, ${fmt(acc)}`);
   const sc = $("#xScrub"); sc.max = String(acc); sc.value = "0";
   $("#xDots").replaceChildren(...E.scenes.map((s, i) => h("li", {}, h("button", { type: "button", class: "xdot", "data-act": "ex-dot", "data-i": i, "aria-label": `Scene ${i + 1} of ${E.scenes.length}: ${s.t}`, title: s.t }, h("span", { "aria-hidden": "true" }, String(i + 1))))));
   $("#xTx").replaceChildren(...E.scenes.map((s, i) => h("li", {}, h("b", {}, `${fmt(starts[i])} ${s.t}. `), s.cap)));
@@ -680,6 +667,7 @@ function exUI(R) {
   $("#xTime").textContent = `${fmt(X.t)} / ${fmt(X.total)}`;
   const lab = X.playing ? "Pause" : X.ended ? "Watch again" : "Play", b = $("#xPlay");
   b.textContent = lab; b.setAttribute("aria-label", `${lab}: the explainer`);
+  $("#ex").classList.toggle("on", !!X.started); // v7: before the first play only the poster and one big Play button show
   $("#xWatched").textContent = X.started ? `You've watched ${pct(exShare(R))} of the explainer.` : "Captions are always on. Read aloud narrates them.";
 }
 function exPlay(R, rate = 1, stopAt = null) {
@@ -745,9 +733,7 @@ function buildMap(R) {
   $("#neighbor").hidden = !m.neighbor;
   $("#nbYears").textContent = ARCH.years;
   $("#nbSubs").replaceChildren(...ARCH.subs.map(s => h("li", {}, s)));
-  mapCount(R);
 }
-function mapCount(R) { $("#mapCount").textContent = `Explored ${R.subs.size} of ${Object.keys(R.room.subjects).length} subjects`; }
 function openSubject(k, src) {
   const R = S.R, s = R && R.room.subjects[k]; if (!s) return;
   const first = !R.subs.has(k), y = R.room.map.years.find(x => x.subs.includes(k));
@@ -760,7 +746,7 @@ function openSubject(k, src) {
   card.hidden = false; card.dataset.k = k;
   $$("#mapYears .subchip").forEach(b => { b.classList.toggle("seen", R.subs.has(b.dataset.k)); b.setAttribute("aria-expanded", String(b.dataset.k === k)); });
   if (first) noteSet(R, "subs", `Opened ${plural(R.subs.size, "subject")} on the map: ${[...R.subs].map(x => R.room.subjects[x].name).join(", ")}.`);
-  mapCount(R); signals(); stationMarks();
+  signals(); stationMarks();
   if (src === "user") $("#subName").focus({ preventScroll: true });
   view(card);
 }
@@ -785,7 +771,417 @@ function buildWork(R) {
   ["#coachTip", "#coachRetry", "#coachFb"].forEach(s => ($(s).textContent = ""));
   coachButtons(false);
   TOOLS[room.id].init(R, 0);
+  learnMount(R);
 }
+/* ----- v6: Learn and try (learn.js) and the university context (TryUAE) ----- */
+const UCTX = {}; // room id -> { uni, program, exact } from a TryUAE onTry; kept across sessions of this page, never stored
+const learnId = R => { const c = majorOf(R.id); return c ? c.id : R.id; };
+const learnHost = R => ({
+  mentorName: R.room.mentor[0],
+  motion: () => motionLevel(),
+  say: t => { if (R === S.R && R.st === 2) sceneSay(t, "mentor"); },
+  react: k => { if (R === S.R && R.st === 2) sceneSay(k === "good" ? "Yes. That is how a pro sees it." : "Close. Look at the why, then we go again.", "mentor"); },
+  log: (agent, what, why) => { if (R === S.R) logRow(agent, what, { why }); },
+  note: t => { if (R === S.R) addNote(R, "Measured", t); }, // notes from the code checks (the Observer agent was cut)
+  celebrate: () => { if (SC.on) safe(() => window.TryRoom3D.celebrate()); celebrate(roomInk(R)); },
+  toast: t => toast(t),
+  scrollTo: el => view(el),
+  view_el: el => { if (R === S.R && R.st === 2) view(el); },
+  guard: t => { const bad = guardIn(String(t)); if (bad) { logRow("Guard", `blocked typed text (${bad})`, { st: "blocked" }); return bad; } teamCheck(false); return ""; },
+  spotsSet: items => { if (!SC.on || R !== S.R || R.st !== 2) return false; try { window.TryRoom3D.setSpots(items); SC.spots = false; SC.lspots = true; return true; } catch (_) { return false; } },
+  spotMark: (id, st) => { if (SC.on && SC.lspots) safe(() => window.TryRoom3D.markSpot(id, st)); },
+  spotsClear: () => { if (SC.on && SC.lspots) { SC.lspots = false; safe(() => window.TryRoom3D.clearSpots()); } },
+  view: (v, user) => learnView(R, v, user),
+  onPlay: () => { R.acts++; signals(); },
+  onMission: () => { stationMarks(); },
+  liveLine: o => (isLive() && R === S.R ? learnLive(R, o) : null),
+});
+function learnMount(R) {
+  const el = $("#learn"), TL = window.TryLearn, id = learnId(R);
+  R.learn = !!(TL && S.mode === "try" && TL.has(id));
+  $("#st2h .sttxt").textContent = stName(2); $('#stepper .step[data-v="2"] .slab').textContent = stName(2);
+  if (!R.learn) { if (TL) TL.unmount(); el.hidden = true; el.replaceChildren(); $("#st2").dataset.lv = "task"; R.lv = "task"; return; }
+  R.lv = "learn"; $("#st2").dataset.lv = "learn";
+  TL.mount(el, { id, name: R.room.major, host: learnHost(R), view: R.quick ? "task" : "learn" });
+}
+function learnView(R, v, user) {
+  if (R !== S.R) return;
+  R.lv = v; $("#st2").dataset.lv = v;
+  if (v === "task") {
+    if (SC.on && SC.lspots) { SC.lspots = false; safe(() => window.TryRoom3D.clearSpots()); }
+    if (R.st === 2) { spotsSet(R); const lm = [...$$("#chat .msg.mentor")].pop(); if (lm) sceneSay($(".txt", lm).textContent, "mentor"); } // the room says the task's line again, since missions spoke over it
+    if (user) { R.toTask = (R.toTask || 0) + 1; logRow("Mentor", "opened the real task", { why: "The student chose the real task on the path." }); setTimeout(() => { const t = $("#st2 .talk"); if (t) view(t); refocus($("#toolH")); }, 60); }
+  } else if (SC.on && SC.spots) { safe(() => window.TryRoom3D.clearSpots()); SC.spots = false; }
+  todoShow(); composer(); chips();
+}
+async function learnLive(R, o) {
+  const prompt = `${rules()}\n\nROLE: MENTOR. You are ${R.room.mentor[0]}, ${R.room.mentor[1]}. The student just finished a 90-second mission in ${o.major} called "${o.mission.title}" (typical first-year course: ${o.mission.course}). The idea was: ${o.mission.ideas.map(d => d.t).join("; ")}. They got it ${o.result}. Write ONE fresh, warm sentence (max 25 words) that links this idea to something a 15 year old sees in daily life. No question, no numbers, no names of real people, places or companies.`;
+  const r = await aiText("Mentor", "added one line to the mission", prompt, { guard: guardOut, why: "A mission ended, so the live Mentor adds one fresh line." });
+  return r && r.text ? clip(r.text.replace(/\s+/g, " ").trim(), 180) : null;
+}
+function learnTaskDone(R) { if (R.learn && window.TryLearn) safe(() => window.TryLearn.taskDone(learnId(R))); }
+const UAE_NOTE = d => `Independent student project. Not affiliated with or endorsed by any university. Buildings are simplified models. Facts come from official pages, checked on ${d || "the date shown"}.`;
+const osmLink = () => h("a", { href: "https://www.openstreetmap.org/copyright", target: "_blank", rel: "noopener" }, "© OpenStreetMap contributors");
+const uaeDate = () => factsDate() || (window.TRY_UAE && window.TRY_UAE.checked) || "2026-12-13"; // v7: the date the facts were checked (TryFacts.coverage().built), else the program list's
+const progLine = (uni, p) => `At ${uni.name || uni.short}: ${p.name}, ${p.credits != null ? `${p.credits} credit hours` : "credit hours: see the official page"}, ${p.years != null ? `${p.years} years` : "years: see the official page"}`;
+// v7: the independent-project line and the OSM credit live once per screen (the footer, or the line under the map), never inside a panel
+function uniBlock(c, cls) {
+  const link = c.program.url || c.uni.url;
+  return h("div", { class: `unictx ${cls || ""}` },
+    h("p", { class: "uni-l1" }, h("span", { class: "uni-tag" }, c.exact === false ? "Closest room" : "Real program"), " ", progLine(c.uni, c.program), ". ",
+      link ? h("a", { href: link, target: "_blank", rel: "noopener" }, "Official page") : null));
+}
+// v7 room header: one short program chip; the full line, the official link and the "closest room" note open on a tap
+const DEG = [[/^Bachelor of Science in /i, "BSc "], [/^Bachelor of Arts in /i, "BA "], [/^Bachelor of Business Administration( in)?\b/i, "BBA"], [/^Bachelor of Engineering( in)?\b/i, "BEng"],
+  [/^Bachelor of Fine Arts( in)?\b/i, "BFA"], [/^Bachelor of Education( in)?\b/i, "BEd"], [/^Bachelor of Applied Science( in)?\b/i, "BASc"], [/^Bachelor of Laws?( in)?\b/i, "LLB"],
+  [/^Bachelor of Science\b/i, "BSc"], [/^Bachelor of Arts\b/i, "BA"], [/^Bachelor of /i, ""], [/^Bachelor in /i, ""]];
+function progShort(name) {
+  let s = String(name || "").trim();
+  const ab = s.match(/\(([A-Z][A-Za-z.&]{1,9})\)\s*$/); if (ab) return ab[1]; // the program's own short form, as the page writes it
+  s = s.replace(/\s*\([^)]*\)\s*/g, " ").trim();
+  for (const [re, to] of DEG) if (re.test(s)) { s = s.replace(re, to).replace(/\s+/g, " ").trim(); break; }
+  return s || String(name || "");
+}
+const wordsIn = s => String(s).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+function uniChipText(c) { // at most 5 words: "<university> · <program short>", the full name when it is short
+  const nm = c.uni.name || "", sh = nm && wordsIn(nm) <= 3 ? nm : c.uni.short || nm, room = Math.max(2, 5 - wordsIn(sh));
+  let p = progShort(c.program.name); const w = p.split(/\s+/);
+  if (wordsIn(p) > room) p = w.slice(0, room).join(" ") + "…";
+  return sh ? `${sh} · ${p}` : p;
+}
+/* ----- v7: real facts through window.TryFacts (facts-ui.js, loaded with the page). TryFacts reads window.TRY_UAE, so every call waits for the
+   shipped data first. A missing or slow facts layer never blocks a screen: the room, the map and the profile draw without it. ----- */
+const TFX = () => window.TryFacts || null;
+const tfx = (name, ...a) => { const T = TFX(); if (!T || typeof T[name] !== "function") return undefined; try { return T[name](...a); } catch (e) { console.warn("Tryversity facts:", e); return undefined; } };
+function uaeData() { // resolves true once the shipped university data is here (at most about 15 s)
+  if (window.TRY_UAE) return Promise.resolve(true);
+  return new Promise(res => { let n = 0; const iv = setInterval(() => { if (window.TRY_UAE || ++n > 60) { clearInterval(iv); res(!!window.TRY_UAE); } }, 250); });
+}
+let factsP = null;
+function factsReady() { // TryFacts with its index loaded, or null; never rejects, never waits more than about 8 s after the data
+  if (factsP) return factsP;
+  const p = factsP = uaeData().then(ok => {
+    const T = TFX(); if (!ok || !T || typeof T.ready !== "function") return null;
+    return Promise.race([Promise.resolve().then(() => T.ready()).catch(() => false), new Promise(r => setTimeout(() => r(false), 8000))]).then(okF => (okF ? T : null));
+  }).catch(() => null);
+  p.then(T => { if (!T && factsP === p) factsP = null; }); // try again next time
+  return p;
+}
+const factsDate = () => { const c = tfx("coverage"); return (c && c.built) || null; };
+const niceDate = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "")); return m ? `${+m[3]} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1]} ${m[1]}` : String(iso || ""); };
+// the real programs of one catalog major, from the shipped data only: exact matches first, then by university name
+function progsOfMajor(id) {
+  const D = window.TRY_UAE, out = []; if (!D || !Array.isArray(D.unis) || !id) return out;
+  for (const u of D.unis) if (shippedUni(u.id)) for (const c of u.colleges || []) for (const p of c.programs || []) if (p && p.tryId === id) out.push({ u, p });
+  return out.sort((a, b) => (b.p.exact !== false) - (a.p.exact !== false) || String(a.u.name).localeCompare(String(b.u.name)) || String(a.p.name).localeCompare(String(b.p.name)));
+}
+const PICK = {}; // room id -> { uniId, program } the student picked in the room's program picker (this tab only, never stored)
+// The real program behind a room: the one tapped on the map, else the student's pick here, else the best documented one of this major
+// (TryFacts.shortlist: a checked CAA row, a real study plan, fee and entry facts rank first; exact name matches only).
+function roomProg(R) {
+  const c = UCTX[R.id];
+  if (c && c.uni && c.program && shippedUni(c.uni.id)) return { uniId: c.uni.id, program: c.program.name, exact: c.exact !== false, from: "map" };
+  if (PICK[R.id]) return PICK[R.id];
+  const id = learnId(R), list = progsOfMajor(id); if (!list.length) return null;
+  const s = tfx("shortlist", { majors: [id], n: 12 });
+  const ex = list.filter(x => x.p.exact !== false), pool = ex.length ? ex : list;
+  const top = Array.isArray(s) ? s.map(y => pool.find(x => x.u.id === y.uniId && x.p.name === y.program)).find(Boolean) : null;
+  const x = top || pool[0];
+  return { uniId: x.u.id, program: x.p.name, exact: x.p.exact !== false, from: "auto" };
+}
+const uniOf = id => (window.TRY_UAE && (window.TRY_UAE.unis || []).find(u => u.id === id)) || null;
+const progOf = (uniId, name) => { const u = uniOf(uniId); if (!u) return null; for (const c of u.colleges || []) for (const p of c.programs || []) if (p.name === name) return p; return null; };
+// the one number on the header chip: the fee, else the school bar, else the credits (a checked fact with its link, or nothing)
+function headFact(rp) { const l = tfx("_chipList", rp.uniId, rp.program); if (!Array.isArray(l)) return null; return ["fee", "school", "credits", "years"].map(k => l.find(c => c.key === k)).find(Boolean) || null; }
+function uniChip(R, rp) {
+  const u = uniOf(rp.uniId), p = progOf(rp.uniId, rp.program); if (!u || !p) return null;
+  const c = { uni: u, program: p }, closest = !rp.exact, all = progsOfMajor(learnId(R));
+  const fact = h("span", { class: "uc-f" });
+  const pick = all.length > 1 ? h("details", { class: "uc-pick" }, h("summary", {}, `Other ${R.room.major} programs (${all.length - 1})`),
+    h("ul", {}, all.map((x, i) => (x.u.id === rp.uniId && x.p.name === rp.program ? null : h("li", {}, h("button", { type: "button", class: "uc-opt", "data-act": "prog-pick", "data-i": i },
+      h("b", {}, tfx("uniLabel", x.u.id) || x.u.name), h("span", {}, (tfx("progLabel", x.p.name) || {}).title || x.p.name), x.p.exact === false ? h("small", {}, "closest room") : null)))))) : null;
+  const el = h("details", { class: `unichip${closest ? " closest" : ""}` },
+    h("summary", { title: `${u.name}: ${p.name}` }, closest ? h("span", { class: "uc-near", "aria-label": "Closest room:" }, "≈") : null, h("span", { class: "uc-t" }, uniChipText(c)), fact),
+    h("div", { class: "uc-pop" }, h("p", { class: "uc-full" }, h("b", {}, p.name), h("span", {}, u.name)), // one line: the full card shows once, in the study plan
+      closest ? h("p", { class: "small mute" }, "This room is the nearest major we have for this program.") : null,
+      h("p", { class: "uc-acts" }, h("button", { type: "button", class: "btn small", "data-act": "uc-plan" }, "Real study plan")),
+      pick));
+  Promise.resolve(tfx("load", rp.uniId)).then(() => { if (!fact.isConnected) return; const f = headFact(rp); if (f) fact.replaceChildren(h("span", { class: "uc-sep", "aria-hidden": "true" }, "·"), " ", `${f.label}${f.unit ? ` ${f.unit}` : ""}`); }, () => {});
+  return el;
+}
+// the explainer poster carries one real number instead of decoration: how many UAE programs of this major the shipped data holds
+function posterFact(R) {
+  const xp = $("#xPoster"); if (!xp) return;
+  let f = $(".xpfact", xp); const list = window.TRY_UAE ? progsOfMajor(learnId(R)) : [];
+  if (!list.length) { if (f) f.remove(); xp.classList.remove("has-n"); return; }
+  // three real numbers instead of a decorative picture: programs, the fee range and the years, each from the shipped data or checked facts
+  const u = new Set(list.map(x => x.u.id)).size, tok = R.posterTok = {};
+  if (!f) { f = h("span", { class: "xpfact" }); xp.prepend(f); }
+  xp.classList.add("has-n");
+  const tile = (n, l, title) => h("span", { class: "xpn", title }, h("b", {}, n), h("small", {}, l));
+  const yrs = [...new Set(list.map(x => x.p.years).filter(y => typeof y === "number" && isFinite(y)))].sort((a, b) => a - b);
+  const draw = fee => { if (R.posterTok !== tok || !f.isConnected) return;
+    const fmt = v => Number(v).toLocaleString("en-US");
+    f.replaceChildren(
+      tile(String(list.length), "programs", `${plural(list.length, "UAE program")} at ${u} ${u === 1 ? "university" : "universities"}, from the shipped university data`),
+      fee ? tile(fee.lo === fee.hi ? `AED ${fmt(fee.lo)}` : `AED ${fmt(fee.lo)} to ${fmt(fee.hi)}`, "a year", `Fees per year read on official pages, checked facts for ${fee.n} of ${list.length} programs`) : null,
+      yrs.length ? tile(yrs.length === 1 ? String(yrs[0]) : `${yrs[0]} to ${yrs[yrs.length - 1]}`, "years", `Years of study, from ${plural(list.filter(x => typeof x.p.years === "number").length, "program")} that state it`) : null);
+  };
+  draw(null);
+  factsReady().then(T => T ? Promise.all([...new Set(list.map(x => x.u.id))].map(id => Promise.resolve(tfx("load", id)).catch(() => false))) : null).then(ok => {
+    if (!ok) return;
+    const v = []; for (const x of list) { const l = tfx("_chipList", x.u.id, x.p.name), c = Array.isArray(l) && l.find(k => k.key === "fee"); if (c && c.per === "year" && typeof c.v === "number") v.push(c.v); } // one unit only: per year
+    draw(v.length ? { lo: Math.min(...v), hi: Math.max(...v), n: v.length } : null);
+  }, () => {});
+}
+function uniLine(R) {
+  posterFact(R);
+  const rp = R.prog = window.TRY_UAE ? roomProg(R) : null;
+  const chip = rp ? uniChip(R, rp) : null;
+  $("#uniCtx").replaceChildren(...(chip ? [chip] : [])); $("#uniCtx").hidden = !chip;
+  const box = $("#uniCtx2"); box.replaceChildren(); box.hidden = !rp;
+  if (rp) { const c = h("div", { class: "uni-map" }); box.append(c); if (tfx("card", c, { uniId: rp.uniId, program: rp.program }) === undefined) { const u = uniOf(rp.uniId), p = progOf(rp.uniId, rp.program); if (u && p) box.replaceChildren(uniBlock({ uni: u, program: p, exact: rp.exact }, "uni-map")); } }
+  planBox(R);
+  if (!rp || !TFX() || !window.TRY_UAE_FACTS) factsReady().then(T => { if (T && R === S.R && (!rp || !R.factsDrawn)) { R.factsDrawn = true; uniLine(R); depthRoom(R); } });
+}
+// Station 2: the real study plan of the room's program (TryFacts.plan). No plan read: the typical subject tree, titled as such.
+function planBox(R) {
+  const box = $("#realPlan"), typ = $("#mapTyp"), rp = R.prog, tok = R.planTok = {};
+  const none = () => { box.hidden = true; box.replaceChildren(); typ.open = true; typ.classList.add("only"); $("#mapTitle").textContent = "Typical subjects, not a real study plan"; $("#mapSpan").hidden = false; R.plan = false; if (R === S.R && R.st === 1 && R.lead === PLAN_LEAD) { dalilLead(R); todoShow(); } };
+  if (!box || !typ) return;
+  if (!rp) return none();
+  const u = uniOf(rp.uniId);
+  box.hidden = false; box.replaceChildren(h("p", { class: "small mute", role: "status" }, "Loading the real study plan…"));
+  factsReady().then(T => (T ? Promise.resolve(T.plan(box, { uniId: rp.uniId, program: rp.program })).catch(() => false) : false)).then(ok => {
+    if (R.planTok !== tok || R !== S.R) return;
+    if (!ok) return none();
+    R.plan = true; typ.open = false; typ.classList.remove("only"); $("#mapSpan").hidden = true;
+    if (R.st === 1) { dalilLead(R); todoShow(); }
+    $("#mapTitle").textContent = `Real study plan${u ? `, ${tfx("uniLabel", rp.uniId) || u.name}` : ""}`;
+    if (R.st === 1) { R.planSeen = true; stationMarks(); }
+  });
+}
+function progPick(i) {
+  const R = S.R; if (!R) return;
+  const x = progsOfMajor(learnId(R))[+i]; if (!x) return;
+  delete UCTX[R.id]; PICK[R.id] = { uniId: x.u.id, program: x.p.name, exact: x.p.exact !== false, from: "pick" };
+  uniLine(R); depthRoom(R);
+  logRow("Guide", `switched the room's program to ${x.p.name}, ${x.u.name}`, { why: "The student picked another real program of this major. The card, the study plan and the sample week now show that program." });
+  const s = $("#uniCtx summary"); if (s) s.focus({ preventScroll: true });
+}
+// compare (TryFacts) asks for a campus: open the 3D campus of that university; the campus module loads on demand
+function openCampusFor(id, extra = {}) { // extra: { major, site } from Dalil (scout.js); otherwise worked out here
+  if (!id || !shippedUni(id)) return;
+  extra = { ...campusCtx(id), ...extra };
+  const go = () => { const C = window.TryUAECampus; if (!C || typeof C.open !== "function") return false;
+    try { const p = C.open(id, { dark: isDark(), motion: motionLevel(), data: window.TRY_UAE, onTry: ctx => safe(() => uaeTry(ctx)), onClose: () => {}, ...extra }); if (p && p.catch) p.catch(e => console.warn("Tryversity: campus failed", e)); } catch (e) { console.warn("Tryversity: campus failed", e); toast("The 3D campus could not open here."); }
+    return true; };
+  if (go()) return;
+  uaeCampusLoad(); toast("Opening the 3D campus…");
+  let n = 0; const iv = setInterval(() => { if (go()) clearInterval(iv); else if (++n > 40) { clearInterval(iv); toast("The 3D campus could not load here."); } }, 250);
+}
+// the major and the site for a campus opened outside Dalil: the room's own major, else Dalil's pick at that university;
+// the site is the one in Dalil's emirate filter when that university has a site there
+function campusCtx(id) {
+  const o = {}, R = S.R, st = window.TryScout && typeof window.TryScout.state === "function" ? safe(() => window.TryScout.state()) : null;
+  if (R && !$("#room").hidden) o.major = learnId(R);
+  const k = st && st.kept ? st.kept.find(x => x.uniId === id) : null;
+  if (!o.major && k && k.majorId) o.major = k.majorId;
+  const em = st && st.filters && st.filters.emirate, C = window.TryUAECampus;
+  if (em && C && typeof C.sites === "function") { const list = safe(() => C.sites(id)) || [], hit = list.find(x => x && x.emirate === em && x.layout !== false); if (hit && hit.key) o.site = hit.key; }
+  if (!o.major) delete o.major;
+  return o;
+}
+// v7 fixture guard: only a university that came in the shipped data file (index.html #uaeFiles "data", loaded by this page) is ever named.
+// Ids are copied when that file arrives, so a stand-in or a later change to window.TRY_UAE cannot add one.
+const SHIPPED = { ids: null };
+function shipSnap() {
+  if (SHIPPED.ids || !window.TRY_UAE || !Array.isArray(window.TRY_UAE.unis)) return;
+  SHIPPED.ids = new Set(window.TRY_UAE.unis.map(u => u && u.id).filter(Boolean));
+}
+const shippedUni = id => !!(id && SHIPPED.ids && SHIPPED.ids.has(id));
+function uaeTry(ctx) {
+  if (!ctx || !ctx.tryId || !MAJ[ctx.tryId]) return toast("That program has no try room yet.");
+  const m = MAJ[ctx.tryId], rid = majorRoomId(m);
+  if (ctx.uni && !shippedUni(ctx.uni.id)) { delete UCTX[rid]; return tryMajor(ctx.tryId); } // not in the shipped data: the major opens, no university is named
+  if (ctx.uni && ctx.program) delete PICK[rid];
+  if (ctx.uni && ctx.program) UCTX[rid] = { uni: { id: ctx.uni.id, name: String(ctx.uni.name || ""), short: ctx.uni.short || "", url: ctx.uni.url || "" }, program: { name: String(ctx.program.name || m.name), credits: Number.isFinite(ctx.program.credits) ? ctx.program.credits : null, years: Number.isFinite(ctx.program.years) ? ctx.program.years : null, url: ctx.program.url || "" }, exact: ctx.exact !== false };
+  const sh = (window.TRY_UAE && (window.TRY_UAE.unis || []).find(u => u.id === (ctx.uni && ctx.uni.id))) || null;
+  if (sh && UCTX[rid]) { UCTX[rid].uni.short = sh.short || ""; if (sh.name) UCTX[rid].uni.name = sh.name; } // the full name from the data, for every line the student reads
+  tryMajor(ctx.tryId);
+}
+function uaePrograms(ids) { // up to 5 real programs for these catalog major ids, exact matches first
+  const D = window.TRY_UAE; if (!D || !Array.isArray(D.unis)) return [];
+  const out = [];
+  for (const id of ids) {
+    const hits = [];
+    for (const u of D.unis) if (shippedUni(u.id)) for (const c of u.colleges || []) for (const p of c.programs || []) if (p.tryId === id) hits.push({ u, p, id });
+    hits.sort((a, b) => (b.p.exact !== false) - (a.p.exact !== false));
+    for (const x of hits) { if (out.length >= 5) return out; if (!out.some(y => y.u.id === x.u.id && y.p.name === x.p.name)) out.push(x); if (out.filter(y => y.id === id).length >= 3) break; }
+  }
+  return out;
+}
+function learnProfile(sc) {
+  const TL = window.TryLearn, st = TL ? TL.state() : null, card = $("#pfLearn");
+  if (!st || !st.missions) { card.hidden = true; }
+  else {
+    card.hidden = false;
+    const top = [...st.skills].sort((a, b) => b.v - a.v).filter(s => s.v > 0), r = st.results;
+    const firsts = r.filter(x => x.result.startsWith("first")).length, stretch = r.filter(x => x.result === "first+stretch").length, rescued = r.filter(x => x.result === "rescued").length;
+    const box = h("div", { class: "ln-meters ln-mbig" });
+    card.replaceChildren(h("h2", { id: "plH" }, "Skills you used"),
+      h("p", { class: "pl-lv" }, h("b", {}, `Level ${st.levelN}: ${st.level}`), ` · ${st.xp} XP · ${plural(st.missions, "mission")} · best streak ${st.best}`),
+      box,
+      h("p", { class: "pl-dalil", dir: "auto" }, h("span", { class: "tag ai" }, "Dalil"), " ", learnDalil(top, r, firsts, stretch, rescued)),
+      h("details", { class: "how" }, h("summary", {}, "The choices behind this"), h("ul", {}, r.map(x => h("li", {}, `${x.name}, ${x.title} (${x.course}): ${({ "first+stretch": "right first time, harder twist too", first: "right first time", rescued: "right after a hint", shown: "answer shown" })[x.result]}.`)))));
+    TL.meters(box);
+  }
+  const ids = []; for (const r of [...sc.list].sort((a, b) => b.spark - a.spark)) { const c = majorOf(r.id); if (c && !ids.includes(c.id)) ids.push(c.id); }
+  agentsShow(ids);
+}
+/* ----- v7 agents on the profile: the shortlist (rules over real data), the gap view and compare. Every line says what it read and links it.
+   The two filters and the school average slider live in this tab's memory only: never stored, never in a link, never sent. ----- */
+const AG = { ids: [], emirate: "", type: "", logged: "" };
+function agentsShow(ids) {
+  AG.ids = ids.slice(0, 2); AG.logged = "";
+  const box = $("#pfUae");
+  if (!AG.ids.length || !window.TRY_UAE) { box.hidden = !uaePrograms(ids).length; if (!box.hidden) agentsFallback(box, ids); if (!window.TRY_UAE) uaeData().then(ok => { if (ok && S.prof) agentsShow(ids); }); return; }
+  box.hidden = false;
+  const ems = [...new Set(window.TRY_UAE.unis.filter(u => shippedUni(u.id)).map(u => u.emirate).filter(Boolean))].sort();
+  const sel = h("select", { id: "agEm", class: "ag-sel", "aria-label": "Emirate" }, h("option", { value: "" }, "Any emirate"), ems.map(e => h("option", { value: e, selected: AG.emirate === e ? true : null }, e)));
+  sel.addEventListener("change", () => { AG.emirate = sel.value; agentsDraw(); });
+  const seg = h("div", { class: "seg ag-seg", role: "group", "aria-label": "Public or private" }, [["", "Any"], ["public", "Public"], ["private", "Private"]].map(([v, t]) => h("button", { type: "button", "data-act": "ag-type", "data-v": v, "aria-pressed": String(AG.type === v) }, t)));
+  box.replaceChildren(
+    h("div", { class: "ag-head" }, h("h2", { id: "puH" }, "Three real programs for you"), h("span", { class: "ag-by" }, h("span", { class: "tag ai" }, "Dalil"), isLive() ? " Live mode" : " Offline mode: built from your answers."),
+      window.TryScout ? h("button", { type: "button", class: "btn primary small ag-scout", "data-act": "scout" }, "Find my 3 programs") : null),
+    h("div", { class: "ag-filters" }, sel, seg),
+    h("div", { class: "ag-cards", id: "agCards" }), h("p", { class: "small mute ag-read", id: "agRead" }),
+    h("div", { class: "ag-gapw" }, h("h3", { class: "ag-h3" }, "Your gap"), h("div", { id: "agGap" })),
+    h("div", { class: "dp-cmpwrap", id: "dCmp" }));
+  agentsDraw();
+  factsReady().then(T => { if (T && S.prof && box.isConnected && !box.dataset.facts) { box.dataset.facts = "1"; agentsDraw(); } });
+}
+function agentsFallback(box, ids) { // no facts layer and no data yet: the plain list of real programs, as before
+  const progs = uaePrograms(ids);
+  box.replaceChildren(h("h2", { id: "puH" }, "Where you could study this in the UAE"),
+    h("ul", { class: "pu-list" }, progs.map(({ u: uni, p, id }) => h("li", {}, h("b", {}, MAJ[id] ? MAJ[id].name : ""), p.exact === false ? h("span", { class: "uni-tag" }, "Closest room") : null, h("br"), progLine(uni, p), ". ",
+      (p.url || uni.url) ? h("a", { href: p.url || uni.url, target: "_blank", rel: "noopener" }, "See the official page") : null))));
+}
+// the shortlist: two programs of the top major and one of the second (TryFacts.shortlist), exact name matches before closest rooms
+function agentsPick() {
+  const o = { emirate: AG.emirate || undefined, type: AG.type || undefined };
+  const exact = list => list.filter(x => { const p = progOf(x.uniId, x.program); return p && p.exact !== false && shippedUni(x.uniId); });
+  const one = (id, n) => { const all = tfx("shortlist", { ...o, majors: [id], n: 12 }); if (!Array.isArray(all)) return []; const ex = exact(all); return (ex.length ? ex : all.filter(x => shippedUni(x.uniId))).slice(0, n).map(x => ({ ...x, major: id })); };
+  const [a, b] = AG.ids, out = one(a, b ? 2 : 3);
+  if (b) for (const x of one(b, 3)) if (out.length < 3 && !out.some(y => y.uniId === x.uniId && y.program === x.program)) out.push(x);
+  if (out.length < 3) for (const x of one(a, 3)) if (out.length < 3 && !out.some(y => y.uniId === x.uniId && y.program === x.program)) out.push(x);
+  return out;
+}
+function agentsDraw() {
+  const box = $("#pfUae"), cards = $("#agCards"), read = $("#agRead"); if (!box || !cards) return;
+  $$("#pfUae .ag-seg button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v || "") === AG.type)));
+  const list = TFX() ? agentsPick() : [];
+  const names = AG.ids.map(id => (MAJ[id] ? MAJ[id].name : id));
+  const pool = AG.ids.flatMap(id => progsOfMajor(id)), pu = new Set(pool.map(x => x.u.id)).size;
+  let total = 0; for (const u of (window.TRY_UAE && window.TRY_UAE.unis) || []) for (const c of u.colleges || []) total += (c.programs || []).length;
+  if (!list.length) {
+    cards.replaceChildren(h("p", { class: "ag-none" }, TFX() ? `No ${names.join(" or ")} program matches these filters.` : "The facts file did not load, so the shortlist is not here. ",
+      TFX() ? h("button", { type: "button", class: "btn small", "data-act": "ag-clear" }, "Clear the filters") : null));
+  } else {
+    const draw = why => cards.replaceChildren(...list.map((x, i) => { const c = h("div", { class: "ag-card" }); tfx("card", c, why && why[i] ? { uniId: x.uniId, program: x.program, reason: why[i] } : { uniId: x.uniId, program: x.program, reasons: x.reasons }); return c; }));
+    draw(null);
+    const key = list.map(x => `${x.uniId}|${x.program}`).join(";"); cards.dataset.k = key;
+    Promise.all(list.map(x => Promise.resolve(tfx("load", x.uniId)).catch(() => false))).then(() => { if (cards.isConnected && cards.dataset.k === key) draw(agentsWhy(list)); });
+  }
+  // what the Guide read, with the links (behind one tap)
+  const srcs = []; for (const x of list) for (const r of x.reasons || []) if (r && r.src && !srcs.some(s => s.src === r.src)) srcs.push({ src: r.src, t: `${tfx("uniLabel", x.uniId) || x.uniId}: ${r.text}` });
+  const d = factsDate();
+  read.replaceChildren(`Read ${plural(pool.length, "program")} at ${pu} ${pu === 1 ? "university" : "universities"} out of ${total}${d ? `, facts checked ${niceDate(d)}` : ""}. `,
+    ...(srcs.length ? [h("details", { class: "ag-src" }, h("summary", {}, "What it read"), h("ul", {}, srcs.slice(0, 12).map(s => h("li", {}, h("a", { href: s.src, target: "_blank", rel: "noopener" }, s.t)))))] : []));
+  const gap = $("#agGap");
+  if (gap) { if (!list.length || tfx("gap", gap, { programs: list.map(x => ({ uniId: x.uniId, program: x.program })) }) === undefined) gap.replaceChildren(h("p", { class: "small mute" }, list.length ? "The gap view needs the facts file." : "Pick a filter with at least one program.")); }
+  const cmp = $("#dCmp"), TD = window.TryDepth;
+  if (cmp && TD) {
+    const rows = list.map(x => ({ u: uniOf(x.uniId), p: progOf(x.uniId, x.program), id: x.major })).filter(r => r.u && r.p);
+    for (const r of uaePrograms(AG.ids)) if (!rows.some(y => y.u.id === r.u.id && y.p.name === r.p.name)) rows.push(r);
+    safe(() => TD.compare(cmp, depthRows(rows), { ask: depthAsk(AG.ids) }));
+  }
+  const key = `${AG.emirate}|${AG.type}|${list.map(x => x.uniId).join(",")}`;
+  if (list.length && AG.logged !== key && !watching()) {
+    AG.logged = key;
+    logRow("Guide", `picked ${plural(list.length, "real program")} from ${total}`, { why: `Rules over real data: the majors you stamped (${names.join(", ")})${AG.emirate ? `, in ${AG.emirate}` : ""}${AG.type ? `, ${AG.type}` : ""}. Programs with a checked CAA row, a real study plan, fee and entry facts rank first.` });
+  }
+}
+// One different reason per card, each a comparison of checked facts across the cards shown: the lowest fee (same unit only), the lowest
+// school bar (for every applicant or UAE school leavers only), the fewest credits, the shortest program, the only one in an emirate,
+// a real study plan, a CAA program row. A value only counts against others in the same unit; a tie gives no reason. Nothing is guessed.
+function agentsWhy(list) {
+  const fx = list.map(x => { const l = tfx("_chipList", x.uniId, x.program); return Array.isArray(l) ? l : []; });
+  const get = (i, k) => fx[i].find(c => c.key === k) || null;
+  const em = list.map(x => (uniOf(x.uniId) || {}).emirate || "");
+  const out = list.map(() => null), n = list.length;
+  const fmt = v => Number(v).toLocaleString("en-US");
+  const lowest = (val, text) => { // the card with the single lowest value among at least two comparable ones
+    const v = list.map((_, i) => val(i)), ok = v.map((x, i) => [x, i]).filter(([x]) => typeof x === "number" && isFinite(x));
+    if (ok.length < 2) return; const min = Math.min(...ok.map(([x]) => x)), w = ok.filter(([x]) => x === min); if (w.length !== 1) return;
+    const i = w[0][1]; if (!out[i]) out[i] = text(i, min, ok.length);
+  };
+  const of = k => (k === n ? `of these ${n}` : `of the ${k} that publish it`);
+  for (const per of ["year", "semester", "credit"]) lowest(i => { const f = get(i, "fee"); return f && f.per === per ? f.v : null; }, (i, v, k) => `Lowest fee per ${per} ${of(k)}: AED ${fmt(v)}`);
+  lowest(i => { const s = get(i, "school"); return s && (!s.who || /^uae:/.test(s.who)) ? s.v : null; }, (i, v, k) => `Lowest school bar ${of(k)}: ${v}%`);
+  lowest(i => { const c = get(i, "credits"); return c && typeof c.n === "number" ? c.n : null; }, (i, v, k) => `Fewest credits ${of(k)}: ${v}`);
+  lowest(i => { const y = get(i, "years"), m = y && /^(\d+(?:\.\d+)?) years?$/.exec(y.label); return m ? +m[1] : null; }, (i, v, k) => `Shortest ${of(k)}: ${v} years`);
+  const only = k => list.map((_, i) => !!get(i, k)).filter(Boolean).length === 1;
+  for (let i = 0; i < n; i++) {
+    if (out[i]) continue;
+    const e = get(i, "english"), s = get(i, "school"), c = get(i, "caa");
+    const cand = [
+      em[i] && em.filter(x => x === em[i]).length === 1 && new Set(em).size > 1 ? `The only one here in ${em[i]}` : null,
+      e && only("english") ? `The only one here with a published English bar: ${e.label}` : null,
+      s && only("school") ? `The only one here with a published school bar: ${s.v}%` : null,
+      (list[i].reasons || []).some(r => r && r.field === "plan") ? "Its real study plan is here, course by course" : null,
+      c ? `The CAA register lists this program: ${c.label.replace(/^CAA /, "")}` : null];
+    out[i] = cand.find(t => t && !out.includes(t)) || null; // two cards never say the same thing; none left: the shortlist's own line
+  }
+  return out;
+}
+const depthRows = progs => progs.map(({ u, p, id }) => ({ key: `${u.id}|${p.name}`, u, p, major: MAJ[id] ? MAJ[id].name : "" }));
+function depthAsk(ids) { // the open day questions of the top majors that have a guide (at most 2 majors, 8 questions)
+  const TD = window.TryDepth, out = []; if (!TD) return out;
+  for (const id of ids) { const g = TD.guide(id); if (g && Array.isArray(g.ask)) { out.push(...g.ask.filter(q => typeof q === "string" && !out.includes(q))); if (out.length >= 8) break; } }
+  return out.slice(0, 8);
+}
+/* ----- Dalil's plan for the full program, week by week ----- */
+function planTemplate(sc) {
+  const byS = [...sc.list].sort((a, b) => b.spark - a.spark), names = byS.map(r => ROOM[r.id].major), top = names[0] || "your top major", two = names.slice(0, 2);
+  const TL = window.TryLearn, st = TL && TL.state(), skills = st && st.missions ? [...st.skills].sort((a, b) => b.v - a.v).filter(x => x.v > 0) : [];
+  const sk = skills[0] ? skills[0].n.toLowerCase() : null, low = byS.length > 1 ? names[names.length - 1] : null;
+  const best = byS[0], energy = best ? ENERGY[best.energy - 1] : null;
+  const ids = []; for (const r of byS) { const c = majorOf(r.id); if (c && !ids.includes(c.id)) ids.push(c.id); }
+  const progs = uaePrograms(ids).slice(0, 3);
+  const near = []; for (const id of ids) for (const n of ((MAJ[id] && MAJ[id].next) || [])) if (MAJ[n] && !ids.includes(n) && !near.includes(MAJ[n].name)) near.push(MAJ[n].name);
+  const TD = window.TryDepth;
+  if (TD) { // v6 depth: 12 weeks inside the three stages, built from the evidence, the guides and real programs
+    const majors = []; for (const r of byS) { const c = majorOf(r.id); if (c && !majors.some(m => m.id === c.id)) majors.push({ id: c.id, name: ROOM[r.id].major }); }
+    const nearM = []; for (const m of majors) for (const n of ((MAJ[m.id] && MAJ[m.id].next) || [])) if (MAJ[n] && !majors.some(x => x.id === n) && !nearM.some(x => x.id === n)) nearM.push({ id: n, name: MAJ[n].name });
+    const p = TD.plan({ stages: PROGRAM.stages, majors, near: nearM, progs: progs.map(x => ({ uni: x.u.name || x.u.short, prog: x.p.name, url: x.p.url || x.u.url || "" })) });
+    return { ...p, progs, ev: { majors, sk, low, energy } };
+  }
+  return { by: "template", stages: PROGRAM.stages, weeks: [], progs, ev: { sk, low, energy, two, near } };
+}
+function planShow(sc) {
+  if (!sc.list.length || !window.TryDepth) { $("#pfPlan").hidden = true; return; }
+  const tpl = planTemplate(sc); S.prof.plan = tpl; planRender(tpl);
+}
+function planRender(p) {
+  safe(() => window.TryDepth.planRender($("#pfPlan"), p, { title: `Your ${PROGRAM_ADJ} plan`, note: "" })); // the independent-project line is in the footer, once per screen
+}
+function learnDalil(top, r, firsts, stretch, rescued) {
+  if (!top.length) return "Play a mission and your skill meters start to fill.";
+  const names = top.slice(0, 2).map(s => s.n.toLowerCase());
+  return `Your strongest meters are ${names.join(" and ")}. You got ${firsts} of ${r.length} missions right first time${stretch ? `, and took ${plural(stretch, "harder twist")} too` : ""}${rescued ? `. ${rescued === 1 ? "One mission" : `${rescued} missions`} clicked after a hint, which is how real learning looks` : ""}. Look for majors that use ${names[0]} every day.`;
+}
+const learnSkillsText = () => { const TL = window.TryLearn, st = TL && TL.state(); if (!st || !st.missions) return ""; return `Missions played: ${st.missions}. Skill meters (0 to 100): ${st.skills.map(s => `${s.n} ${s.v}`).join(", ")}. Results: ${st.results.map(x => `${x.name} "${x.title}" ${x.result}`).join("; ")}.`; };
 function openMentor(R) {
   if (R.opened) return;
   R.opened = true;
@@ -796,7 +1192,7 @@ function openMentor(R) {
 function chips() {
   const R = S.R;
   $("#chips").replaceChildren(...(R && R.phase === "task" && !R.final ? [h("button", { type: "button", class: "chipbtn", "data-act": "hint" }, "Give me a hint")] : []),
-    ...(R && S.mode === "try" && !S.byAuto ? [h("button", { type: "button", class: "chipbtn gtest-chip", "data-act": "guard-test", title: "Sends a made-up message with a fake phone number. Nothing is stored." }, "Test the Guard")] : []));
+    ...(R && S.mode === "try" ? [h("button", { type: "button", class: "chipbtn gtest-chip", "data-act": "guard-test", title: "Sends a made-up message with a fake phone number. Nothing is stored." }, "Test the Guard")] : []));
   setBusy(R ? R.busy : false);
 }
 function composer() {
@@ -804,7 +1200,7 @@ function composer() {
   $("#composer").hidden = !cfg; $("#composerNote").hidden = !cfg;
   todoShow();
   if (!cfg) return;
-  const t = TOOLS[R.id], list = !R.own && !S.byAuto && !watching() && t.reasons ? t.reasons(R) : [];
+  const t = TOOLS[R.id], list = !R.own && !watching() && t.reasons ? t.reasons(R) : [];
   R.reasonList = list;
   const pick = list.length > 0;
   $("#msgLab").textContent = pick ? cfg.pick || "Why? Tap the reason that fits" : cfg.label; $("#send").textContent = cfg.button;
@@ -818,14 +1214,16 @@ function composer() {
   }
 }
 function bubble(who, text, pending) {
-  const R = S.R, name = { mentor: R && R.room.mentor[0], coach: "Coach", me: watching() ? "Noor" : S.byAuto ? "Simulated student" : "You", guard: "Guard" }[who];
+  const R = S.R, name = { mentor: R && R.room.mentor[0], coach: "Coach", me: watching() ? "Noor" : "You", guard: "Guard" }[who];
   const el = h("div", { class: `msg ${who}${pending ? " pending" : ""}` }, name ? h("span", { class: "who" }, name) : null, h("p", { class: "txt", dir: "auto" }, text));
   $("#chat").append(el); scrollChat(); chatCount();
-  if (who === "mentor" && !pending) sceneSay(text, "mentor");
+  if (who === "mentor" && !pending) { sceneSay(text, "mentor"); inScene(el, text); }
   return el;
 }
-function setBubble(el, text) { el.classList.remove("pending"); $(".txt", el).textContent = text; scrollChat(); if (el.classList.contains("mentor")) sceneSay(text, "mentor"); }
-function chatCount() { const n = $("#chat").children.length, b = $("#chatAll"); b.hidden = n < 2; }
+function setBubble(el, text) { el.classList.remove("pending"); $(".txt", el).textContent = text; scrollChat(); if (el.classList.contains("mentor")) { sceneSay(text, "mentor"); inScene(el, text); } }
+// v6 integration: a mentor line the 3D room already shows in full is not repeated under it while the chat shows only its last message
+function inScene(el, text) { el.classList.toggle("insc", !!(SC.on && S.R && S.R.st === 2 && String(text).length <= 110)); chatCount(); }
+function chatCount() { const n = $("#chat").children.length, b = $("#chatAll"); b.hidden = n < 2 && !$("#chat > .msg.insc:last-child"); }
 function chatAll(on) { $("#chat").classList.toggle("full", on); const b = $("#chatAll"); b.setAttribute("aria-expanded", String(on)); b.textContent = on ? "Show only the last message" : "Show the conversation"; chatCount(); scrollChat(); }
 function scrollChat() { const c = $("#chat"); c.scrollTop = c.scrollHeight; }
 let busyFocus = null; // the control a turn disabled while it had focus, given focus back afterwards
@@ -870,11 +1268,85 @@ function buildReal(R, last) {
 }
 function energyGate(R) { const ok = R.phase === "after"; $("#energyGate").hidden = ok; $("#energyBody").hidden = !ok; }
 
+/* ----- v6 depth pass (depth.js): the major guide in the room, the self-judged critique and the second try ----- */
+function depthRoom(R) { // the guide loads with the room; no guide means no blocks and no error
+  const TD = window.TryDepth, cat = majorOf(R.id), id = learnId(R);
+  const draw = () => { if (R !== S.R) return; safe(() => { TD.week($("#dWeek"), id, R.prog ? { uniId: R.prog.uniId, program: R.prog.program } : null); const on = TD.real($("#dReal"), id, R.room.major); $("#realNext").classList.toggle("dp-guided", on && !!(TD.guide(id) && (TD.guide(id).leads || []).length)); }); };
+  $("#dWeek").hidden = true; $("#dReal").hidden = true; $("#realNext").classList.remove("dp-guided");
+  if (!TD || !cat) return;
+  if (TD.guide(id)) draw(); else TD.load(cat.faculty).then(draw);
+}
+const LVW = ["weak", "okay", "strong"];
+function judgeKey(R) { // what the answer key can honestly see, per task type: hits, misses and one overall level
+  const T = R.tool || {}, hits = [], misses = [];
+  if (!R.room.generic) { // the hand-built rooms check two key ideas
+    R.room.kl.forEach((t, i) => ((i ? R.k2 : R.k1) ? hits : misses).push(`${(i ? R.k2 : R.k1) ? "Reached" : "Not reached yet"}: ${t}.`));
+    return { level: R.k1 && R.k2 ? 2 : R.k1 || R.k2 ? 1 : 0, hits, misses, note: "This room's tool checks two key ideas, so the Coach's level comes from those two." };
+  }
+  const g = R.room.gen, k = g.type, f = T.fin || {}, q = Number(f.q) || 1;
+  if (k === "diagnose" || k === "data") {
+    if (k === "diagnose") g.clues.forEach((c, i) => { if (c.key) (T.seen.includes(i) ? hits : misses).push(T.seen.includes(i) ? `You checked "${c.label}", a clue that matters.` : `You did not check "${c.label}": ${stop(c.finding)}.`); });
+    else (T.looked.length >= Math.min(3, g.chart.values.length) ? hits : misses).push(`You read ${T.looked.length} of ${g.chart.values.length} points before deciding.`);
+    const ch = g.choices[T.choice], best = g.choices.find(c => c.correct);
+    if (ch) (ch.correct ? hits : misses).push(ch.correct ? `Your call, "${stop(ch.text)}", is the best one. ${ch.why}` : `Your call, "${stop(ch.text)}", is not the best one. ${ch.why}${best ? ` Better: ${stop(best.text)}.` : ""}`);
+  } else if (k === "build") {
+    const st = GEN.rules(R); g.rules.forEach((r, i) => (st.ok[i] ? hits : misses).push(st.ok[i] ? r.ok : r.fail));
+    (R.k2 ? hits : misses).push(R.k2 ? "You explained your design with numbers." : "Your explanation had no numbers in it.");
+  } else if (k === "design") {
+    g.groups.forEach((gr, gi) => { const p = gr.picks[T.pick[gi]]; if (p) (p.good ? hits : misses).push(`${gr.name}: ${stop(p.label)}. ${p.why}`); });
+    (T.changed ? hits : misses).push(T.changed ? "You changed your design after the client's worry." : "You kept your design after the client's worry.");
+  } else if (k === "code") {
+    (T.found ? hits : misses).push(T.found ? `You found the bug on line ${Number(g.bug) + 1} after ${T.tries.length} ${T.tries.length === 1 ? "try" : "tries"}.` : "The bug was not found.");
+    (R.k2 ? hits : misses).push(R.k2 ? "Your fix would work." : `A fix that works: ${g.fix}`);
+  } else if (k === "argue") {
+    T.sel.forEach(j => { const e = g.evidence[j]; (e.strong ? hits : misses).push(`${e.strong ? "Strong" : "Weak"}: "${stop(e.text)}". ${e.why}`); });
+  } else if (k === "plan") {
+    g.items.forEach((it, i) => { if (it.must) (T.on.includes(i) ? hits : misses).push(T.on.includes(i) ? `${stop(it.label)} is in, and it is a must.` : `${stop(it.label)} is a must and was left out. ${it.why}`); });
+    const tot = GEN.total(R); (tot <= g.budget ? hits : misses).push(tot <= g.budget ? `It fits the budget: ${num(tot, g.unit)} of ${num(g.budget, g.unit)}.` : `It goes over the budget: ${num(tot, g.unit)} of ${num(g.budget, g.unit)}.`);
+  } else if (k === "experiment") {
+    g.vars.forEach((x, i) => { const r = T.role[i], w = v => (v === "keep" ? "keep the same" : v); (r === x.role ? hits : misses).push(r === x.role ? `${x.label}: ${w(r)}. Right.` : `${x.label}: you chose ${w(r)}, better is ${w(x.role)}.`); });
+  }
+  return { level: q >= 5 ? 2 : q >= 3 ? 1 : 0, hits, misses, note: k === "argue" || k === "plan" || k === "experiment" ? "The answer key checks each choice you made. It cannot see your reasons, so it gives one overall level." : null };
+}
+function depthJudge(R) {
+  const TD = window.TryDepth, el = $("#dJudge"), id = learnId(R), on = !!(TD && S.mode === "try" && !watching() && TD.rubricOk(TD.guide(id)));
+  $("#after").dataset.judge = on ? "open" : "";
+  if (!on) { el.hidden = true; el.replaceChildren(); return false; }
+  const key = judgeKey(R), tok = S.token;
+  TD.judge(el, { id, name: R.room.major, attempt: R.redo ? 2 : 1, canRedo: !!R.room.generic && !R.redo, key, work: workLines(R),
+    live: isLive() ? (rub, self) => aiJSON("Coach", "judged the work part by part", critiquePrompt(R, rub, self, key), "default", guardOut, { timeout: 30000, why: "The student rated their own work, so the Coach rates each part." }) : null,
+    redo: () => safe(redoTask), log: (a, w, why) => { if (tok === S.token) logRow(a, w, { why }); },
+    note: t => { if (R === S.R) addNote(R, "Measured", t); },
+    done: () => { if (R === S.R) { $("#after").dataset.judge = "done"; signals(); } } });
+  return true;
+}
+function workLines(R) { // one or two plain lines of what the student chose in the task, from code
+  const fin = R.room.generic && R.tool && R.tool.fin ? String(R.tool.fin.sum || "").trim() : "";
+  if (fin) return [clip(fin, 200)];
+  const m = safe(() => TOOLS[R.id].measures(R)) || [];
+  return m.length ? [clip(m.slice(0, 3).map(([k, v]) => `${k}: ${v}`).join("; "), 200)] : [];
+}
+function critiquePrompt(R, rub, self, key) {
+  const did = R.room.generic ? (R.tool && R.tool.fin ? R.tool.fin.sum : "") : TOOLS[R.id].measures(R).map(([k, v]) => `${k}: ${v}`).join("; ");
+  const said = [...R.msgs].reverse().find(m => m.role === "user");
+  return `${rules()}\n\nROLE: COACH_CRITIQUE. The student finished the real task of ${R.room.major} and rated their own work first. Rate each part of the rubric from what the student actually chose, never from guesses. Be kind and honest. No numbers, no names of real people, places or companies, no links.\nReturn JSON only: {"criteria": [{"k": "rubric key", "level": "lo" or "mid" or "hi", "evidence": "one sentence, max 25 words, that points at something the student chose", "next": "one next step, max 20 words"}] with exactly one entry per rubric part in the same order, "why": "one short sentence"}\n\nTask: ${R.room.task}\nWhat the student chose (from code): ${did}\nAnswer key, hits: ${key.hits.join(" | ") || "none"}. Misses: ${key.misses.join(" | ") || "none"}.\nThe student's one-line answer: """${said ? clip(said.content, 300) : ""}"""\nRubric: ${rub.map(c => `${c.k} (${c.name}): lo "${c.lo}", mid "${c.mid}", hi "${c.hi}"`).join("; ")}\nThe student's own rating: ${rub.map(c => `${c.k} ${["lo", "mid", "hi"][self[c.k]]}`).join(", ")}.`;
+}
+function redoTask() { // "Try again": the real task once more, in a generic room; the first attempt stays as evidence
+  const R = S.R; if (!R || !R.room.generic || R.redo || R.phase !== "after" || R.done || R.busy || S.mode !== "try") return;
+  R.redo = 1; R.phase = "task"; R.final = false; R.retryOn = false;
+  addNote(R, "Measured", "Chose Try again: a second go at the real task.");
+  TOOLS[R.id].init(R, 0);
+  $("#after").hidden = true; $("#after").dataset.judge = "";
+  if (R.st !== 2) goStation(2); else { composer(); chips(); }
+  stamps(); stationMarks(); energyGate(R); todoShow();
+  bubble("coach", "Second try. Aim one level higher on the part you rated lowest.");
+  logRow("Coach", "opened a second try", { why: "The student chose Try again after judging their own work." });
+  refocus($("#toolH")); setTimeout(() => view("#toolwrap"), 120);
+}
+
 /* ===== Dalil, the guide ===== */
 function dalilReset(R) {
   $("#dalilLog").replaceChildren();
-  $("#dq").value = "";
-  $("#dalilSugg").replaceChildren(...R.room.dalil.asks.map(([q], i) => h("button", { type: "button", class: "chipbtn", "data-act": "dq", "data-i": i }, q)));
   $("#dalilFor").textContent = `${R.room.major}`;
   dalilBusy(false); dalilOpen(false);
 }
@@ -889,9 +1361,9 @@ function dalilShow() { // a desktop scrolls the log; a phone scrolls the whole o
 }
 function dalilLead(R, kind) {
   const D = R.room.dalil;
-  const pair = kind === "quick" ? D.quick : R.st === 2 && R.retryOn ? D.retry : R.st === 2 && R.phase === "after" ? (R.retry ? AFTER_RETRY : D.done3) : R.st === 2 && R.mid && D.mid ? D.mid : D.lead[R.st];
+  const pair = kind === "quick" ? D.quick : R.st === 2 && R.retryOn ? D.retry : R.st === 2 && R.phase === "after" ? (R.retry ? AFTER_RETRY : D.done3) : R.st === 2 && R.mid && D.mid ? D.mid : R.st === 1 && R.plan ? PLAN_LEAD : D.lead[R.st];
   R.lead = pair;
-  $("#dStation").textContent = `Station ${R.st + 1} of 4: ${STATIONS[R.st]}`;
+  $("#dStation").textContent = `Station ${R.st + 1} of 4: ${stName(R.st)}`;
   $("#dLead").replaceChildren(...rich(pair[0], R.room));
   $("#dTodo").replaceChildren(...rich(pair[1], R.room));
   $("#dPeek").textContent = plain(pair[0], R.room);
@@ -900,7 +1372,7 @@ function dalilLead(R, kind) {
   speak(`${pair[0]} ${pair[1]}`);
 }
 function dalilItem(who, text, o = {}) {
-  const R = S.R, name = who === "me" ? (watching() ? "Noor" : S.byAuto ? "Simulated student" : "You") : who === "guard" ? "Guard" : who === "sys" ? null : "Dalil";
+  const R = S.R, name = who === "me" ? (watching() ? "Noor" : "You") : who === "guard" ? "Guard" : who === "sys" ? null : "Dalil";
   const li = h("li", { class: `dm dm-${who}${o.pending ? " pending" : ""}` }, name ? h("span", { class: "who" }, name) : null, h("p", { class: "txt", dir: "auto" }, ...(o.rich ? rich(text, R.room) : [text])));
   const log = $("#dalilLog"); log.append(li);
   while (log.children.length > 24) log.firstElementChild.remove();
@@ -925,8 +1397,6 @@ function dalilOpen(on, focus) {
 function dalilBusy(b) {
   if (S.R) S.R.dBusy = b;
   $("#dalil").classList.toggle("busy", b);
-  $("#dqSend").disabled = b || S.mode !== "try";
-  $$("#dalilSugg button").forEach(x => (x.disabled = b));
 }
 function dalilNote(R) { noteSet(R, "dalil", `Asked Dalil ${plural(R.dq, "time")}: ${R.dlist.join("; ")}.`); }
 async function explain(k) {
@@ -956,43 +1426,6 @@ async function explain(k) {
   if (row) logRow("Guide (Dalil)", ...row);
   R.qs++; R.dq++; R.dlist.push(`explain ${name}`); dalilNote(R); signals();
 }
-function practiceAnswer(R, q) {
-  const t = norm(q), low = t.toLowerCase(), hit = R.room.dalil.asks.find(a => a[2].test(t));
-  if (hit) return hit[1];
-  for (const k in R.room.subjects) { const s = R.room.subjects[k]; if (low.includes(s.name.toLowerCase())) return `${s.what} ${s.ex}`; }
-  for (const k in R.room.terms) { const [label, text] = R.room.terms[k]; if (low.includes(label.toLowerCase()) || low.includes(k.toLowerCase())) return text; }
-  if (R.room.map.neighbor && /architect/i.test(t)) return ARCH.explain;
-  return PRACTICE_DALIL;
-}
-async function askDalil(q, i) {
-  const R = S.R; q = String(q || "").trim(); if (!R || !q) return;
-  if (R.dBusy) return toast("Dalil is still answering.");
-  const g = guardIn(norm(q));
-  if (!watching()) setLang(q);
-  if (!g && !watching()) teamCheck("");
-  if (g === "distress") { $("#dq").value = ""; logRow("Guard", "paused, student may need help", { st: "blocked" }); return openSafety(); }
-  if (g === "personal") { logRow("Guard", "blocked your message (personal details)", { st: "blocked" }); dalilItem("guard", "Please don't type real personal details in this demo."); return; }
-  if (i < 0) $("#dq").value = "";
-  const tok = S.token, me = dalilItem("me", q), li = dalilItem("dalil", "Thinking…", { pending: true }), practice = i >= 0 ? R.room.dalil.asks[i][1] : practiceAnswer(R, q);
-  let text = practice;
-  dalilBusy(true);
-  if (isLive()) {
-    const r = await aiText("Guide (Dalil)", "answered a question", askPrompt(R, q), { guard: guardDalil, why: `The student asked: "${clip(q, 80)}"`, show: t => ($(".txt", li).textContent = t) });
-    if (r.stale) return;
-    if (r.safety) { dalilBusy(false); me.remove(); li.remove(); return openSafety(); }
-    if (r.busy) { dalilBusy(false); me.remove(); li.remove(); dalilItem("sys", "Busy, try again in a moment."); if (i < 0) $("#dq").value = q; return; }
-    text = r.text ? clip(r.text, 700) : r.blocked ? SAFE_DALIL : practice;
-  } else {
-    teamWork("Guide", 1); await sleep(watching() ? 500 / RP.speed : 500); teamWork("Guide", -1, false, tok); if (tok !== S.token) return;
-    logRow("Guide (Dalil)", "answered a question", { why: `The student asked: "${clip(q, 80)}"` });
-  }
-  dalilBusy(false);
-  dalilSet(li, text);
-  R.qs++; R.dq++; R.dlist.push(`"${clip(q, 70)}"`); dalilNote(R); signals();
-  if (i >= 0) { const b = $(`#dalilSugg [data-i="${i}"]`); if (b) b.classList.add("used"); }
-}
-function askTyped() { if (S.mode !== "try") return toast(REPLAY_TOAST); safe(() => askDalil($("#dq").value, -1)); }
-
 /* ===== The Mentor: opens the case, reacts to tool actions, answers direct turns ===== */
 async function mentorSay(R, plan, practice, what, o = {}) {
   const tok = S.token;
@@ -1033,7 +1466,7 @@ async function mentorTurn(R, plan, practice, what, userLine, o = {}) {
   if (out === "busy" || out === "safety") { R.msgs.length = n; R.events.unshift(...ev); }
   return out;
 }
-// Every tool action: counted, kept for the Observer, and (in the task) a reason for the Mentor to react.
+// Every tool action: counted, kept for the notebook, and (in the task) a reason for the Mentor to react.
 function record(R, label, o = {}) {
   if (!R || R !== S.R) return;
   R.acts++;
@@ -1053,7 +1486,7 @@ function scripted(R, key, line, label) { // practice and replay: one scripted re
     if (tok !== S.token || R !== S.R || R.retry || (R.phase === "after" && !R.retryOn)) return; // the task or the retry is over
     if (R.busy) { setTimeout(fire, 500); return; } // never in the middle of another turn
     bubble("mentor", text); R.msgs.push({ role: "assistant", content: text });
-    logRow("Mentor", "reacted to an action", { why: label ? `Practice script: one reaction to this action (${clip(label, 90)}).` : null });
+    logRow("Mentor", "reacted to an action", { why: label ? `Offline script: one reaction to this action (${clip(label, 90)}).` : null });
   };
   setTimeout(fire, watching() ? 380 / RP.speed : 420);
 }
@@ -1108,7 +1541,7 @@ function send() {
   const g = guardIn(norm(text));
   setLang(text); if (!g) teamCheck("");
   if (g === "distress") { ta.value = ""; logRow("Guard", "paused, student may need help", { st: "blocked" }); return openSafety(); }
-  if (g === "personal") { logRow("Guard", "blocked your message (personal details)", { st: "blocked" }); bubble("guard", "Please don't type real personal details in this demo."); return; }
+  if (g === "personal") { logRow("Guard", "blocked your message (personal details)", { st: "blocked" }); bubble("guard", "Please don't type real personal details here."); return; }
   ta.value = "";
   submitAnswer(R, text).catch(oops);
 }
@@ -1132,9 +1565,9 @@ async function submitAnswer(R, text) {
   taskDone(R);
 }
 
-/* ===== After the task: Observer, Coach, retry ===== */
+/* ===== After the task: Coach, retry ===== */
 function taskDone(R) {
-  R.phase = "after";
+  R.phase = "after"; learnTaskDone(R);
   clearTimeout(R.reactT); R.reactT = 0; R.events.length = 0;
   addNote(R, "Measured", `Measured in the ${R.room.tool.name}: ${TOOLS[R.id].measures(R).map(([k, v]) => `${k} ${v}`).join(" · ")}.`);
   chips(); composer(); stamps(); stationMarks(); energyGate(R);
@@ -1143,30 +1576,20 @@ function taskDone(R) {
   const idea2 = R.room.generic ? idea : null; $("#resIdea").replaceChildren(h("b", {}, "The idea to take away: "), idea2 || ""); $("#resIdea").hidden = !idea2;
   if (SC.on) safe(() => window.TryRoom3D.celebrate());
   spotSync(R);
-  refocus($("#resH")); // the answer box is gone, so the result is next
+  const judging = safe(() => depthJudge(R)); // v6 depth: the student judges their own work before the Coach's view
+  refocus(judging ? $("#dJudge .dp-jh") : $("#resH")); // the answer box is gone, so the result is next
   dalilLead(R);
+  if (S.mode === "try") keyNotes(R);
   if (isLive()) liveAfter(R);
   else {
-    if (S.mode === "try") practiceObserver(R);
     coachShow(R, R.room.coach.tip, R.room.coach.retry); logRow("Coach", "gave one tip and a retry");
   }
-  setTimeout(() => view("#result"), 250);
+  setTimeout(() => view(judging ? "#dJudge" : "#result"), 250);
 }
-function practiceObserver(R) {
-  [R.k1, R.k2].forEach((hit, i) => addNote(R, "Observer (practice)", R.room.tool.notes[i][hit ? 0 : 1]));
-  logRow("Observer", "wrote 2 notes from the practice rules");
-}
+function keyNotes(R) { [R.k1, R.k2].forEach((hit, i) => addNote(R, "Measured", R.room.tool.notes[i][hit ? 0 : 1])); } // from the code's key-idea check
 function liveAfter(R) {
   const tok = S.token, room = R.room, str = v => (typeof v === "string" && v.trim() ? clip(v.trim(), 200) : null);
   coachShow(R, null);
-  R.obsP = aiJSON("Observer", "studied the session and wrote notes", observerPrompt(R)).then(o => {
-    if (tok !== S.token) return;
-    const q = Math.round(Number(o && o.quality)), notes = (Array.isArray(o && o.notes) ? o.notes : []).map(str).filter(Boolean).slice(0, 3);
-    R.obs = { quality: q >= 1 && q <= 5 ? q : null };
-    notes.forEach(s => addNote(R, "Observer (AI)", s));
-    if (str(o && o.spark_hint)) addNote(R, "Observer (AI)", `Spark hint: ${str(o.spark_hint)}`);
-    if (!notes.length) practiceObserver(R);
-  }).catch(e => { if (tok === S.token && !(e && e.stale)) practiceObserver(R); });
   aiJSON("Coach", "wrote one tip", coachPrompt(R)).then(c => {
     if (tok === S.token) coachShow(R, str(c && c.tip) || room.coach.tip, room.coach.retry);
   }).catch(() => { if (tok === S.token) coachShow(R, room.coach.tip, room.coach.retry); });
@@ -1246,15 +1669,10 @@ async function nextRoom(dest = {}) {
   }
   const tok = S.token, btn = $("#nextBtn");
   R.leaving = true; btn.disabled = true; $("#pfBtn").disabled = true;
-  if (R.obsP && !R.obs) {
-    btn.textContent = "The Observer is finishing its notes…";
-    await Promise.race([R.obsP, sleep(20000)]);
-    if (tok !== S.token) return;
-  }
   R.done = true; R.retryOn = false; stopRoom(R); hush();
   if (watching()) { R.secs = NOOR[R.id].secs; signals(); }
   const hits = R.k1 + R.k2 + (R.retry && R.retry.ok ? 1 : 0);
-  const quality = watching() ? NOOR[R.id].quality : R.room.generic ? GEN.quality(R) : (R.obs && R.obs.quality) || [2, 3, 4, 5][hits]; // a catalog room: skill from its template
+  const quality = watching() ? NOOR[R.id].quality : R.room.generic ? GEN.quality(R) : [2, 3, 4, 5][hits]; // a catalog room: skill from its template
   S.res[R.id] = { id: R.id, quality, energy: R.energy, more: R.more, qs: R.qs, words: R.words, acts: R.acts, secs: R.secs, k: R.k1 + R.k2, retry: R.retry, notes: R.notes,
     subs: [...R.subs].map(k => R.room.subjects[k].name), subsN: Object.keys(R.room.subjects).length, ex: exShare(R), dq: R.dq };
   celebrate(R.room.color);
@@ -1284,7 +1702,7 @@ function safetyBack() {
   const R = S.R; if (R && R.paused) { R.paused = false; R.t0 = Date.now(); }
 }
 function tick() {
-  if (AP) $("#autoTime").textContent = fmt((performance.now() - AP.t0) / 1000);
+  safe(dalilGo);
   const R = S.R; if (!R || R.done) return;
   if (watching()) { if (RP.on) R.secs = Math.min(R.secs + 0.5 * RP.speed * R.rate, NOOR[R.id].secs - 2); }
   else if (!R.paused) R.secs = R.acc + (Date.now() - R.t0) / 1000;
@@ -1943,11 +2361,10 @@ const ICON = {
   tree: ip("M50 88 V58") + ip("M50 12 L22 52 H78 Z") + ip("M50 30 L28 66 H72 Z"),
   ball: ic(50, 50, 34) + ip("M50 16 C38 34 38 66 50 84 M50 16 C62 34 62 66 50 84 M16 50 H84"),
 };
-function genArt(scenes, i) { // one explainer scene: a big icon with a motion preset (draw, pop, slide, orbit, pulse), a step badge and the path of scenes
+function genArt(scenes, i) { // one explainer scene: a big icon with a motion preset (draw, pop, slide, orbit, pulse) and the path of scenes (the scene title says which one)
   const s = scenes[i], pre = ["draw", "pop", "slide", "orbit"][i % 4], icon = ICON[s.icon] || ICON.book;
   const row = scenes.map((x, j) => `<g transform="translate(${44 + j * 64} 270) scale(.48)"${j === i ? "" : ` class="xdim"`}><rect class="xp xo" x="-8" y="-8" width="116" height="116" rx="24"/>${ICON[x.icon] || ICON.book}</g>`).join("");
   return `<circle class="xs" cx="440" cy="178" r="122"/><circle class="xpr an pulse" cx="440" cy="178" r="128" style="--d:1s"/>` +
-    `<g class="an pop" style="--d:.05s"><circle class="xk" cx="66" cy="112" r="30"/><text class="xkt" x="66" y="120" text-anchor="middle">${i + 1}</text></g>` +
     `<g transform="translate(345 83) scale(1.9)"><g class="an ${pre === "orbit" ? "pop" : pre}" style="--d:.2s">${icon}</g></g>` +
     (pre === "orbit" ? `<g class="an orbit" style="--d:.4s"><circle cx="440" cy="178" r="158" fill="none"/><circle class="xa xo" cx="598" cy="178" r="13"/></g>` : "") +
     `<circle class="xa an pop" cx="318" cy="84" r="9" style="--d:.7s"/><circle class="xk an pop" cx="572" cy="282" r="7" style="--d:.9s"/><path class="xa an pop" d="M580 70 l6 14 14 6 -14 6 -6 14 -6 -14 -14 -6 14 -6z" style="--d:1.1s"/>` + row;
@@ -2034,8 +2451,9 @@ function todoShow() { // the one instruction line at the top of the station card
   const R = S.R; if (!R) return;
   const t = TOOLS[R.id];
   let step = "", text = "";
-  if (R.st === 2 && t.todo && !R.retryOn) [step, text] = t.todo(R);
-  else if (R.lead) text = firstSent(plain(R.lead[1], R.room));
+  if (R.st === 2 && R.lv === "learn") text = "Learn and try: 4 short missions, then the real task.";
+  else if (R.st === 2 && t.todo && !R.retryOn) [step, text] = t.todo(R);
+  else if (R.lead && R.st !== 0) text = firstSent(plain(R.lead[1], R.room)); // v7: no "Press Play" banner, the poster has the button
   const st = $("#doStep"); st.textContent = step; st.hidden = !step;
   if ($("#doNow").textContent !== text) $("#doNow").textContent = text;
 }
@@ -2083,7 +2501,7 @@ function poster(R, fac) {
     h("p", { class: "po-tag" }, h("b", {}, R.room.mentor[0]), h("span", {}, String(R.room.mentor[1]).replace(/\s*\(fictional\)\s*$/i, ""))));
 }
 function sceneStation(R, i) {
-  const k = $("#poSt"); if (k) k.textContent = `Station ${i + 1} of 4 · ${STATIONS[i]}`;
+  const k = $("#poSt"); if (k) k.textContent = `Station ${i + 1} of 4 · ${stName(i)}`;
   if (!SC.on) return;
   try { window.TryRoom3D.setStation(i + 1); if (i === 2) spotsSet(R); else if (SC.spots) { window.TryRoom3D.clearSpots(); SC.spots = false; } } catch (_) { /* the scene is decoration: the tools still work */ }
 }
@@ -2091,7 +2509,7 @@ function sceneSay(text, who) { if (SC.on && S.R && S.R.st === 2) safe(() => wind
 function sceneDispose() { if (SC.on) { try { window.TryRoom3D.dispose(); } catch (_) { /* already gone */ } } SC.on = false; SC.spots = false; }
 const SPOT = { diagnose: ["clue", g => g.clues.map(c => c.label)], plan: ["item", g => g.items.map(c => c.label)], argue: ["ev", g => g.evidence.map(e => clip(e.text, 28))], experiment: ["var", g => g.vars.map(v => v.label)] };
 function spotsSet(R) {
-  if (!SC.on || !R.room.generic) return;
+  if (!SC.on || !R.room.generic || R.lv === "learn") return;
   const g = R.room.gen, sp = SPOT[g.type]; if (!sp) return;
   window.TryRoom3D.setSpots(sp[1](g).slice(0, 8).map((label, i) => ({ id: `${sp[0]}:${i}`, label })));
   SC.spots = true; spotSync(R);
@@ -2103,7 +2521,8 @@ function spotSync(R) {
 }
 function spotPick(id) { // a tap on a prop in the 3D room does what the same tile does
   const now = performance.now(); if (id === SC.last && now - SC.lastT < 150) return; SC.last = id; SC.lastT = now;
-  const R = S.R; if (!R || R.st !== 2 || AP || watching() || typeof id !== "string" || !R.room.generic) return;
+  if (typeof id === "string" && id.startsWith("ls:")) { if (window.TryLearn && S.R && S.R.st === 2 && !watching()) window.TryLearn.spot(id); return; }
+  const R = S.R; if (!R || R.st !== 2 || watching() || typeof id !== "string" || !R.room.generic) return;
   const [t, i] = id.split(":"); if (!t || i == null || !SPOT[R.room.gen.type] || SPOT[R.room.gen.type][0] !== t) return;
   const el = GEN.target(R, t, i); if (el) view(el);
   toolAct(t, i, "user");
@@ -2592,12 +3011,16 @@ function campusInit() {
   $("#mCount").textContent = `${Object.keys(MAJ).length} majors in ${CAT.faculties.length} faculties`;
   buildList();
   const find = $("#find");
-  find.addEventListener("input", () => safe(() => { CV.q = find.value.trim(); applyLight(); }));
+  find.addEventListener("input", () => safe(() => { CV.q = find.value.trim(); CV.list = true; applyLight(); }));
+  find.addEventListener("focus", () => safe(() => { if (CV.q && !CV.list) { CV.list = true; applyLight(); } }));
   find.addEventListener("keydown", e => {
     if (e.key === "Enter") { e.preventDefault(); const b = $("#results button"); if (b) b.click(); }
     if (e.key === "Escape") { find.value = ""; CV.q = ""; applyLight(); }
   });
-  const want = CAT.faculties.length ? "3d" : "list"; // reduced motion keeps the 3D campus, just still: no fly-in, no spin
+  UL.want = !window.TryUAE && !!UAE_FILES && !lowData() && glOk(); // the real map is coming (it loads after the page is usable)
+  $("#viewUae").hidden = !(uaeOk() || UL.want);
+  const want = (uaeOk() && safe(() => window.TryUAE.supported())) || UL.want ? "uae" : lowData() ? "list" : CAT.faculties.length ? "3d" : "list"; // reduced motion keeps the 3D campus, just still: no fly-in, no spin; reduced data gets the list
+  if (UAE_FILES) { if (document.readyState === "complete") setTimeout(() => safe(uaeStart), 0); else addEventListener("load", () => setTimeout(() => safe(uaeStart), 0), { once: true }); }
   setView(want, true);
   if (!window.TryCampus) {
     addEventListener("trycampus", () => safe(() => { if (CV.mode === "3d") mountCampus(); }), { once: true });
@@ -2605,14 +3028,95 @@ function campusInit() {
   }
 }
 addEventListener("trymotion", () => safe(() => { const TC = window.TryCampus; if (!TC || !TC.mounted()) return; if (TC.setMotion) TC.setMotion(motionLevel()); else { TC.dispose(); mountCampus(); } }));
+const uaeOk = () => { const U = window.TryUAE; try { return !!(U && typeof U.supported === "function" && typeof U.mount === "function" && window.TRY_UAE); } catch (_) { return false; } };
+const UV = { on: false };
+/* v6 integration: index.html lists the map files in #uaeFiles (JSON, ?v stamps). They load after the page is usable:
+   the data, the map module and the landmark models once the page has loaded, the campus view once the map is up.
+   The campus data files (uae/campus/<id>.js) load only when a campus is opened (uae-campus.js does that). */
+const UAE_FILES = (() => { // paths are relative to app.js, so dev pages in other folders load the same files
+  try { const e = document.getElementById("uaeFiles"); if (!e) return null; const base = (document.currentScript && document.currentScript.src) || location.href, o = JSON.parse(e.textContent);
+    for (const k of Object.keys(o)) if (!String(o[k]).startsWith("#")) o[k] = new URL(o[k], base).href; return o; } catch (_) { return null; } })();
+const UL = { want: false, started: false, failed: false, campus: false };
+const lowData = () => { try { return !!(navigator.connection && navigator.connection.saveData) || matchMedia("(prefers-reduced-data: reduce)").matches; } catch (_) { return false; } };
+function glOk() { try { const c = document.createElement("canvas"), g = c.getContext("webgl2") || c.getContext("webgl"); if (!g) return false; const x = g.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); return true; } catch (_) { return false; } }
+// "#id" names a <script type="text/plain"> block that holds the module's code (the Claude build inlines modules, since module files may not load there)
+const uaeScript = (src, module) => new Promise(res => { const s = document.createElement("script");
+  if (src.startsWith("#")) { const b = document.getElementById(src.slice(1)); if (!b) return res(false); s.type = "module"; s.textContent = b.textContent; document.body.append(s); return res(true); } if (module) s.type = "module"; s.src = src; s.async = true; s.onload = () => res(true); s.onerror = () => res(false); document.body.append(s); });
+function uaeStart() {
+  if (UL.started || !UAE_FILES) return; UL.started = true;
+  const F = UAE_FILES;
+  (window.TRY_UAE ? Promise.resolve(false) : uaeScript(F.data)).then(ok => { if (ok) shipSnap(); safe(uaeArrived); }); // only the shipped file names universities (fixture guard)
+  if (!UL.want) return;
+  uaeScript(F.map, true).then(ok => { if (!ok) safe(uaeGiveUp); });
+  uaeScript(F.buildings, true);
+  setTimeout(() => safe(() => { if (UL.want && !uaeOk()) uaeGiveUp(); }), 25000);
+}
+function uaeGiveUp() {
+  if (UL.failed || uaeOk()) return; UL.failed = true; UL.want = false;
+  $("#viewUae").hidden = true;
+  if (CV.mode === "uae") setView(CAT.faculties.length ? "3d" : "list", true);
+}
+function uaeArrived() { // the data or the map module came in: show the map once both are there
+  if (window.TRY_UAE) for (const e of document.querySelectorAll("[data-uae-date]")) e.textContent = uaeDate();
+  if (window.TRY_UAE && !UL.factsDate) { UL.factsDate = true; factsReady().then(T => { if (T) for (const e of document.querySelectorAll("[data-uae-date]")) e.textContent = uaeDate(); }); }
+  if (!uaeOk()) return;
+  $("#viewUae").hidden = false;
+  if (CV.mode === "uae") mountUae(); else if (!CV.chosen && window.TryUAE.supported()) setView("uae", true);
+}
+function uaeFit() { // the map fills the window under the head strip: CSS reads --uae-top (px from the hero top to the map)
+  const hero = $("#hero"), box = $("#cuaeBox"); if (!hero || !box || CV.mode !== "uae") return;
+  const t = Math.round(box.getBoundingClientRect().top - hero.getBoundingClientRect().top);
+  if (t > 0 && t < 900) hero.style.setProperty("--uae-top", t + "px");
+}
+if (window.ResizeObserver) safe(() => { const ro = new ResizeObserver(() => safe(uaeFit)); addEventListener("DOMContentLoaded", () => { for (const s of [".hero-head", ".hero-tools"]) { const e = $(s); if (e) ro.observe(e); } }); });
+function uaeCampusLoad() { if (UL.campus || !UAE_FILES || !UAE_FILES.campus || window.TryUAECampus) return; UL.campus = true; uaeScript(UAE_FILES.campus, true); }
+function mountUae() {
+  if (CV.mode !== "uae" || $("#home").hidden || UV.on) return;
+  const el = $("#cuaeBox");
+  $("#cuaeNote").replaceChildren(UAE_NOTE(uaeDate()), " ", osmLink()); // the map screen carries the line and the credit once (the footer copy hides while the map shows)
+  if (!uaeOk()) { if (!el.querySelector(".cuae-wait")) el.replaceChildren(h("p", { class: "cuae-wait", role: "status" }, h("span", { class: "cuae-spin", "aria-hidden": "true" }), "Loading the map of the UAE...")); return; }
+  const U = window.TryUAE, opts = { dark: isDark(), motion: motionLevel(), data: window.TRY_UAE, search: false, onOpen: () => {}, onTry: ctx => safe(() => uaeTry(ctx)) }; // the hero search is the one search
+  el.replaceChildren();
+  let ok = false;
+  try { ok = U.supported() ? U.mount(el, opts) !== false : false; if (!ok && typeof U.list === "function") { U.list(el, opts); ok = true; } } catch (e) { console.warn("Tryversity: UAE map failed", e); ok = false; }
+  UV.on = ok;
+  if (!ok) { el.replaceChildren(h("p", { class: "small mute" }, "The UAE map could not load here. The Faculties view still works.")); }
+  else {
+    setTimeout(() => safe(uaeCampusLoad), 400);
+    if (CV.q || CV.lit.length) uaeLight(true, Object.values(MAJ).filter(matches)); // the hero search still holds a word: light the fresh map too
+    const w = UL.where; UL.where = null; // back from a room: open the same university or emirate again
+    if (w && w.uni && typeof U.focus === "function") safe(() => U.focus(w.uni)); else if (w && w.emirate && typeof U.emirate === "function") safe(() => U.emirate(w.emirate));
+  }
+}
+function uaeLight(on, hits) { // the hero search and chips also light the UAE map, when it can
+  const U = window.TryUAE; if (CV.mode !== "uae" || !UV.on || !U) return;
+  try {
+    if (on && typeof U.highlight === "function") U.highlight({ tryIds: hits.map(m => m.id), label: [CV.q, ...CV.lit.map(k => RIASEC.find(x => x[0] === k)[1])].filter(Boolean).join(", ") });
+    else if (!on && typeof U.clearHighlight === "function") U.clearHighlight();
+  } catch (e) { console.warn("Tryversity: UAE highlight failed", e); }
+}
+function uaeDispose() {
+  if (UV.on && window.TryUAE) {
+    try { const s = window.TryUAE.stats && window.TryUAE.stats(); UL.where = s && (s.uni || s.emirate) ? { uni: s.mode === "uni" ? s.uni : null, emirate: s.emirate || null } : null; } catch (_) { UL.where = null; }
+    try { window.TryUAE.dispose(); } catch (_) { /* already gone */ }
+  }
+  UV.on = false;
+}
+addEventListener("tryuae", () => safe(uaeArrived));
+addEventListener("trymotion", () => safe(() => { if (UV.on && window.TryUAE && window.TryUAE.setMotion) window.TryUAE.setMotion(motionLevel()); }));
 function campusFail(msg, keep) { CV.failed = !keep; CV.note = msg; setView("list", true); $("#c3note").textContent = msg; }
 function setView(mode, auto) {
+  if (mode === "uae" && !uaeOk() && !(UL.want && !UL.failed)) mode = "3d"; // while the map is still loading, the UAE view shows a short wait line
+  if (!auto) CV.chosen = true;
   CV.mode = mode;
   press("#viewSeg button", mode);
-  $("#cstage").hidden = mode !== "3d"; $("#clist").hidden = mode !== "list"; $("#cbody").dataset.view = mode;
+  $("#cstage").hidden = mode !== "3d"; $("#clist").hidden = mode !== "list"; $("#cuae").hidden = mode !== "uae"; $("#cbody").dataset.view = mode;
+  if (mode !== "uae" && CV.fac == null) $("#cbody").classList.remove("open");
   $("#listNote").hidden = !(mode === "list" && CV.note); $("#listNote").textContent = CV.note;
+  if (mode === "uae") { if (window.TryCampus) window.TryCampus.dispose(); const fo = CV.fac != null && auto; $("#fpanel").hidden = !fo; $("#cbody").classList.toggle("open", fo); uaeFit(); mountUae(); } else uaeDispose(); // an open faculty panel stays over the map when the map arrives
   if (mode === "3d") mountCampus(); else if (window.TryCampus) window.TryCampus.dispose();
   if (!auto && mode === "list") applyLight();
+  navPing("view");
 }
 // What the hero's own words, its buttons and the faculty panel cover, in px of the campus box. The campus fits itself into the rest.
 function campusInset() {
@@ -2658,24 +3162,54 @@ function majorCard(m, o = {}) {
     h("button", { type: "button", class: "btn small primary", "data-act": "major", "data-id": m.id, "aria-label": `Try ${m.name}` }, S.res[majorRoomId(m)] ? "Stamped" : "Try it"));
 }
 const majorRoomId = m => (m.flagship && ROOM[m.flagship] ? m.flagship : m.id);
+// v7, the first minute: the major a student searched for shows one real UAE program with its checked numbers, before any room opens
+function realTeaser(id) {
+  const li = $(`#fpList .mcard[data-id="${id}"]`); if (!li || li.querySelector(".mreal")) return;
+  const box = h("div", { class: "mreal" }), btn = $("button", li); li.insertBefore(box, btn);
+  const draw = () => {
+    if (!box.isConnected) return;
+    const list = progsOfMajor(id); if (!list.length) { box.remove(); return; }
+    const s = tfx("shortlist", { majors: [id], n: 12 }), ex = list.filter(x => x.p.exact !== false), pool = ex.length ? ex : list;
+    const top = (Array.isArray(s) && s.map(y => pool.find(x => x.u.id === y.uniId && x.p.name === y.program)).find(Boolean)) || pool[0];
+    const unis = new Set(list.map(x => x.u.id)).size, fact = h("span", { class: "mreal-f" });
+    // one line, like the room header: the full program card shows once, in the study plan
+    box.replaceChildren(h("p", { class: "mreal-h" }, `${plural(list.length, "UAE program")} at ${unis} ${unis === 1 ? "university" : "universities"}. One of them:`),
+      h("p", { class: "mreal-l", title: `${top.u.name}: ${top.p.name}` }, h("b", {}, tfx("uniLabel", top.u.id) || top.u.short || top.u.name), " · ", progShort(top.p.name), fact));
+    const rp = { uniId: top.u.id, program: top.p.name };
+    Promise.resolve(tfx("load", top.u.id)).then(() => { if (!fact.isConnected) return; const f = headFact(rp); if (!f) return;
+      fact.replaceChildren(h("span", { "aria-hidden": "true" }, " · "), h("a", { class: "mreal-n", href: f.src, target: "_blank", rel: "noopener", title: `Official page, ${f.how || "checked"} ${niceDate(f.date)}` }, `${f.label}${f.unit ? ` ${f.unit}` : ""}`)); }, () => {});
+  };
+  if (window.TRY_UAE) draw(); else box.replaceChildren(h("p", { class: "small mute" }, "Loading the UAE programs…"));
+  factsReady().then(() => draw());
+}
 function openFac(id, src, focusId) {
   const f = FAC[id]; if (!f) return;
+  // v7: the map stays. The faculty panel opens over the UAE map (one landing layout); the v6 faculty city shows only when the student picks it
   CV.fac = id;
   const p = $("#fpanel"); p.style.setProperty("--fc", f.color);
   $("#fpH").textContent = f.name; $("#fpSub").textContent = `${plural(BY_FAC[id].length, "major")}. ${TYPICAL_NOTE}`;
-  $("#fpList").replaceChildren(...BY_FAC[id].map((m, i) => majorCard(m, { hl: m.id === focusId, i })));
+  const order = focusId ? [...BY_FAC[id].filter(m => m.id === focusId), ...BY_FAC[id].filter(m => m.id !== focusId)] : BY_FAC[id]; // the searched major first
+  $("#fpList").replaceChildren(...order.map((m, i) => majorCard(m, { hl: m.id === focusId, i })));
+  if (focusId) safe(() => realTeaser(focusId));
   p.hidden = false; $("#cbody").classList.add("open"); p.classList.remove("in"); void p.offsetWidth; p.classList.add("in"); campusRefit();
   if (CV.mode === "3d" && window.TryCampus && src !== "campus") window.TryCampus.flyTo(id);
   if (src !== "auto") { const lab = BY_FAC[id].find(m => m.flagship); guideLine(id, `${f.name}: ${plural(BY_FAC[id].length, "major")} to try${lab ? `, and the ${LAB[lab.flagship]} deep lab` : ""}.`); }
   if (CV.mode === "list") { const card = $(`#clist [data-fac="${id}"]`); if (card) view(card); }
   const t = focusId && $(`#fpList [data-id="${focusId}"]`);
-  if (t) { t.scrollIntoView({ block: "nearest" }); $("button", t).focus({ preventScroll: true }); }
+  if (t) { panelTo(t); $("button", t).focus({ preventScroll: true }); }
   else if (src !== "campus" || document.activeElement === document.body) $("#fpH").focus({ preventScroll: true });
   if (src === "campus") $("#c3live").textContent = `${f.name} is open: ${plural(BY_FAC[id].length, "major")}. Press Tab to reach them.`;
-  if (PHONE.matches) view(p);
+  navPing("fac");
+  if (PHONE.matches) view(focusId ? p : t || p); // phone: the panel is in the page flow, above the map; the searched major is its first card
+}
+// bring a major card to the top of the faculty panel by scrolling the panel only, never the page (a tall card used to push the page down)
+function panelTo(t) {
+  const p = $("#fpanel"), hd = $(".fphead", p);
+  if (p.scrollHeight <= p.clientHeight + 1) return;
+  p.scrollTop = Math.max(0, t.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - (hd ? hd.offsetHeight : 0) - 8);
 }
 function closeFac() {
-  const id = CV.fac; CV.fac = null; $("#fpanel").hidden = true; $("#cbody").classList.remove("open");
+  const id = CV.fac; CV.fac = null; $("#fpanel").hidden = true; $("#cbody").classList.remove("open"); navPing("fac");
   if (window.TryCampus && CV.mode === "3d") { campusRefit(); window.TryCampus.reset(); const c = $("#c3 canvas"); if (c) c.focus({ preventScroll: true }); }
   else if (id) { const b = $(`#clist [data-fac="${id}"] h3`); if (b) b.focus(); }
 }
@@ -2696,7 +3230,8 @@ function applyLight() {
   const per = {}; for (const m of hits) per[m.faculty] = (per[m.faculty] || 0) + 1;
   const max = Math.max(1, ...Object.values(per));
   if (window.TryCampus) window.TryCampus.highlight(on ? Object.fromEntries(Object.entries(per).map(([k, v]) => [k, v / max])) : null);
-  $("#results").hidden = !CV.q;
+  uaeLight(on, hits);
+  $("#results").hidden = !CV.q || !CV.list; // the list is open only while the student is searching, never reopened by a redraw
   $("#results").replaceChildren(...(CV.q ? (hits.length ? hits.slice(0, 8).map(m => h("li", {}, h("button", { type: "button", "data-act": "pick-major", "data-id": m.id, style: `--fc:${FAC[m.faculty].color}` }, h("span", { class: "fdot", "aria-hidden": "true" }), h("b", {}, m.name), h("span", { class: "small mute" }, ` ${FAC[m.faculty].name}`))))
     : [h("li", { class: "small mute none" }, "No major matches that yet. Try another word.")]) : []));
   $("#findCount").textContent = on ? `${plural(hits.length, "major")} light${hits.length === 1 ? "s" : ""} up${CV.lit.length ? `: ${CV.lit.map(k => RIASEC.find(x => x[0] === k)[1]).join(", ")}` : ""}.` : "";
@@ -2704,16 +3239,17 @@ function applyLight() {
   $$("#clist .fcard").forEach(c => c.classList.toggle("dim", on && !per[c.dataset.fac]));
   $$("#fpList .mcard").forEach(c => c.classList.toggle("lit", !!isLit(MAJ[c.dataset.id])));
 }
-function pickMajor(id) { const m = MAJ[id]; if (!m) return; $("#results").hidden = true; openFac(m.faculty, "pick", id); }
+function pickMajor(id) { const m = MAJ[id]; if (!m) return; CV.list = false; $("#results").hidden = true; openFac(m.faculty, "pick", id); }
 function homeStatus() {
   const n = Object.keys(S.res).length, b = $("#homeProfile");
   b.hidden = !(S.mode === "try" && n); b.textContent = `See my profile (${plural(n, "major")} stamped)`;
+  const sb = $("#homeScout"); if (sb) sb.hidden = b.hidden || !window.TryScout; // Dalil: after the first room
 }
 function tryMajor(id) {
   const m = MAJ[id]; if (!m) return;
   let rid;
   try { rid = ensureRoom(m); } catch (e) { oops(e); return; }
-  if (S.mode === "try" && !S.byAuto) {
+  if (S.mode === "try") {
     if (S.res[rid]) return toast(`${m.name} is stamped already. Pick another major.`);
     if (!S.rooms.includes(rid)) S.rooms.push(rid);
     S.flow = S.flow || "campus";
@@ -2742,8 +3278,13 @@ function celebrate(color) { // a small burst when a major is finished; none with
 /* ===== Scoring (code) ===== */
 function score(list) {
   const e = r => r.words + r.acts, avg = list.reduce((n, r) => n + e(r), 0) / list.length || 0, dim = { A: 0, R: 0, I: 0, E: 0, S: 0, C: 0 };
+  const TL = window.TryLearn, res = (TL && typeof TL.state === "function" && (() => { try { return TL.state().results || []; } catch (_) { return []; } })()) || [];
   for (const r of list) {
     r.skill = Math.round((r.quality - 1) / 4 * 100);
+    // one progress state for the profile, the plan and the report: a skill score shows only after a mission of this major is done
+    const cid = (majorOf(r.id) || {}).id, ms = cid && window.TRY_LEARN && window.TRY_LEARN[cid] && Array.isArray(window.TRY_LEARN[cid].missions) ? Math.min(4, window.TRY_LEARN[cid].missions.length) : 0;
+    r.missions = cid ? new Set(res.filter(x => x && x.major === cid).map(x => x.mission)).size : 0; r.missionsN = ms;
+    r.skillOk = watching() || !ms || r.missions > 0;
     const effort = avg ? Math.min(e(r) / avg, 1.5) / 1.5 : 0;
     r.curio = (Math.min(r.qs, 2) / 2 + Math.min(r.subs.length, 4) / 4 + Math.min(1, r.ex)) / 3;
     r.spark = Math.round(100 * (0.5 * (r.energy - 1) / 4 + 0.2 * (r.more ? 1 : 0) + 0.15 * r.curio + 0.15 * effort));
@@ -2774,63 +3315,40 @@ function templateProfile(sc) {
   const line = r => `In ${ROOM[r.id].generic ? ROOM[r.id].major : `the ${ROOM[r.id].place.toLowerCase()}`} you rated it "${ENERGY[r.energy - 1]}"${r.more ? " and wanted more" : ""}, reached ${r.k} of 2 key ideas and opened ${plural(r.subs.length, "subject")} on the map${r.qs ? `, with ${plural(r.qs, "question")} asked` : ""}.`;
   return {
     headline: `${major} is a strong place to look next: it joins your ${SIDE[top2[0]]} and ${SIDE[top2[1]]} sides.`,
-    top_fit: { major, why: bySpark.map(line) },
+    top_fit: { major, why: bySpark.map(line), rows: bySpark.map(r => ({ major: ROOM[r.id].major, chips: [`Felt: ${ENERGY[r.energy - 1]}`, ...(r.more ? ["Wanted more"] : []), `Key ideas: ${r.k} of 2`, `Subjects opened: ${r.subs.length}`, ...(r.qs ? [`Questions: ${r.qs}`] : [])] })) },
     also_consider: cands.slice(1, 3).map(m => `${m}: ${blurb(m)}`),
-    per_room: Object.fromEntries(list.map(r => [r.id, QLINE[r.quad]])),
-    for_parents: `Your teen tried ${plural(n, "major")} the way students really meet them: a short explainer, the map of subjects year by year, then hands-on work with a mentor. The most energy showed in ${ROOM[best.id].major.toLowerCase()} (rated "${ENERGY[best.energy - 1]}")${n > 1 ? `, the least in ${ROOM[low.id].major.toLowerCase()} (rated "${ENERGY[low.energy - 1]}")` : ""}. These are first impressions from short tasks, not test results. ${major} sits where the strongest interests met. A good next step: ask what they enjoyed most, and let them try the ${major} deep dive in Month 2.`,
+    per_room: Object.fromEntries(list.map(r => [r.id, qline(r)])),
+    // at most 60 words of prose; the per-room numbers show as data chips (top_fit.rows)
+    for_parents: `Your teen tried ${plural(n, "major")} with short, hands-on tasks. These are first impressions, not test results. ${major} sits where the strongest interests met. A good next step: ask what they enjoyed most, then try the ${major} deep dive in ${PG(1).name}.`,
     month2: cands.slice(0, 2).map(m => `${m} deep dive: a longer project with a real brief and feedback from someone in the field.`),
     study_now: [STUDY[top2[0]], STUDY[top2[1]], `At university open days, ask to see first-year ${major.toLowerCase()} projects.`],
     honest_note: HONEST,
   };
 }
-function mergeGuide(o, tpl, sc) { // keep what the Guide wrote; fill any gap from the template
-  const str = v => (typeof v === "string" && v.trim() ? clip(v.trim(), 700) : null);
-  const arr = (v, n) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []).slice(0, n);
-  const pick = (a, b) => (a.length ? a : b);
-  o = o && typeof o === "object" ? o : {};
-  const fit = o.top_fit && typeof o.top_fit === "object" ? o.top_fit : {}, per = {};
-  (Array.isArray(o.per_room) ? o.per_room : []).forEach((p, i) => {
-    const name = String((p && p.room) || "").toLowerCase(), line = str(p && p.line);
-    const r = sc.list.find(x => name.includes(ROOM[x.id].major.toLowerCase()) || name.includes(ROOM[x.id].place.toLowerCase())) || sc.list[i];
-    if (r && line) per[r.id] = line;
-  });
-  return {
-    headline: str(o.headline) || tpl.headline,
-    top_fit: { major: str(fit.major) || tpl.top_fit.major, why: pick(arr(fit.why, 3), tpl.top_fit.why) },
-    also_consider: pick(arr(o.also_consider, 2), tpl.also_consider), per_room: { ...tpl.per_room, ...per },
-    for_parents: str(o.for_parents) || tpl.for_parents, month2: pick(arr(o.month2, 2), tpl.month2),
-    study_now: pick(arr(o.study_now, 3), tpl.study_now), honest_note: str(o.honest_note) || tpl.honest_note,
-  };
-}
+const withSkills = tpl => { const TL = window.TryLearn, st = TL && TL.state(); if (!st || !st.missions) return tpl; const top = [...st.skills].sort((a, b) => b.v - a.v)[0];
+  return { ...tpl, top_fit: { ...tpl.top_fit, why: [...tpl.top_fit.why, `In the missions your ${top.n.toLowerCase()} meter grew the most (${top.v} of 100), across ${plural(st.missions, "mission")}.`] } }; };
 function showProfile() {
-  const list = S.rooms.map(id => S.res[id]).filter(Boolean), sc = score(list), tpl = templateProfile(sc);
-  $("#pfMore").hidden = watching() || S.mode !== "try" || S.byAuto;
+  const list = S.rooms.map(id => S.res[id]).filter(Boolean), sc = score(list), tpl = watching() ? templateProfile(sc) : withSkills(templateProfile(sc));
+  $("#pfMore").hidden = watching() || S.mode !== "try";
   if (S.R) stopRoom(S.R);
   S.R = null; S.prof = { sc, text: null };
   stamps(); if (watching()) btsBack(); show("profile");
-  $("#pfWho").textContent = watching() ? "Noor's profile (fictional student)" : S.byAuto ? "Profile of the simulated student (made up, played by autopilot)" : "Your profile (made-up student)";
+  $("#pfWho").textContent = watching() ? "Noor's profile (fictional student)" : "Your profile (made-up student)";
   drawChart();
   $("#bars").replaceChildren(...Object.keys(DIMS).map(k => bar(DIMS[k], sc.shape[k], String(sc.shape[k]))));
-  $("#school").replaceChildren(...SCHOOL.map(([m, n]) => bar(m, n / 8 * 100, `${n} of 24`)));
-  renderExplored(list);
-  if (watching()) { S.prof.text = NOOR_PROFILE; logRow("Guide", "wrote the profile"); status("Replay: a scripted profile, no AI call. The numbers and the chart come from the same code as a live run."); }
-  else if (isLive()) { status("The Guide is writing your profile…"); guide(sc, tpl).catch(oops); }
-  else { S.prof.text = tpl; logRow("Guide", "wrote the profile from a template"); status("Practice mode: written from a template, no AI. The numbers and the chart come from code."); }
-  renderText();
-}
-async function guide(sc, tpl) {
-  const tok = S.token;
-  try {
-    const o = await aiJSON("Guide", "wrote the profile", guidePrompt(sc), "complex", guardDalil);
-    if (tok !== S.token) return;
-    S.prof.text = mergeGuide(o, tpl, sc); status("Written by the Guide (live AI). The numbers and the chart come from code.");
-  } catch (e) {
-    if (tok !== S.token || (e && e.stale)) return;
-    S.prof.text = tpl; status("The Guide could not answer, so this text comes from the practice template.");
-  }
+  renderExplored(list); safe(() => learnProfile(sc)); safe(() => planShow(sc));
+  S.prof.text = tpl; status(watching() ? "Replay: built by code from Noor's scripted answers, the same code as your own profile." : "Built by code from your answers: fixed rules, not AI. The chart comes from the same code.");
   renderText();
 }
 function status(t) { $("#pfStatus").textContent = t; }
+// the top fit's evidence as data chips, one row per major tried (the prose stays in the headline, at most 60 words in all)
+function fitChips(t) {
+  const rows = t.top_fit.rows;
+  if (!rows) return h("ul", {}, t.top_fit.why.map(w => h("li", { dir: "auto" }, w)));
+  const extra = t.top_fit.why.slice(rows.length); // the skill-meter line from the missions, if any
+  return h("ul", { class: "pf-chips" }, rows.map(r => h("li", {}, h("b", {}, r.major), ...r.chips.map(c => h("span", { class: "pf-chip" }, c)))),
+    ...extra.map(w => h("li", { dir: "auto", class: "small" }, w)));
+}
 function bar(label, p, val) {
   const fill = h("div", { class: "fill" }); fill.style.width = `${Math.max(2, Math.min(100, p))}%`;
   return h("div", { class: "bar" }, h("div", { class: "blab" }, h("span", {}, label), h("span", {}, val)), h("div", { class: "track", role: "img", "aria-label": `${label}: ${val}` }, fill));
@@ -2849,14 +3367,15 @@ function renderText() {
   press("#audSeg button", S.aud);
   $("#pfHead").textContent = t ? t.headline : "Writing your profile…";
   $("#pfFit").replaceChildren(...(parents ? [h("h2", {}, "For parents"), h("p", { dir: "auto" }, t ? t.for_parents : wait)]
-    : [h("h2", {}, t ? `Top fit: ${t.top_fit.major}` : "Top fit"), t ? h("ul", {}, t.top_fit.why.map(w => h("li", { dir: "auto" }, w))) : h("p", { class: "mute" }, wait)]));
+    : [h("h2", {}, t ? `Top fit: ${t.top_fit.major}` : "Top fit"), t ? fitChips(t) : h("p", { class: "mute" }, wait)]));
+  if (parents && t && t.top_fit.rows) $("#pfFit").append(fitChips(t));
   $("#pfMajors").replaceChildren(...(t ? [h("li", {}, h("b", {}, t.top_fit.major), blurb(t.top_fit.major) ? `: ${stop(blurb(t.top_fit.major))}. Top fit.` : ". Top fit."),
     ...t.also_consider.map(x => h("li", { dir: "auto" }, x))] : sc.cands.map(m => h("li", {}, m))));
   $("#pfRooms").replaceChildren(...sc.list.map(r => {
     const room = ROOM[r.id], ev = [...r.notes.filter(n => n.kind !== "Measured"), ...r.notes.filter(n => n.text.startsWith("Key idea"))].slice(0, 5);
     return h("div", { class: "ev", "data-room": r.id }, h("h3", {}, `${room.major}`, h("span", { class: "mute small" }, ` (${room.place})`)),
-      h("p", { class: "nums" }, `Skill ${r.skill} · Spark ${r.spark} · ${r.quad}`),
-      h("p", { dir: "auto" }, t ? t.per_room[r.id] || QLINE[r.quad] : QLINE[r.quad]),
+      h("p", { class: "nums" }, r.skillOk ? `Skill ${r.skill} · Spark ${r.spark} · ${r.quad}` : `Spark ${r.spark} · ${r.missions} of ${r.missionsN} missions · skill shows after a mission`),
+      h("p", { dir: "auto" }, t ? t.per_room[r.id] || qline(r) : qline(r)),
       h("ul", {}, ev.map(n => h("li", { dir: "auto" }, h("span", { class: n.kind === "Measured" ? "tag" : "tag ai" }, n.kind), " ", n.text))));
   }));
   $("#pfM2").replaceChildren(...(t ? t.month2 : [wait]).map(x => h("li", { dir: "auto" }, x)));
@@ -2866,7 +3385,7 @@ function renderText() {
 function honest() {
   const t = S.prof && S.prof.text, n = S.prof ? S.prof.sc.list.length : 0;
   const extra = t && t.honest_note && t.honest_note !== HONEST ? ` ${t.honest_note}` : "";
-  return `${HONEST}${extra}${n < 3 ? ` Based on ${plural(n, "room")}. The real Month 1 uses six.` : ""}`;
+  return `${HONEST}${extra}${n < 3 ? ` Based on ${plural(n, "room")}. The real ${PG(0).name} uses six.` : ""}`;
 }
 function drawChart() { // drawn at real pixel size: 1 SVG unit = 1 screen pixel, so text stays crisp
   const box = $("#chart"); if (!S.prof || $("#profile").hidden || !box.clientWidth) return;
@@ -2878,7 +3397,7 @@ function drawChart() { // drawn at real pixel size: 1 SVG unit = 1 screen pixel,
   const tw = (s, px) => s.length * px * 0.58, boxes = [];
   const list = S.prof.sc.list;
   for (const [k, v] of Object.entries({ width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img" })) svg.setAttribute(k, v);
-  svg.setAttribute("aria-label", `Spark by Skill chart. ${list.map(r => `${ROOM[r.id].major}: Skill ${r.skill}, Spark ${r.spark}, ${r.quad}.`).join(" ")}`);
+  svg.setAttribute("aria-label", `Spark by Skill chart. ${list.map(r => (r.skillOk === false ? `${ROOM[r.id].major}: Spark ${r.spark}, skill shows after a mission.` : `${ROOM[r.id].major}: Skill ${r.skill}, Spark ${r.spark}, ${r.quad}.`)).join(" ")}`);
   add("rect", { x: m.l, y: m.t, width: pw, height: ph, class: "c-bg" });
   add("rect", { x: X(60), y: m.t, width: X(100) - X(60), height: Y(60) - m.t, class: "c-hot" });
   add("line", { x1: X(60), x2: X(60), y1: m.t, y2: m.t + ph, class: "c-thr" });
@@ -2893,7 +3412,8 @@ function drawChart() { // drawn at real pixel size: 1 SVG unit = 1 screen pixel,
   add("text", { x: m.l + pw / 2, y: H - 6, "text-anchor": "middle", class: "c-title" }, big ? "Skill: how well you did the task" : "Skill");
   add("text", { x: 16, y: m.t + ph / 2, "text-anchor": "middle", class: "c-title", transform: `rotate(-90 16 ${m.t + ph / 2})` }, big ? "Spark: how much it lit you up" : "Spark");
   const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-  const pts = list.map(r => ({ r, x: X(r.skill), y: Y(r.spark) }));
+  const pts = list.filter(r => r.skillOk !== false).map(r => ({ r, x: X(r.skill), y: Y(r.spark) })); // no mission done: no skill, so no dot
+  if (!pts.length) add("text", { x: m.l + pw / 2, y: m.t + ph / 2, "text-anchor": "middle", class: "c-q" }, "Your dot shows after your first mission");
   pts.forEach((p, i) => { if (pts.slice(0, i).some(q => Math.hypot(q.x - p.x, q.y - p.y) < 8)) p.x += p.x > m.l + pw - 12 ? -10 : 10; }); // keep equal dots apart, inside the chart
   const dots = pts.map(p => ({ x0: p.x - 10, x1: p.x + 10, y0: p.y - 10, y1: p.y + 10 }));
   pts.forEach((p, i) => add("circle", { cx: p.x, cy: p.y, r: 9, class: `c-dot dot-${p.r.id}`, style: `--i:${i}${ROOM[p.r.id].generic ? `;fill:${ROOM[p.r.id].color}` : ""}` }));
@@ -2928,10 +3448,11 @@ function profileText() {
   const t = S.prof.text, list = S.prof.sc.list, li = a => a.map(x => `- ${x}`);
   return [`${BRAND}: ${watching() ? "Noor's profile (fictional student)" : "profile of a made-up student"}`, "", t.headline, "",
     `Top fit: ${t.top_fit.major}`, ...li(t.top_fit.why), "", "Rooms:",
-    ...li(list.map(r => `${ROOM[r.id].major}: Skill ${r.skill}, Spark ${r.spark} (${r.quad}). ${t.per_room[r.id] || ""}`.trim())), "",
+    ...li(list.map(r => `${ROOM[r.id].major}: ${r.skillOk ? `Skill ${r.skill}, Spark ${r.spark} (${r.quad})` : `Spark ${r.spark}, ${r.missions} of ${r.missionsN} missions, skill shows after a mission`}. ${t.per_room[r.id] || ""}`.trim())), "",
     "What you explored:", ...li(list.map(r => `${ROOM[r.id].major}: explainer ${pct(r.ex)} watched, ${r.subs.length} of ${r.subsN} subjects opened, ${plural(r.qs, "question")} asked.`)), "",
-    "Also consider:", ...li(t.also_consider), "", "Month 2 plan:", ...li(t.month2), "", "Study now:", ...li(t.study_now), "",
-    "For parents:", t.for_parents, "", honest()].join("\n");
+    "Also consider:", ...li(t.also_consider), "", `${PG(1).name} plan:`, ...li(t.month2), "", "Study now:", ...li(t.study_now), "",
+    "For parents:", t.for_parents, "", ...(S.prof.plan && S.prof.plan.weeks.length && window.TryDepth ? [`Your ${PROGRAM_ADJ} plan, 12 weeks (${window.TryDepth.planCount(S.prof.plan).d} of ${window.TryDepth.planCount(S.prof.plan).n} done):`, ...window.TryDepth.planText(S.prof.plan),
+      ...(S.prof.plan.progs.length ? ["Real programs to open with a parent:", ...S.prof.plan.progs.map(x => `- ${x.p.name} at ${x.u.name || x.u.short}: ${x.p.url || x.u.url || "see the official page"}`)] : []), ""] : []), honest()].join("\n");
 }
 async function copyProfile() {
   if (!S.prof || !S.prof.text) return toast("The profile is still being written.");
@@ -2942,6 +3463,44 @@ async function copyProfile() {
     let ok = false; try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
     ta.remove(); toast(ok ? "Profile copied." : "Copying is blocked here. You can select the text on the page instead.");
   }
+}
+/* ----- v6 depth: the printed report and the UAE at a glance ----- */
+function depthReport() {
+  const TD = window.TryDepth; if (!TD || !S.prof) return null;
+  const sc = S.prof.sc, t = S.prof.text, TL = window.TryLearn, st = TL && TL.state();
+  const majors = [...sc.list].sort((a, b) => b.spark - a.spark).map(r => { const c = majorOf(r.id); return { id: c ? c.id : r.id, name: ROOM[r.id].major, spark: r.spark, skill: r.skillOk ? r.skill : null, missions: r.missions, missionsN: r.missionsN, energy: ENERGY[r.energy - 1], quad: r.skillOk ? r.quad : null }; }); // null: no mission done yet, so no skill score
+  const learned = [];
+  if (st && st.missions) for (const x of st.results) { const M = window.TRY_LEARN && window.TRY_LEARN[x.major] && window.TRY_LEARN[x.major].missions.find(m => m.id === x.mission); if (!M) continue;
+    let e = learned.find(l => l.major === x.name); if (!e) learned.push(e = { major: x.name, ideas: [] }); for (const d of M.ideas) if (!e.ideas.includes(d.t)) e.ideas.push(d.t); }
+  const ids = majors.map(m => m.id), progs = uaePrograms(ids), rows = TD.compareRows(depthRows(progs));
+  return TD.report({ majors, skills: st && st.missions ? st.skills.map(s => ({ n: s.n, v: s.v })) : [], learned, plan: S.prof.plan && S.prof.plan.weeks.length ? S.prof.plan : null,
+    rows, ask: depthAsk(ids), parents: t ? t.for_parents : "", note: UAE_NOTE(uaeDate()), credits: [`${BRAND}: ${TAGLINE}`, "Map and campus layouts: © OpenStreetMap contributors, openstreetmap.org/copyright.", "Fictional students. Nothing is sold. This page stores nothing: closing the tab deletes everything.", honest()] });
+}
+function printReport() {
+  if (!S.prof || !S.prof.text) return toast("The profile is still being written.");
+  if (!depthReport()) return toast("The report could not be made here.");
+  document.documentElement.classList.add("dp-printing");
+  logRow("Guide", "made the printed report", { why: "The student pressed Print my report. Built by code from this session." });
+  try { window.print(); } catch (_) { toast("Printing is blocked here. Use your browser's print menu."); }
+}
+function glanceOpen() {
+  const el = $("#dGlanceBody"), TD = window.TryDepth; if (!el || !TD || !$("#dGlance").open) return;
+  const names = Object.fromEntries(Object.values(MAJ).map(m => [m.id, m.name]));
+  // the mini map draws the real coast from uae/country.js (the 3D map loads it too; without the map it loads here, once)
+  if (window.TRY_UAE && window.TRY_UAE_COUNTRY === undefined && UAE_FILES && UAE_FILES.data && !UL.country) {
+    UL.country = true;
+    const redraw = () => { if ($("#dGlance").open && window.TRY_UAE_COUNTRY) safe(() => TD.glance(el, { names, note: "" })); };
+    if (UL.want && !UL.failed) { let n = 0; const iv = setInterval(() => { if (window.TRY_UAE_COUNTRY !== undefined || ++n > 80) { clearInterval(iv); if (window.TRY_UAE_COUNTRY) redraw(); else uaeScript(new URL("country.js?v=6", UAE_FILES.data).href).then(redraw); } }, 250); } // the 3D map brings it
+    else uaeScript(new URL("country.js?v=6", UAE_FILES.data).href).then(redraw);
+  }
+  if (TD.glance(el, { names, note: "" })) { if (window.TRY_UAE && !UL.glFacts) { UL.glFacts = true; factsReady().then(T => { if (T && $("#dGlance").open) TD.glance(el, { names, note: "" }); }); } return; } // the independent-project line is on the screen once already
+  let n = 0; const iv = setInterval(() => { n++; if (window.TRY_UAE || n > 60 || !$("#dGlance").open) { clearInterval(iv); if (window.TRY_UAE) safe(glanceOpen); } }, 500);
+}
+function glanceLight(ids, label) { // a bar on the home page lights the map: open the UAE view when it can show
+  if (!uaeOk()) return toast("The 3D map is not available here. The bars still show the numbers.");
+  if (CV.mode !== "uae") setView("uae");
+  let n = 0; const go = () => { if (UV.on && window.TryUAE && typeof window.TryUAE.highlight === "function") { safe(() => window.TryUAE.highlight({ tryIds: ids, label })); $("#hero").scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" }); toast(`${label}: lit up on the map.`); } else if (++n < 40) setTimeout(go, 250); };
+  go();
 }
 
 /* ===== Watch Noor: the replay engine drives the same stations, tools and profile code ===== */
@@ -2954,7 +3513,9 @@ async function startWatch() {
     if (window.TryCampus.mounted()) { toast("Noor walks through the campus first."); await window.TryCampus.tour(2800 / RP.speed); if (tok !== S.token) return; }
   }
   enterRoom(0);
-  RP.q = S.rooms.flatMap(id => NOOR[id].steps); RP.i = 0; RP.on = true;
+  // the old agent-chat steps (the Dalil chat and the Observer, both cut) are left out of the queue, so no step of the replay
+  // is a dead one: every step does something on screen, and "Next step" never lands on nothing
+  RP.q = S.rooms.flatMap(id => NOOR[id].steps).filter(st => st[0] !== "dq" && st[0] !== "obs"); RP.i = 0; RP.on = true;
   rpButtons(); rpSchedule(1400);
 }
 function rpSchedule(ms) { clearTimeout(RP.t); if (RP.on && RP.i < RP.q.length) RP.t = setTimeout(() => rpStep().catch(oops), ms / RP.speed); }
@@ -3007,11 +3568,7 @@ async function rpDo([type, a, b], tok) {
     }
     case "st": { rpHit($(`#stepper .step[data-v="${a}"]`)); await rpWait(450); if (!ok()) return 0; goStation(a, { scroll: true }); return 900; }
     case "sub": { const el = $(`.subchip[data-k="${a}"]`); view(el); rpHit(el); await rpWait(450); if (!ok()) return 0; openSubject(a, "replay"); return 1900; }
-    case "dq": {
-      dalilOpen(true); RP.dalil = true;
-      const el = $(`#dalilSugg [data-i="${a}"]`); view(el); rpHit(el); await rpWait(450); if (!ok()) return 0;
-      await askDalil(R.room.dalil.asks[a][0], a); return 1800 + R.room.dalil.asks[a][1].length * 13;
-    }
+    case "dq": return 0; // the old Dalil chat was cut (spec section 9)
     case "t": {
       const el = TOOLS[R.id].target(R, a, b); if (el) { view(el); rpHit(el); }
       await rpWait(a === "len" ? 250 : 450); if (!ok()) return 0;
@@ -3025,7 +3582,7 @@ async function rpDo([type, a, b], tok) {
       view("#composer"); await typeInto($("#msg"), a); if (!ok()) return 0;
       $("#msg").value = ""; await submitAnswer(R, a); return readWait();
     }
-    case "obs": addNote(R, "Observer (replay)", a); logRow("Observer", "wrote a note"); return 1300;
+    case "obs": return 0; // the Observer agent was cut (spec section 9)
     case "skip": view("#coach"); rpHit($("[data-act=skip]")); await rpWait(400); if (!ok()) return 0; retrySkip(); return 1000;
     case "retry": view("#coach"); rpHit($("[data-act=retry]")); await rpWait(400); if (!ok()) return 0; retryStart(); return 1300;
     case "check": { const el = $("#chk"); view(el); rpHit(el); await rpWait(400); if (!ok()) return 0; await retryCheck(); return 1700; }
@@ -3069,239 +3626,6 @@ function rpSpeed() {
   const R = S.R; if (R && R.ex && R.ex.playing) exRender(R, "frame");
 }
 
-/* ===== v4: autopilot. One press runs a whole major with a simulated student: the campus, the 4 stations, the team, the profile.
-   Live mode: each student decision is one AI call that must return strict JSON chosen from the options on screen; code checks it,
-   and any failure or timeout uses the scripted choice, so the run never stalls. Practice mode: the same run, scripted. ===== */
-const AUTO_MAJORS = ["nursing", "radiography", "veterinary-medicine"]; // case-room majors (the diagnose template); the first is the scripted pick
-let AP = null; // the running autopilot
-const apAlive = a => AP === a && !a.stopped && a.tok === S.token;
-async function apWait(a, ms) {
-  const end = performance.now() + ms * (reduced() ? 0.6 : 1);
-  while (performance.now() < end) { if (!apAlive(a)) return false; await sleep(Math.min(80, Math.max(1, end - performance.now()))); }
-  return apAlive(a);
-}
-async function apUntil(a, cond, ms) { // true when cond holds, null on timeout, false when the run is over
-  const end = performance.now() + ms;
-  while (!cond()) { if (!apAlive(a)) return false; if (performance.now() > end) return null; await sleep(100); }
-  return apAlive(a);
-}
-const okIndex = (v, n) => { const i = Number(v); return typeof v !== "boolean" && v !== "" && v != null && Number.isInteger(i) && i >= 0 && i < n ? i : null; };
-const okList = (v, n, min, max) => {
-  if (!Array.isArray(v) || v.length < min || v.length > max) return null;
-  const out = v.map(x => okIndex(x, n));
-  return out.some(x => x == null) || new Set(out).size !== out.length ? null : out;
-};
-function apSay(text, opts) {
-  $("#autoStep").textContent = text;
-  $("#autoOpts").replaceChildren(...(opts || []).map((o, i) => h("span", { class: "auto-opt", "data-i": i }, clip(String(o), 34))));
-  teamDockSize();
-}
-function apChose(list) { $$("#autoOpts .auto-opt").forEach(e => e.classList.toggle("on", list.includes(+e.dataset.i))); }
-const studentPrompt = (kind, seen, ask, opts, shape) => `ROLE: SIMULATED_STUDENT. DECISION: ${kind}.
-You play a made-up high-school student, about 16, in a demo of ${BRAND}, where students try university majors through short tasks. You are an AI playing this part, not a real person. You are curious and a little unsure, and you like science and helping people. Never write personal details (no name, school, city, phone, email or social media). Pick only from the numbered options. Write in simple English. Return JSON only: ${shape}
-
-What you see: ${seen}
-The decision: ${ask}
-Options:
-${opts.map((o, i) => `${i}) ${o}`).join("\n")}`;
-async function apDecide(a, d) { // one student decision; returns the checked value, or null when the run is over
-  a.dec++;
-  apSay(d.ask, d.opts);
-  let v = null;
-  if (a.live && isLive()) {
-    try {
-      const o = await aiJSON(STUDENT.name, d.what, studentPrompt(d.kind, d.seen, d.ask, d.opts, d.shape), "default", guardStudent, { timeout: 20000 });
-      if (!apAlive(a)) return null;
-      v = o && typeof o === "object" ? d.check(o) : null;
-      if (v == null) logRow(STUDENT.name, `${d.what}: answer not one of the options on screen, scripted choice used`, { kind: "fallback" });
-    } catch (e) {
-      if (!apAlive(a) || (e && e.stale)) return null;
-      logRow(STUDENT.name, `${d.what}: scripted choice used`, { kind: "fallback" });
-    }
-    if (v == null) { a.fb++; v = d.fallback; }
-  } else {
-    teamWork(STUDENT.name, 1);
-    const ok = await apWait(a, 750);
-    teamWork(STUDENT.name, -1, false, a.tok);
-    if (!ok) return null;
-    v = d.fallback;
-    logRow(STUDENT.name, d.what, { why: "Practice mode: the simulated student follows a script." });
-  }
-  apChose(d.chosen(v));
-  return v;
-}
-async function apType(a, ta, text) {
-  ta.value = "";
-  if (reduced()) { ta.value = text; return apWait(a, 400); }
-  for (let i = 1; i <= text.length; i += 2) { ta.value = text.slice(0, i); ta.scrollTop = ta.scrollHeight; if (!(await apWait(a, 24))) return false; }
-  ta.value = text;
-  return apWait(a, 300);
-}
-async function apTap(a, el, ms = 450) { if (el) { view(el); rpHit(el); } return apWait(a, ms); }
-function autopilot() {
-  if (AP || $("#consent").open || $("#safety").open) return;
-  const ids = AUTO_MAJORS.filter(id => MAJ[id] && !MAJ[id].flagship && MAJ[id].task.type === "diagnose");
-  if (!ids.length) return toast("Autopilot needs the majors catalog, and it did not load here.");
-  setup("try", []); S.flow = "campus"; S.byAuto = true; btsTemp();
-  $("#msg").readOnly = true; $("#dq").readOnly = true;
-  const a = AP = { tok: S.token, t0: performance.now(), live: isLive(), dec: 0, fb: 0, stopped: false, major: "" };
-  $("#autoKind").textContent = a.live ? "played by AI" : "scripted";
-  $("#autoTime").textContent = "0:00";
-  if ($("#home").hidden) show("home"); else teamDock();
-  $("#fpanel").hidden = true; $("#cbody").classList.remove("open"); CV.fac = null;
-  window.scrollTo(0, 0);
-  // The first decision starts inside this click, so a live call that needs permission can ask for it.
-  const first = apDecide(a, { kind: "MAJOR", what: "chose a major", ask: "Choosing a major to try",
-    seen: "The campus. Each of these majors has a case room: you check clues, then make a call.",
-    opts: ids.map(id => `${MAJ[id].name} (${FAC[MAJ[id].faculty].name})`), shape: `{"choice": option number, "why": "one short sentence"}`,
-    check: o => okIndex(o.choice, ids.length), fallback: 0, chosen: v => [v] });
-  apRun(a, ids, first).catch(e => { if (apAlive(a)) { console.warn("Tryversity: autopilot", e); autoStop("Autopilot stopped: something went wrong. Nothing was stored."); } });
-}
-function autoStop(msg) { if (!AP) return; wipe(msg || "Autopilot stopped. Nothing was stored."); }
-async function apRun(a, ids, first) {
-  const pick = await first; if (pick == null || !apAlive(a)) return;
-  const m = MAJ[ids[pick]], f = FAC[m.faculty]; a.major = m.name;
-  // The campus: fly to the faculty, Dalil says one line, the major's card lights up
-  apSay(`Walking to ${f.name}`);
-  openFac(m.faculty, "auto", m.id); guideLine(m.faculty, `Let's try ${m.name} in the case room.`);
-  if (!(await apWait(a, 2100))) return;
-  if (!(await apTap(a, $(`#fpList [data-id="${m.id}"] [data-act=major]`), 800))) return;
-  const rid = ensureRoom(m); S.rooms = [rid]; enterRoom(0);
-  const R = S.R;
-  // Station 1: part of the explainer
-  apSay("Station 1: watching the explainer");
-  if (!(await apTap(a, $("#xPlay"), 500))) return;
-  exPlay(R, 2.5, Math.min(R.ex.total, 12));
-  if ((await apUntil(a, () => !R.ex.playing, 9000)) === false) return;
-  exPause(R); exMeasure(R);
-  if (!(await apWait(a, 600))) return;
-  // Station 2: subjects on the map, then one question for Dalil
-  goStation(1, { scroll: true });
-  if (!(await apWait(a, 900))) return;
-  const keys = Object.keys(R.room.subjects), years = R.room.map.years;
-  const subOpts = keys.map(k => { const y = years.find(x => x.subs.includes(k)); return `${R.room.subjects[k].name}${y ? ` (${y.label})` : ""}`; });
-  const fbSubs = years.slice(0, 3).map((y, i) => keys.indexOf(y.subs[Math.min(i, y.subs.length - 1)])).filter(i => i >= 0);
-  const subs = await apDecide(a, { kind: "SUBJECTS", what: "picked subjects to open", ask: "Picking subjects to open on the map",
-    seen: `${m.name}, station 2: the map of subjects, year by year.`, opts: subOpts, shape: `{"open": [2 or 3 option numbers], "why": "one short sentence"}`,
-    check: o => okList(o.open, keys.length, 1, 3), fallback: fbSubs, chosen: v => v });
-  if (subs == null) return;
-  for (const i of subs) {
-    if (!(await apTap(a, $(`.subchip[data-k="${keys[i]}"]`)))) return;
-    openSubject(keys[i], "replay");
-    if (!(await apWait(a, 1300))) return;
-  }
-  closeSubject();
-  const asks = R.room.dalil.asks;
-  const qi = await apDecide(a, { kind: "QUESTION", what: "picked a question for Dalil", ask: "Picking a question for Dalil",
-    seen: `Dalil, the AI guide for ${m.name}, offers these questions.`, opts: asks.map(x => x[0]), shape: `{"choice": option number, "why": "one short sentence"}`,
-    check: o => okIndex(o.choice, asks.length), fallback: Math.min(1, asks.length - 1), chosen: v => [v] });
-  if (qi == null) return;
-  dalilOpen(true);
-  if (!(await apTap(a, $(`#dalilSugg [data-i="${qi}"]`)))) return;
-  apSay("Dalil is answering");
-  await askDalil(asks[qi][0], qi);
-  if (!(await apWait(a, 2400))) return;
-  dalilOpen(false);
-  // Station 3: the Mentor opens the case, the student checks clues, makes the call and says why
-  goStation(2, { scroll: true });
-  apSay(`Station 3: ${R.room.mentor[0]} opens the case`);
-  if ((await apUntil(a, () => R.opened && !R.busy && !$("#chat .msg.pending"), 40000)) === false) return;
-  if (!(await apWait(a, 1500))) return;
-  const g = R.room.gen, keyIdx = g.clues.map((c, i) => (c.key ? i : -1)).filter(i => i >= 0), other = g.clues.findIndex(c => !c.key);
-  const clues = await apDecide(a, { kind: "CLUES", what: "chose clues to check", ask: "Choosing which clues to check",
-    seen: `Station 3, try the work. ${R.room.task} Tap a clue to see what it shows, then make your call.`, opts: g.clues.map(c => c.label),
-    shape: `{"check": [option numbers, in the order you check them, at least 2], "why": "one short sentence"}`,
-    check: o => okList(o.check, g.clues.length, 2, g.clues.length), fallback: [...(other >= 0 ? [other] : []), ...keyIdx], chosen: v => v });
-  if (clues == null) return;
-  view("#toolwrap");
-  for (const i of clues) {
-    if (!(await apTap(a, TOOLS[R.id].target(R, "clue", i), 400))) return;
-    toolAct("clue", i, "auto");
-    if (!(await apWait(a, 1100))) return;
-  }
-  const best = Math.max(0, g.choices.findIndex(c => c.correct)), low = s => s.charAt(0).toLowerCase() + s.slice(1);
-  const fbLine = `${g.choices[best].text}, because ${g.clues.filter(c => c.key).slice(0, 2).map(c => low(stop(c.finding))).join(" and ")}.`;
-  const seen = R.tool.seen.map(i => `${g.clues[i].label}: ${g.clues[i].finding}`).join("; ");
-  const call = await apDecide(a, { kind: "CALL", what: "made the call", ask: "Making the call",
-    seen: `${R.room.task} What you found: ${seen}.`, opts: g.choices.map(c => c.text),
-    shape: `{"choice": option number, "reason": "your one-line reason for the mentor, at most 25 words, plain words", "why": "one short sentence"}`,
-    check: o => { const i = okIndex(o.choice, g.choices.length), t = typeof o.reason === "string" ? o.reason.trim() : ""; return i == null || words(t) < 3 ? null : { i, t: clip(t, 220) }; },
-    fallback: { i: best, t: fbLine }, chosen: v => [v.i] });
-  if (call == null) return;
-  if ((await apUntil(a, () => !R.busy, 30000)) === false) return;
-  if (!(await apTap(a, TOOLS[R.id].target(R, "choose", call.i)))) return;
-  toolAct("choose", call.i, "auto");
-  if (!(await apUntil(a, () => !$("#composer").hidden, 6000))) return;
-  let line = call.t; const bad = guardIn(norm(line));
-  if (bad) { logRow("Guard", `blocked the simulated student's line (${bad === "personal" ? "personal details" : "worrying words"})`, { st: "blocked" }); line = fbLine; }
-  else teamCheck("");
-  apSay("Typing a one-line reason");
-  view("#composer");
-  if (!(await apType(a, $("#msg"), line))) return;
-  $("#msg").value = ""; setLang(line);
-  for (let tries = 1; ; tries++) {
-    apSay(`${R.room.mentor[0]} is answering`);
-    await submitAnswer(R, line);
-    if (!apAlive(a)) return;
-    if ($("#safety").open) return autoStop("Autopilot stopped at the safety card. Nothing was stored.");
-    if (R.phase === "after") break;
-    if (tries >= 3) return autoStop("Autopilot stopped: the Mentor stayed busy. Nothing was stored.");
-    if (!(await apWait(a, 2500))) return;
-  }
-  apSay("The Observer and the Coach read the session");
-  if ((await apUntil(a, () => !!R.coach, 30000)) === false) return;
-  view("#coach");
-  if (!(await apWait(a, 2400))) return;
-  // Station 4: how it felt
-  goStation(3, { scroll: true });
-  if (!(await apWait(a, 1000))) return;
-  const said = clip(([...R.msgs].reverse().find(x => x.role === "assistant") || { content: "" }).content, 220);
-  const feel = await apDecide(a, { kind: "FEELING", what: "rated the room", ask: "Rating how it felt",
-    seen: `Station 4, real life: a real day in ${m.name}. You finished the task. The mentor said: "${said}"`, opts: ENERGY,
-    shape: `{"energy": option number, "more": true or false (want more of this?), "why": "one short sentence"}`,
-    check: o => { const e = okIndex(o.energy, ENERGY.length); return e == null || typeof o.more !== "boolean" ? null : { e: e + 1, more: o.more }; },
-    fallback: { e: 4, more: true }, chosen: v => [v.e - 1] });
-  if (feel == null) return;
-  if (!(await apTap(a, $(`#energy [data-act=energy][data-v="${feel.e}"]`), 400))) return;
-  setEnergy(feel.e);
-  if (!(await apTap(a, $(`#energy [data-act=more][data-v="${feel.more ? 1 : 0}"]`), 400))) return;
-  setMore(feel.more); view("#realday");
-  if (!(await apWait(a, 1600))) return;
-  // The profile
-  apSay("Dalil writes the profile");
-  if (!(await apTap(a, $("#pfBtn"), 500))) return;
-  await nextRoom({ profile: true });
-  if (!apAlive(a)) return;
-  if ((await apUntil(a, () => !!(S.prof && S.prof.text), 60000)) === false) return;
-  if (!(await apWait(a, 700))) return;
-  apDone(a);
-}
-function apDone(a) {
-  const calls = S.log.filter(r => r.kind === "ai"), secs = calls.reduce((n, r) => n + r.secs, 0), c = calls.reduce((n, r) => n + r.cents, 0), run = (performance.now() - a.t0) / 1000;
-  const live = a.live && calls.length > 0;
-  const stat = (k, v) => h("div", { class: "auto-stat" }, h("dt", {}, k), h("dd", {}, v));
-  const card = h("section", { class: "card auto-summary", "aria-labelledby": "autoSumH" },
-    h("p", { class: "auto-kicker" }, live ? "Autopilot, live AI" : "Autopilot, scripted replay"),
-    h("h2", { id: "autoSumH", tabindex: "-1" }, `A simulated student tried ${a.major}`),
-    h("p", {}, live ? "From the campus to this profile with no typing: every student decision and every team reply was a live AI call, checked by the Guard."
-      : "From the campus to this profile with no typing. Practice mode: the choices and the replies are scripted, so no AI ran and nothing was spent."),
-    h("dl", { class: "auto-stats" },
-      stat("AI steps", live ? String(calls.length) : "0"), stat("AI seconds", live ? `${secs.toFixed(1)} s` : "none"),
-      stat("Cost", live ? `~${c.toFixed(2)}¢` : "scripted replay"), stat("Run time", fmt(run)),
-      stat("Student decisions", `${a.dec}${a.fb ? ` (${a.fb} scripted fallback${a.fb === 1 ? "" : "s"})` : ""}`),
-      stat("Guard", `${TS.gPass} passed, ${TS.gBlock} stopped`)),
-    h("p", { class: "small mute" }, `No consent step was shown, because no real person typed: the student is simulated. Nothing was stored.${live ? " AI seconds add up every call, some ran side by side. Cost is an estimate at the Opus 5.5 list price." : ""}`),
-    h("div", { class: "row auto-actions" },
-      h("button", { type: "button", class: "btn primary", "data-act": "autopilot" }, "Run it again"),
-      h("button", { type: "button", class: "btn", "data-act": "team-log" }, "Open the agent log"),
-      h("button", { type: "button", class: "btn", "data-act": "auto-campus" }, "Back to the campus")));
-  $$(".auto-summary").forEach(e => e.remove());
-  $("#profile .pfhead").after(card);
-  AP = null; btsBack(); teamDock();
-  window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
-  $("#autoSumH").focus({ preventScroll: true });
-}
-
 /* ===== Actions ===== */
 function openConsent() {
   if ($("#safety").open) return;
@@ -3309,7 +3633,7 @@ function openConsent() {
   $("#cAgree").checked = false;
   $$("#consent [name=room]").forEach(c => (c.checked = true));
   $("#cLive").textContent = live === "on" || live === "connecting" ? "Live AI runs on your own Claude account. The first time, Claude asks you to allow it."
-    : "Live AI is not available on this page, so this runs in practice mode: scripted replies, no AI.";
+    : "Live AI is not available on this page, so this runs in offline mode with scripted replies.";
   $("#cQuick").hidden = !wantQuick;
   $("#cRooms").hidden = !!pendingMajor; $("#cMajor").hidden = !pendingMajor;
   if (pendingMajor) $("#cMajor").textContent = `You start with ${ROOM[pendingMajor].major}. After it, you can try as many majors as you like.`;
@@ -3341,6 +3665,7 @@ const ACT = {
   home: () => (S.mode === "try" && S.flow === "campus" ? show("home") : wipe("")), watch: startWatch, // in a campus session the logo goes back to the campus and keeps the stamps
   try: () => { pendingMajor = null; openTry(false); }, quick: () => { pendingMajor = null; openTry(true); },
   cancel: () => { wantQuick = false; pendingMajor = null; $("#consent").close(); },
+  about: () => { const d = $("#about"); if (d && !d.open) d.showModal(); }, "about-close": () => { const d = $("#about"); if (d && d.open) d.close(); }, // v7: one sheet for privacy, storage, licences, credits and the minors notes
   major: b => tryMajor(b.dataset.id), "pick-major": b => pickMajor(b.dataset.id), view: b => setView(b.dataset.v), "fp-close": closeFac,
   lit: b => { const k = b.dataset.v, i = CV.lit.indexOf(k); if (i >= 0) CV.lit.splice(i, 1); else CV.lit.push(k); b.setAttribute("aria-pressed", String(i < 0)); applyLight(); },
   door: b => nextRoom({ door: b.dataset.id }), "pf-go": () => nextRoom({ profile: true }), "home-profile": () => showProfile(), campus: () => show("home"),
@@ -3350,30 +3675,31 @@ const ACT = {
   "ex-dot": b => { const R = S.R; if (R) { exSeek(R, R.ex.starts[+b.dataset.i]); if (!R.ex.playing) $("#xCap").focus(); } },
   "ex-tx": b => { const tx = $("#xTx"); tx.hidden = !tx.hidden; b.setAttribute("aria-expanded", String(!tx.hidden)); b.textContent = tx.hidden ? "Transcript" : "Hide transcript"; },
   sub: b => openSubject(b.dataset.k, "user"), "sub-close": closeSubject,
-  explain: b => explain(b.dataset.k), dq: b => askDalil(S.R.room.dalil.asks[+b.dataset.i][0], +b.dataset.i),
+  explain: b => explain(b.dataset.k),
   read: toggleRead, "dalil-toggle": () => dalilOpen(!$("#dalil").classList.contains("open"), true),
   t: b => toolAct(b.dataset.t, b.dataset.v, "user"), check: retryCheck,
   hint, retry: retryStart, skip: retrySkip,
   energy: b => setEnergy(+b.dataset.v), more: b => setMore(b.dataset.v === "1"), next: () => nextRoom(),
   tab: b => showTab(b.dataset.v), aud: b => { S.aud = b.dataset.v; if (S.prof) renderText(); },
-  copy: copyProfile, delete: () => wipe("Deleted. Nothing was stored anywhere."),
+  copy: copyProfile, print: printReport, delete: () => wipe("Deleted. Nothing was stored anywhere."),
   again: () => (watching() ? startWatch() : wipe("")),
   "safe-back": safetyBack, "safe-end": () => { $("#safety").close(); wipe("Session ended. Take care of yourself."); },
   "rp-play": rpToggle, "rp-next": rpNext, "rp-speed": rpSpeed, "rp-restart": startWatch,
-  autopilot: () => autopilot(), "auto-stop": () => autoStop(), "auto-campus": () => show("home"),
+  "made-up": () => scoutMadeUp(),
   bts: () => btsSet(document.documentElement.dataset.bts !== "on"), "chat-all": () => chatAll(!$("#chat").classList.contains("full")),
   reason: b => { const R = S.R; if (!R || !R.reasonList[+b.dataset.i]) return; $("#msg").value = R.reasonList[+b.dataset.i]; send(); },
   own: () => { const R = S.R; if (!R) return; R.own = true; composer(); $("#msg").focus(); },
   team: b => teamOpen(b.dataset.v), "team-all": () => teamFilter(null), "team-log": () => teamOpen(null), "guard-test": guardTest,
+  "prog-pick": b => progPick(b.dataset.i), "uc-plan": b => { const d = b.closest("details"); if (d) d.open = false; goStation(1, { user: true }); setTimeout(() => { const p = $("#realPlan"); if (p && !p.hidden) view(p); }, 80); },
+  "ag-type": b => { AG.type = b.dataset.v; agentsDraw(); }, "ag-clear": () => { AG.emirate = ""; AG.type = ""; agentsDraw(); },
 };
-const AUTO_OK = new Set(["bts", "chat-all", "auto-stop", "team", "team-all", "tab", "read", "dalil-toggle", "ex-tx", "aud", "sub-close"]); // what a viewer may press while autopilot runs
-const ROOM_ACTS = new Set(["reason", "own", "guard-test", "door", "pf-go", "hint", "retry", "skip", "energy", "more", "next", "st", "ex-play", "ex-dot", "sub", "explain", "dq", "t", "check"]);
+const ROOM_ACTS = new Set(["reason", "own", "guard-test", "door", "pf-go", "hint", "retry", "skip", "energy", "more", "next", "st", "ex-play", "ex-dot", "sub", "explain", "t", "check", "prog-pick", "uc-plan"]);
 function onClick(e) {
   const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
+  if (b.closest("#unisMount")) return; // v7 nav: the Universities list (unis.js) handles its own data-act buttons
   const act = b.dataset.act;
   if (b.tagName === "A") e.preventDefault();
   if (watching() && ROOM_ACTS.has(act) && !$("#room").hidden) return toast(REPLAY_TOAST);
-  if (AP && !AUTO_OK.has(act)) return toast("Autopilot is running. Press Stop to end it.");
   if (ACT[act]) safe(() => ACT[act](b));
 }
 function onKey(e) {
@@ -3386,6 +3712,11 @@ function onKey(e) {
 function init() {
   $$("[data-brand]").forEach(e => (e.textContent = BRAND));
   $$("[data-tagline]").forEach(e => (e.textContent = TAGLINE));
+  $$("[data-purpose]").forEach(e => (e.textContent = PURPOSE));
+  $("#mTitle").textContent = PGL(PROGRAM.length);
+  $("#progList").replaceChildren(...PROGRAM.stages.map(st => h("li", {}, h("b", {}, `${st.name}: ${st.title}`), h("span", {}, st.does))));
+  $("#progNote").textContent = `This page is a taste of ${PG(0).name} in the ${PROGRAM_ADJ} program.`;
+  $("#m2H").textContent = `${PG(1).name} plan`;
   if (PUBLIC_URL) { const p = $("#pubLink"); p.hidden = false; p.replaceChildren("Public page: ", h("a", { href: PUBLIC_URL, target: "_blank", rel: "noopener" }, PUBLIC_URL)); }
   $("#sigs").replaceChildren(...SIGNALS.map(([k]) => h("div", { class: "sig" }, h("dt", {}, k), h("dd", {}, "")))); // label + value pairs
   totals(); noteCount(); teamBuild();
@@ -3396,18 +3727,27 @@ function init() {
   addEventListener("trymotion", () => safe(() => { if (SC.on && window.TryRoom3D.setMotion) window.TryRoom3D.setMotion(motionLevel()); }));
   $("#tool").addEventListener("dragstart", e => { const c = e.target.closest && e.target.closest("[data-drag]"); if (c) { e.dataTransfer.setData("text/plain", c.dataset.drag); e.dataTransfer.effectAllowed = "move"; } });
   $("#tool").addEventListener("dragover", e => { if (e.target.closest && e.target.closest("[data-drop]")) e.preventDefault(); });
-  $("#tool").addEventListener("drop", e => { const t = e.target.closest && e.target.closest("[data-drop]"), v = e.dataTransfer.getData("text/plain"); if (!t || v === "") return; e.preventDefault(); if (AP || watching()) return; safe(() => toolAct("role", `${v}.${t.dataset.drop}`, "user")); });
-  const ab = $("#autoBtn"); if (ab) ab.replaceChildren("Run the agent team ", h("small", { id: "autoSub" }));
+  $("#tool").addEventListener("drop", e => { const t = e.target.closest && e.target.closest("[data-drop]"), v = e.dataTransfer.getData("text/plain"); if (!t || v === "") return; e.preventDefault(); if (watching()) return; safe(() => toolAct("role", `${v}.${t.dataset.drop}`, "user")); });
   modeChip();
+  if (window.TryDepth) Object.assign(window.TryDepth.host, { // v6 depth: the few things depth.js asks of the app
+    toast, light: (ids, label) => safe(() => glanceLight(ids, label)),
+    onCheck: (id, t) => { const R = S.R; if (R && t && learnId(R) === id) noteSet(R, "check", `Check yourself: ${t.enjoyMe} of ${t.enjoyN} signs to enjoy it are you, ${t.notMe} of ${t.notN} signs it may not suit you.`); },
+    openCampus: id => safe(() => openCampusFor(id)),
+    room: majorId => { const R = S.R; return R && R.prog && learnId(R) === majorId ? { uniId: R.prog.uniId, program: R.prog.program } : null; }, // the sample week shows the room's own program
+  });
+  document.addEventListener("tryfacts:campus", e => safe(() => openCampusFor(e.detail && e.detail.uniId))); // compare: "Open the campus"
+  const gl = $("#dGlance"); if (gl) { gl.addEventListener("toggle", () => safe(glanceOpen)); if (gl.open) safe(glanceOpen); } // v7: open by default
+  addEventListener("beforeprint", () => safe(() => { if (!$("#profile").hidden && S.prof && S.prof.text && depthReport()) document.documentElement.classList.add("dp-printing"); }));
   for (const [k, m] of Object.entries(FLAGSHIP)) ROOM[k].cat = m;
   campusInit();
-  const dm = matchMedia("(prefers-color-scheme: dark)"), redraw = () => safe(() => { if (window.TryCampus && window.TryCampus.mounted()) { window.TryCampus.dispose(); mountCampus(); } });
-  if (dm.addEventListener) dm.addEventListener("change", redraw);
+  // the look: html data-theme ("dark" = Space, "light" = Day) is read first; the device setting counts only when no look is set
+  const dm = matchMedia("(prefers-color-scheme: dark)"), redraw = () => safe(() => { if (window.TryCampus && window.TryCampus.mounted()) { window.TryCampus.dispose(); mountCampus(); } if (UV.on) { uaeDispose(); mountUae(); } });
+  if (dm.addEventListener) dm.addEventListener("change", () => { if (!document.documentElement.dataset.theme) redraw(); });
+  addEventListener("trylook", redraw); // the Look menu (nav.js): the campus and the map re-mount once in the new look
   document.addEventListener("click", onClick);
   document.addEventListener("keydown", onKey);
   $("#composer").addEventListener("submit", e => { e.preventDefault(); safe(send); });
   $("#msg").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); safe(send); } });
-  $("#dalilAsk").addEventListener("submit", e => { e.preventDefault(); askTyped(); });
   $("#xScrub").addEventListener("input", () => safe(exScrub));
   $("#tool").addEventListener("input", e => safe(() => toolInput(e)));
   $("#tool").addEventListener("change", e => safe(() => toolInput(e)));
@@ -3426,5 +3766,56 @@ function init() {
   document.addEventListener("visibilitychange", () => { if (document.hidden && S.R && S.mode === "try") safe(() => exPause(S.R)); }); // an unseen explainer is not watched
   connect();
 }
+/* ===== Dalil hooks (the agent lives in scout.js). Only taps go in: the majors tried with a spark word, and the two filters.
+   Nothing typed, no school average, no name. ===== */
+const SCOUT = { from: null };
+window.TryScoutHost = {
+  tries: () => {
+    const out = [], add = (id, spark) => { if (id && !out.some(x => x.majorId === id)) out.push({ majorId: id, spark }); };
+    const list = S.prof && S.prof.sc ? S.prof.sc.list : null;
+    if (list) for (const r of [...list].sort((a, b) => b.spark - a.spark)) add((majorOf(r.id) || {}).id, r.spark >= 60 ? "high" : r.spark >= 35 ? "medium" : "low");
+    else for (const id of S.rooms) if (S.res[id]) add((majorOf(id) || {}).id);
+    try { const TL = window.TryLearn; for (const x of (TL && TL.state().results) || []) add(x.major); } catch (_) { /* no missions yet */ }
+    return out.slice(0, 3);
+  },
+  filters: () => ({ emirate: AG.emirate || null, type: AG.type || null }),
+  showMap: () => { SCOUT.from = !$("#profile").hidden ? "profile" : null; if ($("#home").hidden) show("home"); },
+  closed: () => { if (SCOUT.from === "profile" && S.prof) show("profile"); SCOUT.from = null; },
+  openCampus: (id, x) => openCampusFor(id, x || {}),
+  log: (agent, what, o) => logRow(agent, what, o || {}),
+  work: (agent, d) => teamWork(agent, d, false),
+  check: ok => teamCheck(!ok),
+  motion: () => motionLevel(),
+  // live: the "claude" transport reuses ai() / aiJSON() (timeout, Agent log row with seconds and tokens, Guard scrub)
+  live: () => live,
+  // a stand-in model (a probe's) marks itself; a real Claude page never sets this, so its runs say "Claude chose"
+  practice: () => !!(window.claude && window.claude.practice === true),
+  ai: (what, prompt, o) => aiJSON("Dalil", what, prompt, "default", guardOut, { timeout: o && o.timeout, why: o && o.why }),
+};
+ACT.scout = () => { if (window.TryScout) window.TryScout.open({}); };
+ACT["dalil-go"] = () => { const H = window.TryScoutHost, t = H ? H.tries() : []; if (!window.TryScout) return toast("Dalil did not load here. Please refresh."); if (t.length && !watching()) window.TryScout.open({ start: true }); else scoutMadeUp(); };
+function dalilGo() { // the floating "Let Dalil pick" button: on the landing, and in a room once a major or a mission was tried
+  const b = $("#dalilGo"); if (!b) return;
+  const t = safe(() => window.TryScoutHost.tries(), []) || [], home = !$("#home").hidden, room = !$("#room").hidden;
+  // one way into Dalil per screen: Mission control and the map have their own card and the nav link, so the floating button is for rooms only
+  const on = !!window.TryScout && !watching() && !home && room && t.length > 0;
+  b.hidden = !on; if (!on) return;
+  const mine = t.length > 0, k = mine ? "mine" : "madeup";
+  if (b.dataset.k !== k) { b.dataset.k = k; b.replaceChildren(h("span", { class: "davatar", "aria-hidden": "true" }, "D"), h("span", {}, mine ? "Let Dalil pick 3 programs for me" : "Let Dalil pick 3 programs", h("small", {}, mine ? "From the majors you tried" : "For a made-up student who liked Nursing"))); }
+}
+// "Run Dalil on a made-up student": the real agent, on a fictional student who liked Nursing and Biology (replaces the old autopilot)
+const MADE_UP = [{ majorId: "nursing", spark: "high" }, { majorId: "biology", spark: "medium" }];
+function scoutMadeUp() { if (!window.TryScout) return toast("Dalil did not load here. Please refresh."); window.TryScout.open({ tries: MADE_UP, madeUp: true, start: true }); }
+/* v7 nav: what nav.js may call. Only existing functions, no new behaviour. */
+window.TryApp = {
+  show: id => show(id), setView: m => setView(m), openFac: (id, focus) => openFac(id, "pick", focus), closeFac: () => closeFac(), pickMajor: id => pickMajor(id), tryMajor: id => tryMajor(id),
+  tryAt: (tryId, uniId, progName) => { const u = uniId && window.TRY_UAE && (window.TRY_UAE.unis || []).find(x => x.id === uniId); let p = null; if (u) for (const c of u.colleges || []) for (const x of c.programs || []) if (!p && x.tryId === tryId && (!progName || x.name === progName)) p = x; if (!u || !p) return tryMajor(tryId); uaeTry({ tryId, uni: u, program: p, exact: p.exact !== false }); },
+  openCampus: id => openCampusFor(id), profile: () => { if (!Object.keys(S.res).length) return false; showProfile(); return true; }, dalil: () => ACT["dalil-go"](), home: () => ACT.home(),
+  toast: t => toast(t), isDark: () => isDark(), uaeOk: () => uaeOk(), data: () => { safe(uaeStart); return !!window.TRY_UAE; }, dataUrl: () => (UAE_FILES && UAE_FILES.data) || null,
+  mapTo: o => { o = o || {}; if ($("#home").hidden) show("home"); if (CV.mode !== "uae") { if (o.uni || o.emirate) UL.where = { uni: o.uni || null, emirate: o.emirate || null }; setView("uae"); } else if (UV.on && window.TryUAE) { const U = window.TryUAE; if (o.uni && U.focus) safe(() => U.focus(o.uni)); else if (o.emirate && U.emirate) safe(() => U.emirate(o.emirate)); else if (o.home && U.home) safe(() => U.home()); } return uaeOk() || (UL.want && !UL.failed); },
+  state: () => { const R = S.R, m = R ? majorOf(R.id) : null; return { view: ["home", "room", "profile", "unis"].find(v => $("#" + v) && !$("#" + v).hidden) || "home", mode: CV.mode, fac: CV.fac, room: R ? { id: R.id, major: (m && m.id) || null, name: R.room.major, faculty: (m && m.faculty) || null } : null, stamped: Object.keys(S.res).length, watching: watching() }; },
+  majors: () => Object.values(MAJ).map(m => ({ id: m.id, name: m.name, faculty: m.faculty, oneLine: m.oneLine || "" })), faculties: () => CAT.faculties.map(f => ({ id: f.id, name: f.name, color: f.color, n: (BY_FAC[f.id] || []).length })),
+  facultyOf: tryId => { const m = MAJ[tryId], f = m && FAC[m.faculty]; return f ? { id: f.id, name: f.name, color: f.color } : null; },
+};
 try { init(); } catch (err) { console.warn("Tryversity could not start:", err); const f = document.getElementById("fatal"); if (f) f.hidden = false; }
 })();

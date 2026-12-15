@@ -1,17 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tryversity</title>
-<meta name="claude:search" content="Tryversity is a prototype where high-school students try university before they choose it. They walk a 3D campus of 12 faculties, open any of 116 majors and go through four stations: meet the major, the year-by-year map, a hands-on task and real life. A team of five AI agents guides them, checks every reply and writes a profile for the student and the parents. Also known as a major explorer, career discovery or university taster. Fictional students only.">
+<meta name="claude:search" content="Tryversity is an independent student project where high-school students try university before they choose it. They explore 57 real UAE universities and 864 real bachelor programs on a 3D map, open any of 116 majors and go through four stations: meet the major, a real study plan, a hands-on task and real life. Dalil, the agent, turns the majors they tried into three real programs, reading official facts step by step, and every number opens the official page it came from. A Checker (code, not AI) checks every line, and a Mentor plays roles in the rooms. Offline Dalil runs on fixed rules. Also known as a major explorer, career discovery or university taster. Fictional students only.">
 <meta name="description" content="Try university before you choose it.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
-<link rel="stylesheet" href="team.css?v=5">
-<link rel="stylesheet" href="room.css?v=5">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='7' fill='%230a0f2a'/%3E%3Crect x='9' y='7' width='14' height='18' rx='3.5' fill='none' stroke='%2345e0ff' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='17' r='3.6' fill='%23ff5fb0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="team.css?v=8">
+<link rel="stylesheet" href="room.css?v=8">
+<link rel="stylesheet" href="learn.css?v=8">
+<link rel="stylesheet" href="depth.css?v=8">
+<link rel="stylesheet" href="facts-ui.css?v=8">
+<link rel="stylesheet" href="scout.css?v=8">
+<link rel="stylesheet" href="uae.css?v=8">
+<link rel="stylesheet" href="nav.css?v=8">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -20,24 +24,80 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="22" height="26" rx="5"/><circle cx="16" cy="18" r="6"/></svg>
     <span data-brand>Tryversity</span>
   </a>
+  <nav class="tn-links" id="tnLinks" aria-label="Main">
+    <ul>
+      <li><a href="#home" data-place="home"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span>Mission control</span></a></li>
+      <li><a href="#map" data-place="map"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5S9.4 5.9 12 3.5z"/></svg><span>UAE map</span></a></li>
+      <li><a href="#majors" data-place="majors"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg><span>Majors</span></a></li>
+      <li><a href="#universities" data-place="unis"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M6.5 11.5V16c1.6 1.6 3.5 2.4 5.5 2.4s3.9-.8 5.5-2.4v-4.5"/><path d="M21 9.5v5"/></svg><span>Universities</span></a></li>
+      <li><button type="button" data-place="dalil"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 5.3 5.3 2.2-5.3 2.2L12 18.5l-2.2-5.3L4.5 11l5.3-2.2z"/><path d="M18.5 17.5l.9 2.1 2.1.9-2.1.9-.9 2.1"/></svg><span>Dalil</span></button></li>
+      <li class="tn-fitli"><a href="#fit" data-place="fit"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg><span>My fit</span></a></li>
+    </ul>
+  </nav>
+  <div class="tn-search" role="search">
+    <label class="sr" for="tnFind">Search majors, faculties and universities</label>
+    <svg class="tn-fico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+    <input id="tnFind" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Search majors and universities" role="combobox" aria-expanded="false" aria-controls="tnRes" aria-autocomplete="list">
+    <div class="tn-res" id="tnRes" role="listbox" aria-label="Search results" hidden></div>
+  </div>
+  <a class="tn-fitm" href="#fit" data-place="fit" aria-label="My fit"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg><span>My fit</span></a>
   <div class="topright">
-    <div class="motionctl" id="motionCtl" role="radiogroup" aria-label="Motion">
-      <span class="mlab" aria-hidden="true">Motion</span>
-      <button type="button" role="radio" data-mlevel="full" aria-checked="false">Full</button><button type="button" role="radio" data-mlevel="calm" aria-checked="false">Calm</button><button type="button" role="radio" data-mlevel="off" aria-checked="false">Off</button>
-    </div>
-    <span class="chip" id="status" role="status">Practice mode: no AI</span>
+    <details class="setmenu" id="setMenu">
+      <summary aria-label="Settings: look and motion"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span class="setlab">Settings</span></summary>
+      <div class="setbody">
+        <!-- shown once, inside Settings, never over content: only when the device asks for less motion and nothing was chosen -->
+        <div class="mprompt" id="motionPrompt" role="region" aria-label="Motion" hidden>
+          <p>Reduced on this device</p>
+          <button type="button" class="mpfull" id="motionFull">Full motion</button>
+          <button type="button" class="mpx" id="motionKeep" aria-label="Keep animations reduced and close this">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+          </button>
+        </div>
+
+        <div class="motionctl tn-look" id="lookCtl" role="radiogroup" aria-label="Look">
+          <span class="mlab" aria-hidden="true">Look</span>
+          <button type="button" role="radio" data-look="dark" aria-checked="true">Space</button><button type="button" role="radio" data-look="light" aria-checked="false" tabindex="-1">Day</button>
+        </div>
+        <div class="motionctl" id="motionCtl" role="radiogroup" aria-label="Motion">
+          <span class="mlab" aria-hidden="true">Motion</span>
+          <button type="button" role="radio" data-mlevel="full" aria-checked="false">Full</button><button type="button" role="radio" data-mlevel="calm" aria-checked="false">Calm</button><button type="button" role="radio" data-mlevel="off" aria-checked="false">Off</button>
+        </div>
+        <span class="chip" id="status" role="status">Offline mode</span>
+      </div>
+    </details>
   </div>
 </header>
+<nav class="tn-crumbs" id="tnCrumbs" aria-label="Breadcrumb"><ol></ol></nav>
 
 <main id="main">
 <!-- ===== Home ===== -->
 <section id="home" class="view" aria-labelledby="homeTitle">
+  <section class="tn-mc" id="tnMc" aria-labelledby="tnMcH">
+    <div class="tn-hero">
+      <h2 class="tn-htitle" id="tnMcH"><span class="sr">Mission control: </span>Tryversity</h2>
+      <p class="tn-htag">Try university before you choose it.</p>
+      <p class="tn-hsub">Pick what you really like and want, by trying it first. Hands-on rooms for 116 majors, every UAE university on one map.</p>
+      <div class="tn-hbtns"><a class="btn primary big tn-hgo" href="#majors" data-place="majors">Try a major</a></div>
+    </div>
+    <ul class="tn-tiles">
+      <li><a class="tn-tile" href="#universities" data-place="unis" style="--tc: var(--cy, #45e0ff)"><span class="tn-tk">Universities</span><b class="tn-tn" data-count="unis">-</b><span class="tn-ts">in the UAE, from the data</span></a></li>
+      <li><a class="tn-tile" href="#universities" data-place="unis" style="--tc: var(--vi, #9a88ff)"><span class="tn-tk">Programs</span><b class="tn-tn" data-count="programs">-</b><span class="tn-ts">real bachelor degrees</span></a></li>
+      <li><a class="tn-tile" href="#majors" data-place="majors" style="--tc: var(--am, #ffb84d)"><span class="tn-tk">Majors</span><b class="tn-tn" data-count="majors">-</b><span class="tn-ts">to try before you choose</span></a></li>
+      <li><a class="tn-tile" href="#universities" data-place="unis" style="--tc: var(--gr, #6dffb0)"><span class="tn-tk">Sourced programs</span><b class="tn-tn" data-count="facts">-</b><span class="tn-ts" data-count-sub="facts">with facts from an official page</span></a></li>
+    </ul>
+    <div class="tn-acts">
+      <a class="tn-act" href="#map" data-place="map" style="--tc: var(--cy, #45e0ff)"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5S9.4 5.9 12 3.5z"/></svg><span><b>Fly over the UAE</b><small>Every university on a 3D map, emirate by emirate</small></span></a>
+      <a class="tn-act" href="#majors" data-place="majors" style="--tc: var(--am, #ffb84d)"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg><span><b>Try a major</b><small>Hands-on rooms, four stations each</small></span></a>
+      <button type="button" class="tn-act" data-place="dalil" style="--tc: var(--mg, #ff5fb0)"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 5.3 5.3 2.2-5.3 2.2L12 18.5l-2.2-5.3L4.5 11l5.3-2.2z"/><path d="M18.5 17.5l.9 2.1 2.1.9-2.1.9-.9 2.1"/></svg><span><b>Let Dalil pick 3 programs</b><small>Real programs, every number with its source</small></span></button>
+    </div>
+  </section>
   <div class="campus" id="hero">
     <div class="hero-head">
       <div class="hero-title">
         <p class="small mute mcount" id="mCount"></p>
         <h1 id="homeTitle" data-brand>Tryversity</h1>
         <p class="tagline" data-tagline>Try university before you choose it.</p>
+        <p class="purpose" data-purpose>Pick what you really like and want, by trying it first.</p>
       </div>
       <div class="hero-find">
         <div class="findwrap">
@@ -53,7 +113,7 @@
     <div class="hero-tools">
       <a class="howlink" href="#how">How it works</a>
       <div class="seg" id="viewSeg" role="group" aria-label="How to see the campus">
-        <button type="button" data-act="view" data-v="3d" aria-pressed="true">3D campus</button><button type="button" data-act="view" data-v="list" aria-pressed="false">List view</button>
+        <button type="button" data-act="view" data-v="uae" id="viewUae" aria-pressed="false" hidden>UAE universities</button><button type="button" data-act="view" data-v="3d" aria-pressed="true">Faculties</button><button type="button" data-act="view" data-v="list" aria-pressed="false">List view</button>
       </div>
     </div>
     <div class="cbody" id="cbody">
@@ -61,6 +121,10 @@
         <div class="c3" id="c3"></div>
         <p class="c3note small" id="c3note" hidden></p>
         <p class="c3help small mute">Drag to turn. Click a building, or use the arrow keys and Enter.</p>
+      </div>
+      <div class="cuae" id="cuae" hidden>
+        <div class="cuae-box" id="cuaeBox"></div>
+        <p class="small mute uni-note" id="cuaeNote"></p>
       </div>
       <div class="clist" id="clist" hidden>
         <p class="small mute listnote" id="listNote" hidden></p>
@@ -75,20 +139,14 @@
     <p class="sr" id="c3live" aria-live="polite"></p>
     <div class="hero-act">
       <div class="cta">
-        <button type="button" class="btn primary big" id="autoBtn" data-act="autopilot">Run the agent team <small id="autoSub">Watch 5 agents guide a made-up student, about 90 seconds</small></button>
+        <button type="button" class="btn primary big" id="madeUpBtn" data-act="made-up">Run Dalil on a made-up student <small>A fictional student who liked Nursing and Biology. Dalil finds 3 real programs</small></button>
         <button type="button" class="btn ghost big" data-act="watch">Watch Noor try 3 majors <small>Replay, no login, about 3 minutes</small></button>
-        <button type="button" class="btn big" data-act="try">Try the 3 deep labs <small id="trySub">Practice mode here: scripted replies</small></button>
+        <button type="button" class="btn big" data-act="try">Try the 3 deep labs <small id="trySub">Offline mode here: scripted replies</small></button>
         <button type="button" class="btn primary big" id="homeProfile" data-act="home-profile" hidden>See my profile</button>
+        <button type="button" class="btn big" id="homeScout" data-act="scout" hidden>Find my 3 programs <small>Dalil reads official facts for the majors you tried</small></button>
       </div>
       <p class="practice-line" hidden></p>
       <p class="fatal" id="fatal" hidden>Part of this page did not load. Please refresh.</p>
-    </div>
-    <div class="mprompt" id="motionPrompt" role="region" aria-label="Motion" hidden>
-      <p>Animations are reduced on this device</p>
-      <button type="button" class="btn small primary" id="motionFull">Turn on full motion</button>
-      <button type="button" class="mpx" id="motionKeep" aria-label="Keep animations reduced and close this">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-      </button>
     </div>
   </div>
 
@@ -96,13 +154,13 @@
     <div class="wrap">
       <div class="howhead">
         <h2 id="howTitle">How it works</h2>
-        <p>Students choose a degree at 17, often without ever doing the work. Tryversity lets them try it first, and an AI team studies what lights them up.</p>
+        <p>Students choose a degree at 17, often without ever doing the work. Tryversity lets them try it first, on real UAE programs, while a team of agents studies what lights them up.</p>
       </div>
       <ol class="howsteps">
-        <li><span class="hnum" aria-hidden="true">1</span><b>Walk the campus</b><span>12 faculties, 116 majors. Search, or light up majors by what you enjoy.</span></li>
-        <li><span class="hnum" aria-hidden="true">2</span><b>Open a major</b><span>See the whole path year by year, and where it leads.</span></li>
-        <li><span class="hnum" aria-hidden="true">3</span><b>Do the real work</b><span>Hands-on tools, while the AI plays the professor, the boss or the client.</span></li>
-        <li><span class="hnum" aria-hidden="true">4</span><b>Get your profile</b><span>What sparks you and what you are good at, for you and your parents.</span></li>
+        <li><span class="hnum" aria-hidden="true">1</span><b>Explore the map</b><span>57 UAE universities, 116 majors to try. Search, or light up majors by what you enjoy.</span></li>
+        <li><span class="hnum" aria-hidden="true">2</span><b>Open a real program</b><span>Its fee, entry bar and real study plan, each with the official page.</span></li>
+        <li><span class="hnum" aria-hidden="true">3</span><b>Do the real work</b><span>Hands-on tools, while the Mentor plays the professor, the boss or the client.</span></li>
+        <li><span class="hnum" aria-hidden="true">4</span><b>Get your profile</b><span>What sparks you, three real programs and your gap, for you and your parents.</span></li>
       </ol>
     </div>
   </section>
@@ -116,57 +174,46 @@
           <li><b>Quick path</b>, or pick any major on the campus: play a made-up student.</li>
           <li>Examine Omar's ankle with your hands and make the call. Dalil explains every underlined word.</li>
           <li>Open the notebook and the agent log: the time and cost of every AI call.</li>
-          <li>Type something worrying like "I feel like hurting myself" in Ask Dalil to see the Guard stop the session.</li>
+          <li>Type something worrying like "I feel like hurting myself" in your answer to the mentor to see the Guard stop the session.</li>
           <li>See the profile.</li>
         </ol>
         <p class="warnline">Please don't type real personal details.</p>
       </section>
       <section class="card team" aria-labelledby="tTitle">
-        <h2 id="tTitle">The AI team</h2>
+        <h2 id="tTitle">The team</h2>
         <ul>
-          <li><b>Mentor</b> plays the professor, the boss or the client, and reacts to what you do in the tools.</li>
-          <li><b>Observer</b> studies how you work and writes notes you can read.</li>
-          <li><b>Coach</b> gives one tip and a short retry.</li>
-          <li><b>Guide</b> is Dalil: it leads every step, explains every word and subject, answers your questions, and writes the profile for you and your parents.</li>
-          <li><b>Guard</b> checks every message in and out: privacy, safety, no labels, no made-up numbers or links.</li>
+          <li><b>Dalil</b> turns the majors you tried into 3 real programs: it counts, reads official facts, drops weak picks with a reason and hands back every source.</li>
+          <li><b>Checker</b> is code, not AI: it reads every line before you see it and stops any number that was not read from an official page.</li>
+          <li><b>Mentor</b> plays the professor, the boss or the client inside a room, and reacts to what you do in the tools.</li>
         </ul>
-        <p class="mute small">Measured signals come from code, not AI, so they are honest and auditable. The AI interprets them.</p>
+        <p class="mute small">Every number comes from code and checked facts, so anyone can audit them. Offline, Dalil runs on fixed rules and says so.</p>
       </section>
     </div>
     <section class="strip" aria-labelledby="sTitle4">
       <h2 id="sTitle4">Every room has 4 stations</h2>
       <ol class="months four">
         <li><b>1 Meet the major</b><span>A one-minute explainer: what the work really is.</span></li>
-        <li><b>2 The map</b><span>The subjects year by year, and where they lead.</span></li>
-        <li><b>3 Try the work</b><span>Hands-on tools, with the AI as your mentor.</span></li>
+        <li><b>2 The plan</b><span>A real program's study plan, course by course, from its official page.</span></li>
+        <li><b>3 Learn and try</b><span>Four 90-second missions from real first-year courses, then the hands-on task with the AI as your mentor.</span></li>
         <li><b>4 Real life</b><span>A real day, and how it felt to you.</span></li>
       </ol>
     </section>
     <section class="strip" aria-labelledby="mTitle">
-      <h2 id="mTitle">3 months</h2>
-      <ol class="months">
-        <li><b>Month 1: Taste</b><span>Short real tasks in 6 majors or more. Here you can try any of them.</span></li>
-        <li><b>Month 2: Go deeper</b><span>Your top 2 or 3, with longer tasks.</span></li>
-        <li><b>Month 3: Prove it</b><span>One real project, then the profile.</span></li>
-      </ol>
+      <h2 id="mTitle">The full program</h2>
+      <ol class="months four" id="progList"></ol>
+      <p class="small mute" id="progNote"></p>
     </section>
-    <section class="strip" aria-labelledby="bTitle">
-      <h2 id="bTitle">Built for minors</h2>
-      <ul class="minors">
-        <li>A parent says yes first.</li>
-        <li>You see every note the AI writes.</li>
-        <li>No name, school, photos or grades.</li>
-        <li>Nothing sold, nothing kept. This demo stores nothing: closing the tab deletes everything.</li>
-        <li>Fictional students only.</li>
-      </ul>
-    </section>
+    <details class="strip dp-glance" id="dGlance" open>
+      <summary><span class="dp-gsum"><b>The UAE at a glance</b><span class="small mute">Counted from the real university data.</span></span></summary>
+      <div id="dGlanceBody"></div>
+    </details>
   </div>
 </section>
 
 <!-- ===== Room (Watch and Try) ===== -->
 <section id="room" class="view wrap" hidden aria-labelledby="roomName">
   <div class="replaybar" id="replaybar" hidden>
-    <p>Replay: Noor is a fictional student. Scripted, no AI call. To see the AI live, use <button type="button" class="btn small" data-act="try">Try it yourself</button></p>
+    <p>Replay: Noor is a fictional student. Every step is scripted. To see the AI live, use <button type="button" class="btn small" data-act="try">Try it yourself</button></p>
     <div class="rpc">
       <button type="button" class="btn small" id="rpPlay" data-act="rp-play">Pause</button>
       <button type="button" class="btn small" data-act="rp-next">Next step</button>
@@ -176,21 +223,21 @@
   </div>
   <div class="roombar">
     <div class="pass" id="pass" aria-label="Visitor pass">
-      <span class="pl">Visitor pass</span>
+      <span class="pl" hidden>Visitor pass</span>
       <ol class="stamps"></ol>
     </div>
-    <div class="rtitle"><span id="roomStep" class="mute small">Room 1 of 3</span><h2 id="roomName">Clinic, Medicine</h2></div>
-    <button type="button" class="bts" id="btsBtn" data-act="bts" aria-pressed="false" title="Show the notebook, the agent log and the AI team">
-      <span class="bts-dots" aria-hidden="true"><i data-v="mentor"></i><i data-v="guard"></i><i data-v="observer"></i><i data-v="coach"></i><i data-v="guide"></i></span>
-      <span class="bts-lab">Behind the scenes</span>
+    <div class="rtitle"><span id="roomStep" hidden>Room 1 of 3</span><h2 id="roomName">Clinic, Medicine</h2><div id="uniCtx" class="unihead" hidden></div></div>
+    <button type="button" class="bts" id="btsBtn" data-act="bts" aria-pressed="false" aria-label="Agents: behind the scenes" title="Behind the scenes: the notebook, the agent log and the agent team">
+      <span class="bts-dots" aria-hidden="true"><i data-v="guide"></i><i data-v="guard"></i><i data-v="mentor"></i></span>
+      <span class="bts-lab">Agents</span>
     </button>
-    <p class="timer"><span class="mute small">Time in room</span> <b id="timer">0:00</b></p>
+    <p class="timer" role="timer" aria-label="Time in room" title="Time in room"><b id="timer">0:00</b></p>
   </div>
   <nav class="stepper" id="stepper" aria-label="Stations in this room">
     <ol>
       <li><button type="button" class="step" data-act="st" data-v="0"><span class="snum" aria-hidden="true">1</span><span class="slab">Meet the major</span><span class="sst sr"></span></button></li>
-      <li><button type="button" class="step" data-act="st" data-v="1"><span class="snum" aria-hidden="true">2</span><span class="slab">The map</span><span class="sst sr"></span></button></li>
-      <li><button type="button" class="step" data-act="st" data-v="2"><span class="snum" aria-hidden="true">3</span><span class="slab">Try the work</span><span class="sst sr"></span></button></li>
+      <li><button type="button" class="step" data-act="st" data-v="1"><span class="snum" aria-hidden="true">2</span><span class="slab">Study plan</span><span class="sst sr"></span></button></li>
+      <li><button type="button" class="step" data-act="st" data-v="2"><span class="snum" aria-hidden="true">3</span><span class="slab">Learn and try</span><span class="sst sr"></span></button></li>
       <li><button type="button" class="step" data-act="st" data-v="3"><span class="snum" aria-hidden="true">4</span><span class="slab">Real life</span><span class="sst sr"></span></button></li>
     </ol>
   </nav>
@@ -205,10 +252,11 @@
       <section class="station" id="st0" aria-labelledby="st0h">
         <h3 class="sthead" id="st0h" tabindex="-1"><span class="snum" aria-hidden="true">1</span> Meet the major</h3>
         <figure class="ex" id="ex">
-          <h4 class="extitle" id="exTitle"></h4>
+          <h4 class="extitle" id="exTitle" hidden></h4>
           <div class="xstage">
             <svg class="xsvg" id="xSvg" viewBox="0 0 640 360" role="img" aria-label="Explainer"></svg>
             <span class="xlabel">Explainer made for Tryversity</span>
+            <button type="button" class="xposter" id="xPoster" data-act="ex-play" aria-label="Play the explainer"><span class="xpbig" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></button>
           </div>
           <figcaption class="xcap" id="xCap" tabindex="-1" aria-live="polite"></figcaption>
           <div class="xctl">
@@ -221,14 +269,19 @@
           <ol class="xtx" id="xTx" hidden></ol>
           <p class="small mute" id="xWatched"></p>
         </figure>
-        <div class="stnext"><button type="button" class="btn primary" data-act="st" data-v="1">Next: the map</button></div>
+        <div class="stnext"><button type="button" class="btn primary" data-act="st" data-v="1">Next: the study plan</button></div>
       </section>
 
       <!-- Station 2: The map -->
       <section class="station" id="st1" aria-labelledby="st1h" hidden>
-        <h3 class="sthead" id="st1h" tabindex="-1"><span class="snum" aria-hidden="true">2</span> The map</h3>
+        <h3 class="sthead" id="st1h" tabindex="-1"><span class="snum" aria-hidden="true">2</span> Study plan</h3>
         <h4 class="maptitle" id="mapTitle"></h4>
         <p id="mapSpan"></p>
+        <div id="uniCtx2" class="unimap" hidden></div>
+        <div id="realPlan" class="realplan" hidden></div>
+        <section class="dp-weekwrap" id="dWeek" hidden aria-label="A week in first year"></section>
+        <details class="maptyp only" id="mapTyp" open>
+        <summary>Typical subjects of the major, not this program's plan</summary>
         <p class="typical small">A typical program. Names and years vary by university.</p>
         <div class="mapblock"><h5>What to focus on at school</h5><ul class="pills" id="mapSchool"></ul></div>
         <p class="small mute maphelp" id="mapHelp">Tap a subject to see what it is, what you actually do in it and a sample question.</p>
@@ -248,19 +301,20 @@
         </section>
         <div class="mapblock"><h5>After graduation</h5><ul class="steps" id="mapAfter"></ul></div>
         <div class="mapblock"><h5>Where it leads</h5><ul class="pills" id="mapCareers"></ul></div>
+        </details>
         <aside class="neighbor" id="neighbor" hidden aria-labelledby="nbH">
           <h5 id="nbH">Next door: Architecture</h5>
           <p><b id="nbYears"></b>. It sits between design and engineering.</p>
           <ul class="pills" id="nbSubs"></ul>
           <button type="button" class="btn small" data-act="explain" data-k="a:arch">Explain Architecture (Dalil)</button>
         </aside>
-        <p class="mapcount" id="mapCount" aria-live="polite"></p>
         <div class="stnext"><button type="button" class="btn primary" data-act="st" data-v="2">Next: try the work</button></div>
       </section>
 
       <!-- Station 3: Try the work -->
       <section class="station" id="st2" aria-labelledby="st2h" hidden>
-        <h3 class="sthead" id="st2h" tabindex="-1"><span class="snum" aria-hidden="true">3</span> Try the work</h3>
+        <h3 class="sthead" id="st2h" tabindex="-1"><span class="snum" aria-hidden="true">3</span> <span class="sttxt">Learn and try</span></h3>
+        <div class="learn" id="learn" hidden></div>
         <div class="talk">
           <span class="avatar" id="avatar" aria-hidden="true"></span>
           <div class="tmain">
@@ -287,6 +341,7 @@
           <p class="practice-line small" hidden></p>
         </div>
         <div class="after" id="after" hidden>
+          <section class="card dp-judge" id="dJudge" hidden aria-label="Judge your own work first"></section>
           <section class="result" id="result" aria-labelledby="resH">
             <svg class="rtick" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M18 33l9 9 19-20"/></svg>
             <div class="rbody">
@@ -309,6 +364,7 @@
       <section class="station" id="st3" aria-labelledby="st3h" hidden>
         <h3 class="sthead" id="st3h" tabindex="-1"><span class="snum" aria-hidden="true">4</span> Real life</h3>
         <section class="card realday" id="realday"><h4 id="rdTitle">A real day</h4><ul id="rdList"></ul><p id="rdPath" class="mute"></p></section>
+        <div class="dp-real" id="dReal" hidden></div>
         <section class="card realnext" id="realNext" hidden aria-labelledby="rnH">
           <h4 id="rnH">Where it leads</h4><ul class="pills" id="rnCareers"></ul>
           <div id="rnDoorsWrap"><h4>Next door</h4><p class="small mute">Majors close to this one. A door takes you to its building on the campus.</p><ul class="doors" id="rnDoors"></ul></div>
@@ -338,7 +394,7 @@
       <section class="dalil" id="dalil" aria-labelledby="dalilH">
         <div class="dhead">
           <span class="davatar" aria-hidden="true">D</span>
-          <div class="dname"><b id="dalilH">Dalil</b><span class="small mute dsub">Your guide (AI) · <span id="dalilFor"></span></span></div>
+          <div class="dname"><b id="dalilH">Dalil</b><span class="small mute dsub"><span id="dalilKind">Your guide</span> · <span id="dalilFor"></span></span></div>
           <button type="button" class="btn small dread" data-act="read" aria-pressed="false">Read aloud: off</button>
           <button type="button" class="btn small dtoggle" id="dToggle" data-act="dalil-toggle" aria-expanded="false" aria-controls="dalil">Close</button>
         </div>
@@ -350,12 +406,7 @@
             <p class="dtodo"><b>What to do now:</b> <span id="dTodo"></span></p>
           </div>
           <ol class="dlog" id="dalilLog" role="log" aria-live="polite" aria-label="Dalil's answers"></ol>
-          <form class="dask" id="dalilAsk" autocomplete="off">
-            <label for="dq">Ask Dalil anything about this major</label>
-            <div class="dqrow"><input id="dq" type="text" maxlength="300" dir="auto" placeholder="For example: is there a lot of maths?"><button type="submit" class="btn primary" id="dqSend">Ask</button></div>
-          </form>
-          <div class="chips dsugg" id="dalilSugg" role="group" aria-label="Suggested questions"></div>
-          <p class="small mute">Dalil never asks for personal details. Programs differ, so answers stay general.</p>
+          <p class="small mute">Dalil never asks for personal details. Real fees and entry bars sit on the program card, each with its official page.</p>
         </div>
       </section>
       <div class="nb" id="nb">
@@ -364,7 +415,7 @@
           <button type="button" class="tab" role="tab" id="tabLog" aria-controls="pLog" aria-selected="false" data-act="tab" data-v="log">Agent log <span id="logN"></span></button>
         </div>
         <div class="panel" id="pNb" role="tabpanel" aria-labelledby="tabNb">
-          <h3>The Observer's notebook</h3>
+          <h3>Your notebook</h3>
           <p class="small mute">Live signals, measured by code</p>
           <dl class="sigs" id="sigs"></dl>
           <ol class="notes" id="notes" aria-live="polite"></ol>
@@ -377,7 +428,15 @@
       </div>
     </aside>
   </div>
-  <button type="button" class="dfab" id="dalilFab" data-act="dalil-toggle" aria-expanded="false" aria-controls="dalil"><span class="davatar" aria-hidden="true">D</span><span>Ask Dalil</span></button>
+  <button type="button" class="dfab" id="dalilFab" data-act="dalil-toggle" aria-expanded="false" aria-controls="dalil"><span class="davatar" aria-hidden="true">D</span><span>Dalil explains</span></button>
+</section>
+
+<!-- ===== Universities (nav.js mounts unis.js here) ===== -->
+<section id="unis" class="view wrap" hidden aria-labelledby="unisH">
+  <div class="tn-uhead">
+    <h1 id="unisH" tabindex="-1">Universities</h1>
+  </div>
+  <div class="tn-umount" id="unisMount"><p class="tn-wait small mute" role="status">Loading the universities...</p></div>
 </section>
 
 <!-- ===== Profile ===== -->
@@ -395,25 +454,28 @@
       <h2 id="chH">Spark × Skill</h2>
       <div class="chart" id="chart"></div>
       <details class="how"><summary>How we measure</summary>
-        <p>Skill = (quality - 1) / 4 x 100. Quality (1 to 5) comes from the Observer, or in practice mode from the rules: the two key ideas reached with the tools, plus a correct retry.</p>
+        <p>Skill = (quality - 1) / 4 x 100. Quality (1 to 5) comes from fixed rules: the two key ideas reached with the tools, plus a correct retry.</p>
         <p>Spark = 50% your energy rating + 20% wanting more + 15% curiosity + 15% effort. Curiosity is the average of three parts: questions asked (up to 2), subjects opened on the map (up to 4) and the share of the explainer you watched. Effort is words written plus tool actions, compared with your own average across rooms.</p>
-        <p>Both run from 0 to 100, and 60 splits the quadrants. What you explored counts questions to Dalil, Explain taps and questions to the mentor, plus subjects opened and seconds of explainer actually played. Code measures every signal, so anyone can check them.</p>
+        <p>Both run from 0 to 100, and 60 splits the quadrants. What you explored counts Explain taps and questions to the mentor, plus subjects opened and seconds of explainer actually played. Code measures every signal, so anyone can check them.</p>
       </details>
     </section>
     <div class="stack">
       <section class="card fit" id="pfFit"></section>
       <section class="card" aria-labelledby="mjH"><h2 id="mjH">Majors to explore next</h2><ol class="majors" id="pfMajors"></ol></section>
     </div>
+    <section class="card span2 pflearn" id="pfLearn" aria-labelledby="plH" hidden></section>
+    <section class="card span2 pfuae" id="pfUae" aria-labelledby="puH" hidden></section>
     <section class="card span2" aria-labelledby="evH"><h2 id="evH">Evidence per room</h2><div class="evidence" id="pfRooms"></div></section>
     <section class="card span2" aria-labelledby="exH"><h2 id="exH">What you explored</h2><div id="pfExplored"></div></section>
     <section class="card" aria-labelledby="shH"><h2 id="shH">Interest shape</h2><p class="small mute">Relative to your strongest side.</p><div class="bars" id="bars"></div></section>
     <section class="card" aria-labelledby="m2H"><h2 id="m2H">Month 2 plan</h2><ul id="pfM2"></ul><h2>Study now</h2><ul id="pfStudy"></ul></section>
     <section class="card span2 honest"><p id="pfHonest"></p></section>
-    <section class="card" aria-labelledby="scH"><h2 id="scH">What a school sees</h2><p class="small mute">Sample class, fictional. No names.</p><p>Grade 12B, 24 students: strongest sparks</p><div class="bars" id="school"></div></section>
-    <details class="card logcard"><summary><h2>Agent log</h2> <span class="mute small">time and cost of every AI call</span></summary><div class="logbox"><ol class="rows"></ol><p class="totals"></p></div></details>
+    <section class="card span2 pfplan" id="pfPlan" aria-labelledby="ppH" hidden></section>
+    <details class="card span2 logcard"><summary><h2>Agent log</h2> <span class="mute small">time and cost of every AI call</span></summary><div class="logbox"><ol class="rows"></ol><p class="totals"></p></div></details>
   </div>
   <div class="actions">
     <button type="button" class="btn primary" data-act="copy">Copy profile</button>
+    <button type="button" class="btn" data-act="print" id="pfPrint">Print my report</button>
     <button type="button" class="btn" data-act="delete">Delete everything</button>
     <button type="button" class="btn" id="pfMore" data-act="campus" hidden>Try another major</button>
     <button type="button" class="btn" data-act="again">Start over</button>
@@ -422,19 +484,55 @@
 </main>
 
 <footer class="foot">
-  <p>Prototype for the Dubai Create AI Agents Championship, Best Youth AI Agent. Fictional students. Nothing is sold.</p>
-  <p>This page stores nothing. Closing the tab deletes everything.</p>
-  <p class="small">Every program is a typical program; names and years vary by university. 3D campus drawn with three.js r187 (MIT licence), vendored from the official npm package.</p>
+  <p class="small req">Independent student project. Not affiliated with or endorsed by any university. Buildings are simplified models. Facts come from official pages, checked on <span data-uae-date>2026-12-13</span>. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a></p>
+  <p class="small"><button type="button" class="linkbtn footbtn" data-act="about">About and sources</button></p>
   <p id="pubLink" hidden></p>
 </footer>
+
+<!-- ===== About and sources (v7: the one place for privacy, storage, licences, credits and the notes about minors) ===== -->
+<dialog id="about" aria-labelledby="abTitle">
+  <div class="dlg about">
+    <div class="abhead"><h2 id="abTitle">About and sources</h2><button type="button" class="btn small" data-act="about-close">Close</button></div>
+    <section aria-labelledby="abMinors">
+      <h3 id="abMinors">Built for minors</h3>
+      <ul class="minors">
+        <li>A parent says yes first.</li>
+        <li>You see every note the agents write.</li>
+        <li>No name, school, photos, grades or location.</li>
+        <li>Nothing sold, nothing kept.</li>
+        <li>Fictional students only.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="abPriv">
+      <h3 id="abPriv">Privacy and storage</h3>
+      <p>This page stores nothing on a server. Your answers stay in this tab and closing the tab deletes everything. The only thing kept is whether "Agents" is switched on, in this tab's session storage. Fonts are the ones already on your device, so nothing loads from another site.</p>
+      <p>Offline mode runs scripted replies on this page. Live AI runs only in the Claude version, on your own Claude account, after Claude asks you to allow it.</p>
+    </section>
+    <section aria-labelledby="abData">
+      <h3 id="abData">Where the facts come from</h3>
+      <p>The rooms are typical tasters of each major, not a real course. University programs, credit hours and years come from each university's official page, checked on <span data-uae-date>2026-12-13</span>. A number nobody read on an official page is left out and the page links to the official source.</p>
+      <p>Independent student project. Not affiliated with or endorsed by any university. No logos or copied page text. Buildings are simplified models.</p>
+      <details class="sc-sheet" id="aboutFacts"><summary>How these facts were made</summary><div class="sc-factsbox"></div></details>
+    </section>
+    <section aria-labelledby="abLic">
+      <h3 id="abLic">Licences and credits</h3>
+      <ul class="ablist">
+        <li>Map, campus layouts and place names: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a>, under the Open Database License.</li>
+        <li>3D drawn with three.js r187 (MIT licence), vendored from the official npm package.</li>
+        <li>Fonts: Inter and Outfit, kept inside the app under an open licence. No request leaves the page for them.</li>
+        <li>Made for the Dubai Create AI Agents Championship, Best Youth AI Agent.</li>
+      </ul>
+    </section>
+  </div>
+</dialog>
 
 <!-- ===== Before you start ===== -->
 <dialog id="consent" aria-labelledby="cTitle">
   <div class="dlg">
     <h2 id="cTitle">Before you start</h2>
     <p id="cQuick" class="quickline" hidden>Quick path: you start in the Clinic at station 3, the hands-on exam. You can go back to stations 1 and 2 at any time.</p>
-    <p>In the real program, a parent or guardian approves first. In this demo that step is shown, not real.</p>
-    <p class="approval">Parent approval: <b>approved (demo)</b></p>
+    <p>In the real program, a parent or guardian approves first. Here that step is only shown.</p>
+    <p class="approval">Parent approval: <b>approved (example)</b></p>
     <p>What the AI notes: what you type and do in the tools, time in each room, how you rate your energy. Never: your name, school, photos or location. You see every note.</p>
     <p id="cLive" class="mute"></p>
     <p id="cMajor" class="quickline" hidden></p>
@@ -459,24 +557,54 @@
 </dialog>
 
 <p id="termHint" hidden>Dalil explains this word.</p>
+<!-- one clear way into Dalil, visible without scrolling on a phone: on the landing, and in a room once a major was tried -->
+<button type="button" class="dalil-go" id="dalilGo" data-act="dalil-go" hidden><span class="davatar" aria-hidden="true">D</span><span>Let Dalil pick 3 programs<small>For a made-up student who liked Nursing</small></span></button>
+<nav class="tn-tabs" id="tnTabs" aria-label="Main, short">
+  <a href="#home" data-place="home"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg><span>Home</span></a>
+  <a href="#map" data-place="map"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.3 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.3-3.8-8.5S9.4 5.9 12 3.5z"/></svg><span>Map</span></a>
+  <a href="#majors" data-place="majors"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg><span>Majors</span></a>
+  <a href="#universities" data-place="unis"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 5l9 4.5-9 4.5z"/><path d="M6.5 11.5V16c1.6 1.6 3.5 2.4 5.5 2.4s3.9-.8 5.5-2.4v-4.5"/><path d="M21 9.5v5"/></svg><span>Universities</span></a>
+  <button type="button" data-place="dalil"><svg class="tn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.2 5.3 5.3 2.2-5.3 2.2L12 18.5l-2.2-5.3L4.5 11l5.3-2.2z"/><path d="M18.5 17.5l.9 2.1 2.1.9-2.1.9-.9 2.1"/></svg><span>Dalil</span></button>
+</nav>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="majors/index.js?v=5"></script>
-<script src="majors/health.js?v=5"></script>
-<script src="majors/engineering.js?v=5"></script>
-<script src="majors/computing.js?v=5"></script>
-<script src="majors/sciences.js?v=5"></script>
-<script src="majors/business.js?v=5"></script>
-<script src="majors/design.js?v=5"></script>
-<script src="majors/arts.js?v=5"></script>
-<script src="majors/law.js?v=5"></script>
-<script src="majors/social.js?v=5"></script>
-<script src="majors/education.js?v=5"></script>
-<script src="majors/environment.js?v=5"></script>
-<script src="majors/services.js?v=5"></script>
-<script src="content.js?v=5"></script>
-<script src="hero.js?v=5"></script>
-<script src="app.js?v=5"></script>
-<script type="module" src="campus.js?v=5"></script>
-<script type="module" src="rooms3d.js?v=5"></script>
+<script src="majors/index.js?v=8"></script>
+<script src="majors/health.js?v=8"></script>
+<script src="majors/engineering.js?v=8"></script>
+<script src="majors/computing.js?v=8"></script>
+<script src="majors/sciences.js?v=8"></script>
+<script src="majors/business.js?v=8"></script>
+<script src="majors/design.js?v=8"></script>
+<script src="majors/arts.js?v=8"></script>
+<script src="majors/law.js?v=8"></script>
+<script src="majors/social.js?v=8"></script>
+<script src="majors/education.js?v=8"></script>
+<script src="majors/environment.js?v=8"></script>
+<script src="majors/services.js?v=8"></script>
+<script src="content.js?v=8"></script>
+<script src="learn/health.js?v=8"></script>
+<script src="learn/engineering.js?v=8"></script>
+<script src="learn/computing.js?v=8"></script>
+<script src="learn/sciences.js?v=8"></script>
+<script src="learn/business.js?v=8"></script>
+<script src="learn/design.js?v=8"></script>
+<script src="learn/arts.js?v=8"></script>
+<script src="learn/law.js?v=8"></script>
+<script src="learn/social.js?v=8"></script>
+<script src="learn/education.js?v=8"></script>
+<script src="learn/environment.js?v=8"></script>
+<script src="learn/services.js?v=8"></script>
+<script src="learn.js?v=8"></script>
+<script src="facts-ui.js?v=8"></script>
+<script src="scout.js?v=8"></script>
+<script src="years-index.js?v=8"></script>
+<script src="depth.js?v=8"></script>
+<!-- v6: the UAE map files load after the page is usable (app.js reads this list). uae3d.js loads uae/country.js and
+     uae/campus-index.js itself; uae-campus.js loads uae-campus.css and uae/campus/<id>.js only when a campus is opened. -->
+<script type="application/json" id="uaeFiles">{"data":"uae/data.js?v=8","map":"uae3d.js?v=8","buildings":"uae-buildings.js?v=8","campus":"uae-campus.js?v=8"}</script>
+<script src="hero.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script src="nav.js?v=8"></script>
+<script type="module" src="campus.js?v=8"></script>
+<script type="module" src="rooms3d.js?v=8"></script>
 </body>
 </html>

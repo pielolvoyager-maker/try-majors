@@ -1,0 +1,338 @@
+/* Tryversity v6: the UAE map (uae3d.js). Every class starts with "uae-". Third pass: the site's own tokens (style.css),
+   with the same values as fallbacks so the map also looks right on a page without them (dev/uae-test.html). */
+.uae{--u-field:var(--field,#0d4b4b);--u-bg:var(--bg,#f4efe4);--u-card:var(--card,#fffdf8);--u-soft:var(--soft,#ece6d8);--u-line:var(--line,#dcd3c1);
+  --u-text:var(--text,#142525);--u-mute:var(--mute,#4a5f5c);--u-acc:var(--accent,#d4f25b);--u-on-acc:var(--on-accent,#0b2f2f);
+  --u-shadow:var(--shadow,0 1px 2px rgb(20 40 40/.06),0 12px 32px rgb(13 75 75/.08));--u-head:var(--head,"Outfit","Segoe UI",system-ui,-apple-system,sans-serif);--u-body:var(--body,"Inter","Segoe UI",system-ui,-apple-system,sans-serif);
+  --u-halo:rgb(244 239 228/.92);--u-lab:rgb(255 253 248/.94);
+  position:relative;height:clamp(600px,86vh,1040px);border-radius:22px;overflow:hidden;background:var(--u-bg);color:var(--u-text);font:400 15px/1.45 var(--u-body);isolation:isolate}
+.uae.uae-dark{--u-field:var(--field,#0b3434);--u-bg:var(--bg,#091414);--u-card:var(--card,#0f1f1f);--u-soft:var(--soft,#172d2c);--u-line:var(--line,#2a4441);
+  --u-text:var(--text,#e7eee9);--u-mute:var(--mute,#a3b8b2);--u-shadow:var(--shadow,0 1px 2px rgb(0 0 0/.4),0 12px 32px rgb(0 0 0/.3));--u-halo:rgb(9 20 20/.9);--u-lab:rgb(15 31 31/.94)}
+.uae *{box-sizing:border-box}
+.uae-stage{position:absolute;inset:0}
+.uae-cv{display:block;width:100%;height:100%;outline:none;touch-action:none;cursor:grab}
+.uae-cv:active{cursor:grabbing}
+.uae-cv:focus-visible{box-shadow:inset 0 0 0 3px var(--u-acc)}
+.uae-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2;font-family:var(--u-head)}
+.uae-leads{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.uae-leads line{stroke:var(--u-text);stroke-opacity:.45;stroke-width:1.2}
+.uae-leads line.uae-gl{stroke-dasharray:2 3}
+/* labels: built like the site's chips */
+.uae-lab{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none;margin:0;font-family:var(--u-head);letter-spacing:0;text-transform:none;transition:opacity .2s ease,background-color .2s,border-color .2s,box-shadow .2s;will-change:transform}
+.uae-off{opacity:0!important;pointer-events:none!important}
+.uae-n{display:inline-grid;place-items:center;flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--u-acc);color:var(--u-on-acc);font:700 13px/1 var(--u-head);font-variant-numeric:tabular-nums}
+.uae-elab,.uae-grp,.uae-city{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 12px 4px 5px;border-radius:999px;border:1.5px solid var(--u-line);background:var(--u-lab);color:var(--u-text);font:700 14px/1.1 var(--u-head);box-shadow:0 1px 2px rgb(20 40 40/.08),0 4px 14px rgb(13 75 75/.12)}
+.uae-elab b,.uae-grp i,.uae-city i{font:inherit;font-style:normal}
+.uae-elab:not(:has(.uae-n)),.uae-city:not(:has(.uae-n)){padding-left:12px}
+.uae-elab:hover,.uae-grp:hover,.uae-city:hover,.uae-ulab:hover{border-color:var(--u-mute)}
+.uae-elab.uae-on,.uae-ulab.uae-on{background:var(--u-acc);border-color:var(--u-acc);color:var(--u-on-acc)}
+.uae-elab.uae-on .uae-n{background:var(--u-on-acc);color:var(--u-acc)}
+.uae-city{min-height:30px;font-size:13px;padding-right:10px}
+.uae-city .uae-n{min-width:21px;height:21px;font-size:12px}
+.uae-zoomed .uae-city{background:none;border-color:transparent;box-shadow:none;padding:0;min-height:0;color:var(--u-text);font:700 14px/1 var(--u-head);text-shadow:0 0 3px var(--u-halo),0 0 8px var(--u-halo)}
+.uae-zoomed .uae-city .uae-n{display:none}
+.uae-zoomed .uae-city.uae-cap{font-size:16px}
+.uae-sea{pointer-events:none;cursor:default;color:var(--u-mute);opacity:.85;font:italic 400 13px/1 var(--u-body);letter-spacing:.02em}
+.uae-dark .uae-sea{opacity:.7}
+.uae-place{pointer-events:none;cursor:default;color:var(--u-text);font:500 12px/1 var(--u-body);text-shadow:0 0 3px var(--u-halo),0 0 7px var(--u-halo);opacity:.9}
+.uae-place.uae-pk-city{font:700 14px/1 var(--u-head)}
+.uae-place.uae-pk-town{font:600 13px/1 var(--u-body)}
+.uae-place.uae-pk-village{font-size:11.5px;color:var(--u-mute)}
+/* university pills: the full name and the number of majors */
+.uae-ulab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:210px;padding:6px 11px 7px;border-radius:12px;border:1.5px solid var(--u-line);background:var(--u-lab);color:var(--u-text);box-shadow:0 1px 2px rgb(20 40 40/.08),0 6px 16px rgb(13 75 75/.14);font:700 13px/1.18 var(--u-head);white-space:normal;text-align:left}
+.uae-ulab b{font:inherit;display:block;text-wrap:balance}
+.uae-ulab small{font:500 11.5px/1.2 var(--u-body);color:var(--u-mute)}
+.uae-ulab.uae-on small{color:var(--u-on-acc)}
+.uae-ulab.uae-on{z-index:3}
+.uae-ulab.uae-litlab{border-color:var(--u-acc);box-shadow:0 0 0 3px var(--u-acc),0 6px 18px rgb(13 75 75/.2)}
+.uae-lighting .uae-ulab.uae-dimlab:not(.uae-on){opacity:.55}
+.uae-grp.uae-litlab{border-color:var(--u-acc);box-shadow:0 0 0 3px var(--u-acc),0 4px 14px rgb(13 75 75/.16)}
+.uae-lighting .uae-grp:not(.uae-litlab){opacity:.6}
+.uae-lab:focus-visible{outline:3px solid var(--u-acc);outline-offset:2px}
+/* breadcrumb and controls: the site's chips and round buttons */
+.uae-crumb{position:absolute;left:14px;top:14px;z-index:3;display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 28px)}
+.uae-crumb button,.uae-crumb span{min-height:36px;padding:6px 14px;border-radius:999px;border:2px solid var(--u-line);background:var(--u-card);color:var(--u-text);font:600 14px/1 var(--u-body);box-shadow:var(--u-shadow);cursor:pointer;display:inline-flex;align-items:center}
+.uae-crumb>*+*::before{content:"\203A";margin-right:7px;opacity:.5}
+.uae-crumb button:hover{border-color:var(--u-mute)}
+.uae-crumb span{cursor:default;background:var(--u-acc);border-color:var(--u-acc);color:var(--u-on-acc);max-width:min(46vw,420px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:20px}
+.uae-hud{position:absolute;left:14px;bottom:14px;z-index:3;display:flex;gap:8px}
+.uae-hbtn{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--u-line);background:var(--u-card);color:var(--u-text);box-shadow:var(--u-shadow);cursor:pointer;transition:border-color .2s,background-color .2s}
+.uae-hbtn:hover{border-color:var(--u-mute)}
+.uae-hbtn:active{background:var(--u-soft)}
+.uae-hico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.uae-hbtn:focus-visible,.uae-crumb button:focus-visible,.uae-panel button:focus-visible,.uae-panel a:focus-visible,.uae-input:focus-visible,.uae-panel summary:focus-visible{outline:3px solid var(--u-acc);outline-offset:2px}
+.uae-hint{position:absolute;left:180px;bottom:20px;z-index:3;margin:0;padding:6px 12px;border-radius:999px;background:var(--u-card);border:1px solid var(--u-line);font:500 13px/1.2 var(--u-body);color:var(--u-mute);pointer-events:none;box-shadow:var(--u-shadow)}
+/* panel: the site's card */
+.uae-panel{position:absolute;z-index:4;top:14px;right:14px;bottom:14px;width:380px;display:flex;flex-direction:column;border-radius:18px;background:var(--u-card);border:1px solid var(--u-line);box-shadow:var(--u-shadow),0 18px 40px rgb(13 40 50/.12);overflow:hidden}
+.uae-dark .uae-panel{box-shadow:var(--u-shadow)}
+.uae-grab{display:none}
+.uae-find{padding:16px 18px 10px;border-bottom:1px solid var(--u-line)}
+.uae-flab{display:block;font:700 19px/1.2 var(--u-head);margin:0 0 8px}
+.uae-fwrap{position:relative;display:flex;align-items:center}
+.uae-fico{position:absolute;left:12px;width:18px;height:18px;fill:none;stroke:var(--u-mute);stroke-width:2.2;stroke-linecap:round;pointer-events:none}
+.uae-input{flex:1;min-width:0;height:48px;padding:0 74px 0 40px;border-radius:14px;border:2px solid var(--u-line);background:var(--u-card);color:var(--u-text);font:500 16px var(--u-body)}
+.uae-input:focus{border-color:var(--u-field)}
+.uae-dark .uae-input:focus{border-color:var(--u-acc)}
+.uae-input::-webkit-search-cancel-button{display:none}
+.uae-clear{position:absolute;right:6px;height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--u-soft);color:var(--u-text);font:600 13px var(--u-body);cursor:pointer}
+.uae-chips,.uae-areas{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.uae-areas{margin:2px 0 14px}
+.uae-chip,.uae-area{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:6px 14px;border-radius:999px;border:2px solid var(--u-line);background:var(--u-card);color:var(--u-text);font:600 14px/1.1 var(--u-body);cursor:pointer;text-align:left}
+.uae-area{padding-left:6px}
+.uae-chip:hover,.uae-area:hover{border-color:var(--u-mute)}
+.uae-chip[aria-pressed="true"],.uae-area[aria-pressed="true"]{background:var(--u-acc);border-color:var(--u-acc);color:var(--u-on-acc)}
+.uae-area[aria-pressed="true"] .uae-n{background:var(--u-on-acc);color:var(--u-acc)}
+.uae-live{margin:8px 0 0;font-size:13.5px;font-weight:600;color:var(--u-mute);min-height:1em}
+.uae-live:empty{display:none}
+.uae-body{flex:1;overflow:auto;padding:14px 18px 18px;overscroll-behavior:contain}
+.uae-h{font:700 19px/1.2 var(--u-head);margin:2px 0 6px}
+.uae-h4{font:700 15.5px/1.2 var(--u-head);margin:18px 0 8px}
+.uae-sub{margin:0 0 12px;color:var(--u-mute);font-size:14.5px}
+.uae-caption{padding:10px 12px;border-radius:12px;background:var(--u-soft);color:var(--u-text)}
+.uae-site{margin:0 0 6px}
+.uae-panel a{color:inherit;font-weight:600;text-decoration-thickness:1px;text-underline-offset:3px}
+.uae-back{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px 4px 8px;margin:0 0 6px -4px;border:2px solid transparent;border-radius:999px;background:none;color:var(--u-text);font:600 14px var(--u-body);cursor:pointer}
+.uae-back:hover{border-color:var(--u-line)}
+.uae-ems{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.uae-em,.uae-ubtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;padding:9px 12px;border-radius:14px;border:2px solid var(--u-line);background:var(--u-card);color:var(--u-text);text-align:left;cursor:pointer;font-family:inherit}
+.uae-em b,.uae-ubtn b{font:700 15px/1.2 var(--u-head)}
+.uae-em small,.uae-ubtn small{color:var(--u-mute);font-size:13px;font-weight:500}
+.uae-em:hover,.uae-ubtn:hover{border-color:var(--u-mute)}
+.uae-ulist{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.uae-ubtn.uae-lit{border-color:var(--u-acc);box-shadow:inset 5px 0 0 var(--u-acc)}
+.uae-progs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.uae-prog{display:flex;gap:10px;align-items:center;padding:9px 10px 9px 12px;border-radius:14px;background:var(--u-card);border:1px solid var(--u-line)}
+.uae-pmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.uae-pname{font-weight:600;font-size:14.5px;line-height:1.3}
+.uae-facts{font-size:13px;color:var(--u-mute)}
+.uae-closest{font-size:12.5px;color:var(--u-mute);font-style:italic}
+.uae-ulink{align-self:flex-start;padding:0;border:0;background:none;color:var(--u-text);font:700 15px/1.2 var(--u-head);text-align:left;cursor:pointer;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.uae-where{font-size:12.5px;font-weight:500;color:var(--u-mute);margin-bottom:2px}
+.uae-try{flex:none;min-width:72px;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--u-acc);background:var(--u-acc);color:var(--u-on-acc);font:600 15px var(--u-body);cursor:pointer}
+.uae-try:hover{border-color:var(--u-on-acc)}
+.uae-dark .uae-try:hover{border-color:var(--u-text)}
+.uae-rgroup{margin-bottom:8px}
+.uae-match{margin:10px 0 4px;padding:10px;border-radius:14px;background:var(--u-soft);border:2px solid var(--u-acc)}
+.uae-match h4{margin:0 0 8px;font:700 14.5px var(--u-head)}
+.uae-col{margin-top:12px}
+.uae-col h5{margin:0 0 6px;font:700 14px/1.2 var(--u-head);color:var(--u-mute)}
+.uae-foot{margin:0;padding:10px 18px 12px;border-top:1px solid var(--u-line);font-size:12px;line-height:1.4;color:var(--u-mute)}
+.uae-foot a{color:inherit}
+.uae-explore{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:8px 0 10px;border:2px solid var(--u-acc);border-radius:14px;background:var(--u-acc);color:var(--u-on-acc);font:700 17px var(--u-head);cursor:pointer}
+.uae-explore:hover{border-color:var(--u-on-acc)}
+.uae-dark .uae-explore:hover{border-color:var(--u-text)}
+/* list view: no 3D */
+.uae.uae-listview{height:auto;overflow:visible;background:none}
+.uae-panel.uae-static{position:relative;inset:auto;width:auto;max-width:860px;box-shadow:var(--u-shadow)}
+.uae-static .uae-body{overflow:visible}
+.uae-det{border:2px solid var(--u-line);border-radius:14px;margin:0 0 7px;background:var(--u-card)}
+.uae-det summary{min-height:48px;padding:11px 12px;cursor:pointer;list-style-position:inside}
+.uae-det summary b{font:700 15px var(--u-head)}
+.uae-det summary small{color:var(--u-mute)}
+.uae-det[open]{padding-bottom:10px}
+.uae-det>*:not(summary){margin-left:12px;margin-right:12px}
+/* phone: the panel becomes a bottom sheet */
+.uae.uae-phone{height:auto;display:flex;flex-direction:column;overflow:visible;background:none}
+.uae-phone .uae-stage{position:relative;height:min(58svh,480px);border-radius:22px 22px 0 0;overflow:hidden;transition:height .3s ease;background:var(--u-bg)}
+.uae-phone.uae-open .uae-stage{height:min(34svh,280px)}
+.uae-phone .uae-panel{position:relative;inset:auto;width:auto;margin-top:-20px;border-radius:18px 18px 16px 16px;max-height:70svh;min-height:300px}
+.uae-phone.uae-open .uae-panel{max-height:88svh}
+.uae-phone .uae-grab{display:grid;place-items:center;width:100%;height:24px;border:0;background:none;cursor:pointer;flex:none}
+.uae-phone .uae-grab span{width:44px;height:5px;border-radius:9px;background:var(--u-mute);opacity:.5}
+.uae-phone .uae-find{padding-top:4px}
+.uae-phone .uae-hint{display:none}
+.uae-phone .uae-hud{bottom:30px;left:10px;gap:6px}
+.uae-phone .uae-crumb{left:10px;top:10px}
+.uae-phone .uae-elab{font-size:13px;min-height:30px;padding:3px 10px 3px 4px;gap:5px}
+.uae-phone .uae-n{min-width:21px;height:21px;font-size:12px}
+.uae-phone .uae-ulab{max-width:160px;font-size:12px;padding:5px 9px 6px}
+.uae-phone .uae-ems{grid-template-columns:1fr 1fr}
+.uae[data-motion="off"] .uae-lab,.uae[data-motion="off"] .uae-stage,.uae[data-motion="off"] .uae-panel{transition:none}
+@media (prefers-reduced-motion:reduce){.uae-lab,.uae-phone .uae-stage{transition:none}}
+/* a map in a sized container uses all of it */
+.uae.uae-fill{height:100%;min-height:420px}
+.uae.uae-fill.uae-phone{height:100%;display:block;overflow:hidden;background:var(--u-bg)}
+.uae-fill.uae-phone .uae-stage{position:absolute;inset:0;height:auto;border-radius:0}
+.uae-fill.uae-phone .uae-panel{position:absolute;left:0;right:0;bottom:0;top:auto;margin:0;height:44%;max-height:none;min-height:0;border-radius:18px 18px 0 0;border-bottom:0;transition:height .3s ease}
+.uae-fill.uae-phone.uae-open .uae-panel{height:86%;max-height:none}
+.uae-fill.uae-phone .uae-hud{bottom:calc(44% + 10px)}
+.uae-fill.uae-phone.uae-open .uae-hud{display:none}
+/* very narrow panes (300 to 360 px): smaller controls, nothing runs off an edge */
+@media (max-width:360px){
+  .uae-crumb button,.uae-crumb span{min-height:32px;padding:4px 10px;font-size:13px}
+  .uae-crumb span{max-width:52vw}
+  .uae-hbtn{width:40px;height:40px}
+  .uae-phone .uae-elab{font-size:12px;padding-right:8px}
+  .uae-phone .uae-ulab{max-width:140px}
+  .uae-find,.uae-body{padding-left:12px;padding-right:12px}
+  .uae-foot{padding-left:12px;padding-right:12px}
+}
+/* phone: with a place or a university open, the subject chips step aside so the sheet shows what was opened */
+.uae-phone:not([data-view="country"]) .uae-chips{display:none}
+.uae-phone:not([data-view="country"]) .uae-find{padding-bottom:8px}
+/* v7: pins at real points, one per address; a ring when the point is an area only; names fan out from the pins */
+.uae-pin{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;z-index:1;will-change:transform}
+.uae-pin i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--u-field);border:2.5px solid var(--u-card);box-shadow:0 1px 3px rgb(0 0 0/.35)}
+.uae-dark .uae-pin i{background:var(--u-acc);border-color:var(--u-field)}
+.uae-pin.uae-pshared i{width:18px;height:18px;left:-9px;top:-9px;border-width:3px}
+.uae-pin.uae-pshared i::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--u-card)}
+.uae-dark .uae-pin.uae-pshared i::after{background:var(--u-field)}
+.uae-pin.uae-on i,.uae-pin:hover i{transform:scale(1.25);background:var(--u-acc);border-color:var(--u-on-acc)}
+.uae-pin.uae-litlab i{background:var(--u-acc);border-color:var(--u-on-acc);box-shadow:0 0 0 4px rgb(212 242 91/.45)}
+.uae-lighting .uae-pin.uae-dimlab:not(.uae-on){opacity:.45}
+.uae-pin:focus-visible i{outline:3px solid var(--u-acc);outline-offset:2px}
+.uae-ring{position:absolute;left:calc(-1 * var(--r,14px));top:calc(-1 * var(--r,14px));width:calc(2 * var(--r,14px));height:calc(2 * var(--r,14px));border-radius:50%;border:2px dashed var(--u-field);background:rgb(106 85 216/.05);pointer-events:none}
+.uae-dark .uae-ring{border-color:var(--u-acc);background:rgb(154 136 255/.05)}
+.uae-leads line.uae-pl{stroke-opacity:.7;stroke-width:1.4}
+.uae-ulab .uae-lfull{display:none}
+.uae-near .uae-ulab .uae-lfull{display:block}
+.uae-near .uae-ulab .uae-lshort{display:none}
+.uae-tag{pointer-events:auto;cursor:default;padding:3px 9px;border-radius:999px;background:var(--u-field);color:var(--u-on-field,#f7f2e7);font:700 12px/1.3 var(--u-head);box-shadow:0 1px 2px rgb(0 0 0/.2)}
+.uae-dark .uae-tag{background:var(--u-acc);color:var(--u-on-acc)}
+.uae-dist{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:3px 11px 3px 4px;border-radius:999px;border:1.5px dashed var(--u-field);background:var(--u-lab);color:var(--u-text);font:700 13px/1.1 var(--u-head)}
+.uae-dist i{font-style:normal}
+.uae-dark .uae-dist{border-color:var(--u-acc)}
+.uae-mark{pointer-events:none;cursor:default;color:var(--u-text);font:600 12px/1 var(--u-body);text-shadow:0 0 3px var(--u-halo),0 0 7px var(--u-halo);opacity:.85}
+/* the tray: universities whose point is not confirmed yet are listed, never drawn */
+.uae-tray{position:absolute;left:14px;top:62px;z-index:3;max-width:min(320px,calc(100% - 28px));border-radius:14px;background:var(--u-card);border:1.5px solid var(--u-line);box-shadow:var(--u-shadow);font:500 13px/1.3 var(--u-body);color:var(--u-text)}
+.uae-tray summary{display:flex;align-items:center;gap:7px;min-height:36px;padding:4px 12px 4px 5px;cursor:pointer;font:700 13px/1.2 var(--u-head);list-style:none}
+.uae-tray summary::-webkit-details-marker{display:none}
+.uae-tray ul{list-style:none;margin:0;padding:0 8px 8px;display:grid;gap:4px;max-height:40vh;overflow:auto}
+.uae-tray li button{width:100%;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid var(--u-line);background:var(--u-card);color:var(--u-text);font:600 13px/1.25 var(--u-body);text-align:left;cursor:pointer}
+.uae-tray li button:hover{border-color:var(--u-mute)}
+.uae-tray summary:focus-visible,.uae-tray button:focus-visible,.uae-credit a:focus-visible{outline:3px solid var(--u-acc);outline-offset:2px}
+/* credits (v7 part B): one small quiet line on the bottom edge of the map. OpenStreetMap always; "Imagery credits" (only while a
+   ground picture shows) opens the full credit text, with its links, above the line */
+.uae-credit{position:absolute;right:412px;bottom:0;top:auto;z-index:3;margin:0;display:flex;align-items:center;gap:0;max-width:calc(100% - 430px);padding:1px 8px 2px;border-radius:7px 0 0 0;background:var(--u-lab);font:500 10.5px/1.5 var(--u-body);color:var(--u-mute);opacity:.88;white-space:nowrap}
+.uae-credit:hover,.uae-credit:focus-within{opacity:1}
+.uae-credit a{color:inherit;text-decoration:none}
+.uae-credit a:hover{text-decoration:underline}
+.uae-imgcredit{display:inline;position:static}
+.uae-imgcredit summary{display:inline;cursor:pointer;list-style:none;text-decoration:underline dotted;text-underline-offset:2px}
+.uae-imgcredit summary::-webkit-details-marker{display:none}
+.uae-imgcredit summary::before{content:"·";display:inline-block;margin:0 6px;text-decoration:none}
+.uae-imgcredit summary:focus-visible{outline:3px solid var(--u-acc);outline-offset:1px;border-radius:4px}
+.uae-imgcredit[hidden]{display:none}
+.uae-imgtext{position:absolute;right:0;bottom:calc(100% + 6px);width:min(460px,calc(100vw - 32px));max-height:min(50vh,320px);overflow:auto;padding:10px 12px;border-radius:12px;border:1.5px solid var(--u-line);background:var(--u-card);box-shadow:var(--u-shadow);color:var(--u-text);font:500 12px/1.45 var(--u-body);white-space:normal;text-align:left}
+.uae-imgtext a{text-decoration:underline}
+.uae-phone .uae-credit{right:0;max-width:100%}
+.uae-fill.uae-phone .uae-credit{bottom:44%}
+.uae-phone .uae-imgtext{width:min(360px,calc(100vw - 20px))}
+/* the nearest university, when none is in view */
+.uae-nearest{position:absolute;bottom:62px;left:50%;z-index:3;transform:translateX(-50%);max-width:calc(100% - 32px);min-height:36px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--u-line);background:var(--u-lab);color:var(--u-text);font:600 13px/1.25 var(--u-head);box-shadow:var(--u-shadow);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uae-nearest::before{content:"\2192";display:inline-block;margin-right:7px;color:var(--u-mute)}
+.uae-nearest:hover{border-color:var(--u-mute)}
+.uae-nearest:focus-visible{outline:3px solid var(--u-acc);outline-offset:2px}
+.uae-nearest[hidden]{display:none}
+.uae-fill.uae-phone .uae-nearest{bottom:calc(44% + 76px)}
+.uae-phone .uae-nearest{font-size:12px}
+/* landmarks: a small dot on the real point and the name; stations of the district files */
+.uae-mark{display:inline-flex;align-items:center;gap:5px}
+.uae-mark i,.uae-stop i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--u-text);box-shadow:0 0 0 2px var(--u-halo)}
+/* v7 polish: a stop is quiet (a small grey diamond, grey text, what it is in small capitals); the bright round dot is a university only */
+.uae-stop{pointer-events:none;cursor:default;display:inline-flex;align-items:center;gap:4px;color:var(--u-mute);font:500 11px/1 var(--u-body);text-shadow:0 0 3px var(--u-halo),0 0 6px var(--u-halo);opacity:.88}
+.uae-stop i{width:6px;height:6px;margin:0 2px;border-radius:1px;transform:rotate(45deg);background:var(--u-mute);box-shadow:0 0 0 1.5px var(--u-halo)}
+.uae-stop small{font:700 9px/1 var(--u-body);text-transform:uppercase;letter-spacing:.05em;opacity:.85}
+/* v7 polish: "+N" where N university names were hidden by a clash; a tap zooms in until they fit */
+.uae-more{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 8px;border-radius:999px;border:1.5px solid var(--u-field);background:var(--u-card);color:var(--u-text);font:800 12.5px/1 var(--u-head);box-shadow:var(--u-shadow)}
+.uae-dark .uae-more{border-color:var(--u-acc)}
+.uae-more:hover{background:var(--u-soft)}
+.uae-phone .uae-more{min-width:34px;height:30px;font-size:13px}
+/* the tray, grouped by city */
+.uae-tray .uae-tcity>b{display:block;padding:4px 4px 2px;color:var(--u-mute);font:700 11.5px/1.2 var(--u-head);text-transform:uppercase;letter-spacing:.04em}
+.uae-tray .uae-tcity>ul{padding:0;max-height:none;overflow:visible}
+.uae-fill.uae-phone .uae-hud{bottom:calc(44% + 10px)}
+.uae-fill.uae-phone.uae-open .uae-hud{display:none}
+/* very narrow panes (300 to 360 px): smaller controls, nothing runs off an edge */
+@media (max-width:360px){
+  .uae-crumb button,.uae-crumb span{min-height:32px;padding:4px 10px;font-size:13px}
+  .uae-crumb span{max-width:52vw}
+  .uae-hbtn{width:40px;height:40px}
+  .uae-phone .uae-elab{font-size:12px;padding-right:8px}
+  .uae-phone .uae-ulab{max-width:140px}
+  .uae-find,.uae-body{padding-left:12px;padding-right:12px}
+  .uae-foot{padding-left:12px;padding-right:12px}
+}
+/* phone: with a place or a university open, the subject chips step aside so the sheet shows what was opened */
+.uae-phone:not([data-view="country"]) .uae-chips{display:none}
+.uae-phone:not([data-view="country"]) .uae-find{padding-bottom:8px}
+/* v7: pins at real points, one per address; a ring when the point is an area only; names fan out from the pins */
+.uae-pin{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;z-index:1;will-change:transform}
+.uae-pin i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--u-field);border:2.5px solid var(--u-card);box-shadow:0 1px 3px rgb(0 0 0/.35)}
+.uae-dark .uae-pin i{background:var(--u-acc);border-color:var(--u-field)}
+.uae-pin.uae-pshared i{width:18px;height:18px;left:-9px;top:-9px;border-width:3px}
+.uae-pin.uae-pshared i::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--u-card)}
+.uae-dark .uae-pin.uae-pshared i::after{background:var(--u-field)}
+.uae-pin.uae-on i,.uae-pin:hover i{transform:scale(1.25);background:var(--u-acc);border-color:var(--u-on-acc)}
+.uae-pin.uae-litlab i{background:var(--u-acc);border-color:var(--u-on-acc);box-shadow:0 0 0 4px rgb(212 242 91/.45)}
+.uae-lighting .uae-pin.uae-dimlab:not(.uae-on){opacity:.45}
+.uae-pin:focus-visible i{outline:3px solid var(--u-acc);outline-offset:2px}
+.uae-ring{position:absolute;left:calc(-1 * var(--r,14px));top:calc(-1 * var(--r,14px));width:calc(2 * var(--r,14px));height:calc(2 * var(--r,14px));border-radius:50%;border:2px dashed var(--u-field);background:rgb(106 85 216/.05);pointer-events:none}
+.uae-dark .uae-ring{border-color:var(--u-acc);background:rgb(154 136 255/.05)}
+.uae-leads line.uae-pl{stroke-opacity:.7;stroke-width:1.4}
+.uae-ulab .uae-lfull{display:none}
+.uae-near .uae-ulab .uae-lfull{display:block}
+.uae-near .uae-ulab .uae-lshort{display:none}
+.uae-tag{pointer-events:auto;cursor:default;padding:3px 9px;border-radius:999px;background:var(--u-field);color:var(--u-on-field,#f7f2e7);font:700 12px/1.3 var(--u-head);box-shadow:0 1px 2px rgb(0 0 0/.2)}
+.uae-dark .uae-tag{background:var(--u-acc);color:var(--u-on-acc)}
+.uae-dist{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:3px 11px 3px 4px;border-radius:999px;border:1.5px dashed var(--u-field);background:var(--u-lab);color:var(--u-text);font:700 13px/1.1 var(--u-head)}
+.uae-dist i{font-style:normal}
+.uae-dark .uae-dist{border-color:var(--u-acc)}
+.uae-mark{pointer-events:none;cursor:default;color:var(--u-text);font:600 12px/1 var(--u-body);text-shadow:0 0 3px var(--u-halo),0 0 7px var(--u-halo);opacity:.85}
+/* the tray: universities whose point is not confirmed yet are listed, never drawn */
+.uae-tray{position:absolute;left:14px;top:62px;z-index:3;max-width:min(320px,calc(100% - 28px));border-radius:14px;background:var(--u-card);border:1.5px solid var(--u-line);box-shadow:var(--u-shadow);font:500 13px/1.3 var(--u-body);color:var(--u-text)}
+.uae-tray summary{display:flex;align-items:center;gap:7px;min-height:36px;padding:4px 12px 4px 5px;cursor:pointer;font:700 13px/1.2 var(--u-head);list-style:none}
+.uae-tray summary::-webkit-details-marker{display:none}
+.uae-tray ul{list-style:none;margin:0;padding:0 8px 8px;display:grid;gap:4px;max-height:40vh;overflow:auto}
+.uae-tray li button{width:100%;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid var(--u-line);background:var(--u-card);color:var(--u-text);font:600 13px/1.25 var(--u-body);text-align:left;cursor:pointer}
+.uae-tray li button:hover{border-color:var(--u-mute)}
+.uae-tray summary:focus-visible,.uae-tray button:focus-visible,.uae-credit a:focus-visible{outline:3px solid var(--u-acc);outline-offset:2px}
+/* (the older top-of-map credit rules were replaced by the bottom line above, v7 part B) */
+.uae-fill.uae-phone .uae-hud{bottom:calc(44% + 28px)}
+.uae-phone .uae-tray{top:54px;left:10px}
+.uae-phone .uae-tray summary{min-height:32px;font-size:12px}
+/* panel: campuses of a university with more than one, and the plain notes */
+.uae-sites{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.uae-sbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:44px;padding:7px 11px;border-radius:12px;border:2px solid var(--u-line);background:var(--u-card);color:var(--u-text);text-align:left;cursor:pointer;font-family:var(--u-body)}
+.uae-sbtn b{font:700 14px/1.2 var(--u-head)}
+.uae-sbtn small,.uae-snone small{color:var(--u-mute);font-size:12.5px}
+.uae-sbtn:hover{border-color:var(--u-mute)}
+.uae-sbtn.uae-lit{border-color:var(--u-acc);box-shadow:inset 5px 0 0 var(--u-acc)}
+.uae-snone{display:flex;flex-direction:column;gap:2px;padding:7px 11px;border-radius:12px;border:2px dashed var(--u-line)}
+.uae-snone b{font:700 14px/1.2 var(--u-head);color:var(--u-mute)}
+.uae-note{margin:0 0 10px;padding:8px 11px;border-radius:12px;background:var(--u-soft);font-size:13.5px}
+.uae-tag{display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px;border-radius:12px;max-width:240px}
+.uae-tag b{padding:0 4px;font:700 12px/1.3 var(--u-head)}
+.uae-tag button{min-height:28px;padding:4px 9px;border-radius:8px;border:0;background:var(--u-lab);color:var(--u-text);font:600 12.5px/1.25 var(--u-head);text-align:left;cursor:pointer;white-space:normal}
+.uae-tag button:hover,.uae-tag button.uae-on{background:var(--u-acc);color:var(--u-on-acc)}
+/* v7 part C: university names, shared tags and district chips sit above the pins, the dashed area circles and the leader
+   lines, on a solid card (a line never runs through a name) */
+.uae-ulab,.uae-tag,.uae-dist{z-index:2}
+.uae-ulab.uae-on{z-index:3}
+.uae .uae-ulab,.uae .uae-dist{background:var(--u-card)}
+.uae .uae-ulab.uae-on{background:var(--u-acc)}
+/* v7 space look (dark first): deep space panel colours, dark glass labels with a thin cyan line; day keeps its paper but gets the
+   richer blue accent. Colours are set here directly, so the map keeps its look whatever the page's tokens are. Text contrast >= 4.5:1. */
+.uae.uae-dark{--u-field:#0d1638;--u-bg:#050713;--u-card:#0b1230;--u-soft:#141d44;--u-line:rgb(120 160 255/.26);--u-text:#eaf2ff;--u-mute:#a3b4da;
+  --u-acc:#45e0ff;--u-on-acc:#03131d;--u-halo:rgb(5 7 19/.92);--u-lab:rgb(10 16 42/.86);--u-shadow:0 1px 2px rgb(0 0 0/.5),0 12px 32px rgb(0 0 0/.45)}
+.uae:not(.uae-dark){--u-acc:#2b5fd9;--u-on-acc:#ffffff}
+.uae-dark .uae-elab,.uae-dark .uae-grp,.uae-dark .uae-city,.uae-dark .uae-ulab{border-color:rgb(69 224 255/.42);box-shadow:0 0 0 1px rgb(5 7 19/.6),0 0 16px rgb(69 224 255/.14),0 6px 18px rgb(0 0 0/.45);-webkit-backdrop-filter:none;backdrop-filter:none}
+.uae-dark .uae-elab:hover,.uae-dark .uae-grp:hover,.uae-dark .uae-city:hover,.uae-dark .uae-ulab:hover{border-color:#45e0ff}
+.uae-dark .uae-elab.uae-on,.uae-dark .uae-ulab.uae-on{background:linear-gradient(90deg,#45e0ff,#8ef3ff);border-color:#8ef3ff;box-shadow:0 0 22px rgb(69 224 255/.5)}
+.uae-dark .uae-n{box-shadow:0 0 10px rgb(69 224 255/.55)}
+.uae-dark .uae-ulab.uae-litlab,.uae-dark .uae-grp.uae-litlab{border-color:#ffb84d;box-shadow:0 0 0 2px #ffb84d,0 0 20px rgb(255 184 77/.45)}
+.uae-dark .uae-panel{background:rgb(11 17 44/.94);border-color:rgb(120 160 255/.22);box-shadow:0 0 38px rgb(69 224 255/.08),0 18px 40px rgb(0 0 0/.5)}
+.uae-dark .uae-hbtn,.uae-dark .uae-crumb button,.uae-dark .uae-hint{background:rgb(11 17 44/.9);border-color:rgb(120 160 255/.3)}
+.uae-dark .uae-crumb span{background:rgb(11 17 44/.9);border-color:rgb(69 224 255/.7);color:#45e0ff}
+.uae-dark .uae-chip[aria-pressed="true"],.uae-dark .uae-area[aria-pressed="true"]{box-shadow:0 0 16px rgb(69 224 255/.45)}
+.uae-dark .uae-sea{color:#7fa6e6}
+.uae-dark .uae-mark{color:#ffe2b0;opacity:.95}
+.uae-dark .uae-mark i{background:#ffb84d;box-shadow:0 0 0 2px var(--u-halo),0 0 10px rgb(255 184 77/.8)}
+/* v7: universities with no confirmed point, a quiet row at the bottom of the side panel (no chip on the map) */
+.uae-unplaced{margin:14px 0 4px;border-top:1px solid var(--u-line);padding-top:8px;font:500 12.5px/1.35 var(--u-body);color:var(--u-mute)}
+.uae-unplaced summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+.uae-unplaced ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
+.uae-unplaced button{width:100%;display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:10px;border:1px solid var(--u-line);background:transparent;color:var(--u-text);font:600 13px/1.25 var(--u-body);text-align:left;cursor:pointer}
+.uae-unplaced button small{color:var(--u-mute);font-weight:500}
+.uae-unplaced summary:focus-visible,.uae-unplaced button:focus-visible{outline:3px solid var(--u-acc);outline-offset:2px}
+/* v7 fix: a "+N" badge reads on top of the names around it, never under one */
+.uae-lab.uae-more{z-index:4}

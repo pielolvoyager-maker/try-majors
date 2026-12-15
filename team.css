@@ -2,13 +2,13 @@
    Classes start with team-, trace-, gtest- or auto-. Motion keys off html[data-motion]: "off" means nothing moves. */
 
 :root {
-  --team-mentor: #0d4b4b; --team-guard: #b0301f; --team-observer: #2f5fb3; --team-coach: #8a5a00; --team-guide: #4f6e00; --team-student: #6a4c93;
+  --team-mentor: #00708e; --team-guard: #b0301f; --team-observer: #2f5fb3; --team-coach: #8a5a00; --team-guide: #0b7543; --team-student: #5a43d4;
   --team-ok: #1f7a43; --team-dock-h: 0px;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --team-mentor: #4fb3a6; --team-guard: #ff8a75; --team-observer: #7fa8ff; --team-coach: #f2b04f; --team-guide: #c4e45a; --team-student: #c3a6f0; --team-ok: #6fd69a; }
+  :root:not([data-theme="light"]) { --team-mentor: #45e0ff; --team-guard: #ff7f8e; --team-observer: #8fb0ff; --team-coach: #ffb84d; --team-guide: #6dffb0; --team-student: #b9a6ff; --team-ok: #6dffb0; }
 }
-:root[data-theme="dark"] { --team-mentor: #4fb3a6; --team-guard: #ff8a75; --team-observer: #7fa8ff; --team-coach: #f2b04f; --team-guide: #c4e45a; --team-student: #c3a6f0; --team-ok: #6fd69a; }
+:root[data-theme="dark"] { --team-mentor: #45e0ff; --team-guard: #ff7f8e; --team-observer: #8fb0ff; --team-coach: #ffb84d; --team-guide: #6dffb0; --team-student: #b9a6ff; --team-ok: #6dffb0; }
 
 /* ----- The dock: the team bar, and the autopilot row above it ----- */
 .team-dock {
@@ -16,8 +16,8 @@
   display: flex; flex-direction: column; gap: 6px;
   padding: 8px max(12px, calc((100% - 1180px) / 2)) calc(8px + env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--card) 92%, transparent);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  border-top: 1px solid var(--line); box-shadow: 0 -10px 28px rgb(13 40 40 / .10);
+
+  border-top: 1px solid var(--line); box-shadow: 0 -10px 28px rgb(5 7 30 / .18);
 }
 .team-dock[hidden] { display: none; }
 body.team-docked { padding-bottom: var(--team-dock-h); }
@@ -111,7 +111,7 @@ body.team-docked .toast { bottom: calc(var(--team-dock-h) + 14px); }
 
 /* ----- Phone: the dock moves to the top (Dalil's sheet owns the bottom), chips stack their text ----- */
 @media (max-width: 859.98px) {
-  .team-dock { top: 0; bottom: auto; flex-direction: column-reverse; gap: 4px; padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px; border-top: 0; border-bottom: 1px solid var(--line); box-shadow: 0 8px 22px rgb(13 40 40 / .12); }
+  .team-dock { top: 0; bottom: auto; flex-direction: column-reverse; gap: 4px; padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px; border-top: 0; border-bottom: 1px solid var(--line); box-shadow: 0 8px 22px rgb(5 7 30 / .2); }
   body.team-docked { padding-bottom: 0; padding-top: var(--team-dock-h); }
   body.team-docked .toast { bottom: 20px; }
   body.team-docked:has(#room:not([hidden])) .toast { bottom: 132px; }

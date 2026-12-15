@@ -24,11 +24,11 @@ const LIGHT = {
   crown: ["#5aa95e", "#6db55e", "#4f9a5a", "#86bf5c"], pine: ["#3f8a58", "#4a9660"], trunk: "#8a6242", cloud: "#ffffff", cloudE: "#dfe9f0", cloudEI: 0.35,
 };
 const DARK = {
-  sky: [[-1, "#0f1430"], [-0.55, "#241f4a"], [-0.31, "#f09a78"], [-0.23, "#b0648a"], [-0.12, "#433d7c"], [0.2, "#171e4a"], [1, "#091128"]],
-  fog: "#4a3f72", grass: "#6f9a6a", grass2: "#66916a", lip: "#5d865e", soil: "#8a6050", soil2: "#6c4a40", rock: "#6d6678", rock2: "#575163",
+  sky: [[-1, "#050816"], [-0.55, "#0c1442"], [-0.31, "#2559c0"], [-0.23, "#2d2680"], [-0.12, "#141a4e"], [0.2, "#0b1236"], [1, "#03050f"]], // v7 space look: navy, a cyan-blue horizon, violet
+  fog: "#16204e", grass: "#6f9a6a", grass2: "#66916a", lip: "#5d865e", soil: "#8a6050", soil2: "#6c4a40", rock: "#6d6678", rock2: "#575163",
   plaza: "#d8c9aa", plaza2: "#cbbb9b", curb: "#b8aa8c", path: "#cdbd9d", road: "#77738a", dash: "#e8e0c8", water: "#4fa6d0",
-  hemiSky: "#a9b6f0", hemiGround: "#4a3d5c", hemi: 1.15, sun: "#c7cfff", sunI: 0.95, fill: "#ff9a6a", fillI: 0.45,
-  crown: ["#3f7d52", "#4a8a55", "#38704c", "#5a8f55"], pine: ["#2f6a4c", "#376f50"], trunk: "#5e4434", cloud: "#9a8fc4", cloudE: "#3b3466", cloudEI: 0.7,
+  hemiSky: "#a9b6f0", hemiGround: "#2a2c5c", hemi: 1.15, sun: "#c7cfff", sunI: 0.95, fill: "#7f74ff", fillI: 0.45,
+  crown: ["#3f7d52", "#4a8a55", "#38704c", "#5a8f55"], pine: ["#2f6a4c", "#376f50"], trunk: "#5e4434", cloud: "#6f78c8", cloudE: "#1f2a66", cloudEI: 0.7,
 };
 const PAINT = { wall: "#fbf6ec", trim: "#e6dccb", stone: "#efe9dc", stone2: "#ddd5c4", white: "#ffffff", metal: "#c9ced3", dark: "#454c55", door: "#3a3f45", glass: "#cfe7f3" };
 const WDAY = ["#bfe0ef", "#d7edf6", "#b3d6ea"], WLIT = ["#ffd98a", "#ffe7aa", "#ffc96e"], WOFF = "#3e4063";
@@ -131,7 +131,7 @@ const CSS = `
 .c3-narrow .c3-full{display:none}.c3-narrow .c3-short{display:inline}
 .c3-narrow .c3-lab.c3-on .c3-full{display:inline}.c3-narrow .c3-lab.c3-on .c3-short{display:none}
 .c3-narrow .c3-tick{width:14px;height:14px;font-size:10px}
-.c3-dark .c3-lab{background:rgb(16 30 36/.9);color:#f1f4ee;box-shadow:0 1px 2px rgb(0 0 0/.4),0 6px 18px rgb(0 0 0/.35)}
+.c3-dark .c3-lab{background:rgb(12 18 48/.92);color:#f1f4ee;box-shadow:0 1px 2px rgb(0 0 0/.4),0 6px 18px rgb(0 0 0/.35)}
 .c3-dark .c3-txt small{color:#b4c9c2}
 .c3-dark .c3-dot{box-shadow:0 0 0 2px rgb(255 255 255/.25)}
 .c3-bubble{position:absolute;left:0;top:0;z-index:5;max-width:min(270px,72%);padding:9px 14px;border-radius:16px;background:#fffdf8;color:#142525;border:2px solid #d4f25b;
@@ -139,7 +139,7 @@ const CSS = `
 .c3-bubble::before{content:"Dalil";display:block;font:800 11px/1 Outfit,"Segoe UI",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#4d6b1f;margin-bottom:3px}
 .c3-bubble::after{content:"";position:absolute;left:var(--tx,50%);bottom:-8px;width:13px;height:13px;margin-left:-7px;background:inherit;border:2px solid #d4f25b;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .c3-bubble.c3-show{opacity:1}
-.c3-dark .c3-bubble{background:#10232a;color:#f1f4ee;box-shadow:0 8px 24px rgb(0 0 0/.45)}
+.c3-dark .c3-bubble{background:#0c1230;color:#f1f4ee;box-shadow:0 8px 24px rgb(0 0 0/.45)}
 .c3-dark .c3-bubble::before{color:#d4f25b}
 .c3-narrow .c3-bubble{font-size:12.5px;padding:7px 11px;max-width:min(220px,80%)}
 html[data-motion="off"] .c3-lab,html[data-motion="off"] .c3-bubble{transition:none}

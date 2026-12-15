@@ -1,0 +1,314 @@
+/* Tryversity v7: walk all the years (years.js). Colours and fonts only from the page's variables (style.css), so a re-theme reaches it. */
+.ty-host { position: fixed; inset: 0; z-index: 1400; }
+.ty { position: absolute; inset: 0; background: var(--bg); color: var(--text); font-family: var(--body); }
+.ty-frame { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 40px; }
+.ty-frame > * { max-width: 1120px; margin-left: auto; margin-right: auto; }
+.ty .ty-i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ty h2, .ty h3, .ty h4 { font-family: var(--head); margin: 0; }
+.ty [tabindex="-1"]:focus { outline: none; }
+.ty :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ty p { margin: 0; }
+
+/* kinds: one colour each, from the page's own inks */
+.ty-k-core { --ty-k: var(--cy); } .ty-k-math { --ty-k: var(--am); } .ty-k-lab { --ty-k: var(--gr); } .ty-k-practice { --ty-k: var(--mg); }
+.ty-k-project { --ty-k: var(--vi); } .ty-k-general { --ty-k: var(--mute); } .ty-k-choice { --ty-k: var(--ty-coral); }
+
+/* head */
+.ty-head { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 12px 0 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.ty-close { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; padding: 0 12px 0 8px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); font: 600 15px var(--body); cursor: pointer; }
+.ty-ht h2 { font-size: 20px; line-height: 1.2; }
+.ty-arc { margin-top: 2px !important; color: var(--mute); font-size: 14px; line-height: 1.35; }
+.ty-mem { grid-column: 1 / -1; color: var(--mute); font-size: 12px; }
+
+/* the rail of years */
+.ty-railw { margin-top: 12px; overflow-x: auto; scrollbar-width: thin; }
+.ty-rail { display: flex; gap: 0; list-style: none; margin: 0; padding: 4px 2px 8px; min-width: max-content; }
+.ty-stop { position: relative; flex: 1 0 auto; }
+.ty-stop + .ty-stop::before { content: ""; position: absolute; left: -12px; right: calc(100% - 14px); top: 25px; height: 3px; border-radius: 2px; background: var(--line); }
+.ty-stop.is-done + .ty-stop::before { background: var(--bar); }
+.ty-stopb { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 12px 4px 4px; margin-right: 14px; border: 2px solid transparent; border-radius: 30px; background: none; color: var(--text); cursor: pointer; text-align: left; font: inherit; }
+.ty-stopn { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; border: 2px solid var(--line); background: var(--card); font: 800 17px var(--head); color: var(--mute); }
+.ty-stopt { display: grid; line-height: 1.15; font-size: 14px; white-space: nowrap; }
+.ty-stopt .ty-yl { font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.ty-stop.is-done .ty-stopn { background: var(--bar); border-color: var(--bar); color: var(--on-ink); }
+.ty-stop.is-here .ty-stopb { border-color: var(--accent); background: var(--card); }
+.ty-stop.is-here .ty-stopn { border-color: var(--accent); color: var(--text); }
+.ty-stop.is-done.is-here .ty-stopn { color: var(--on-ink); }
+.ty-stopfit .ty-stopn { color: var(--text); }
+
+/* the real-university chooser */
+.ty-chooser { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 14px; }
+.ty-sell { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.ty-sel { min-height: 44px; max-width: 100%; flex: 1 1 260px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font: 15px var(--body); }
+.ty-selnote { flex-basis: 100%; color: var(--mute); font-size: 13px; }
+.ty-selnote:empty { display: none; }
+
+/* a year */
+.ty-body { margin-top: 14px; }
+.ty-yh { padding: 16px; border-radius: 18px; background: var(--field); color: var(--on-field); }
+.ty-yh h3 { display: grid; font-size: 26px; line-height: 1.1; }
+.ty-yn { font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--on-field-2); margin-bottom: 4px; }
+.ty-feel { margin-top: 8px !important; font-size: 17px; line-height: 1.4; color: var(--on-field); }
+.ty-subh, .ty-mh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 18px 0 8px; }
+.ty-subh h4, .ty-mh h4 { font-size: 18px; }
+.ty-count { color: var(--mute); font-size: 13px; }
+.ty-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 0 0 10px; padding: 0; font-size: 13px; color: var(--mute); }
+.ty-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.ty-legend i { width: 12px; height: 12px; border-radius: 4px; background: var(--ty-k); }
+.ty-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.ty-tile { position: relative; display: grid; align-content: start; gap: 6px; width: 100%; min-height: 96px; padding: 12px 12px 12px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); text-align: left; cursor: pointer; font: inherit; overflow: hidden; }
+.ty-tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--ty-k); }
+.ty-tile:hover { border-color: var(--ty-k); }
+.ty-tk { justify-self: start; padding: 2px 8px; border-radius: 20px; background: color-mix(in srgb, var(--ty-k) 18%, transparent); color: color-mix(in srgb, var(--ty-k) 62%, var(--text)); font: 700 11px var(--body); text-transform: uppercase; letter-spacing: .06em; }
+.ty-tn { font: 700 16px/1.25 var(--head); padding-right: 22px; }
+.ty-tst { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
+.ty-tgo { color: var(--mute); }
+.ty-tile.is-right .ty-tst { background: var(--gr); color: var(--on-ink); }
+.ty-tile.is-wrong .ty-tst { background: var(--mg); color: var(--on-ink); }
+.ty-tst .ty-i { width: 16px; height: 16px; stroke-width: 2.6; }
+.ty-hint { margin-top: 8px !important; color: var(--mute); font-size: 13px; }
+
+/* also in this plan */
+.ty-also { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.ty-also summary { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; font-weight: 600; }
+
+/* the secret */
+.ty-secret { margin-top: 18px; }
+.ty-sbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border: 2px dashed color-mix(in srgb, var(--accent) 60%, var(--line)); border-radius: 16px; background: var(--soft); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.ty-sbtn > span { display: grid; gap: 2px; } .ty-sbtn b { font-family: var(--head); font-size: 16px; } .ty-sbtn span span { color: var(--mute); font-size: 13px; }
+.ty-secret.is-open { padding: 14px 16px; border-radius: 16px; background: var(--soft); border-left: 6px solid var(--accent); }
+.ty-sk { display: flex; align-items: center; gap: 6px; font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.ty-st { margin-top: 6px !important; font: 600 18px/1.35 var(--head); }
+
+/* the moments */
+.ty-checks { margin-top: 6px; padding: 4px 16px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+.ty-mdots { display: flex; gap: 6px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+.ty-mdots li { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); }
+.ty-mdots li.is-here { border-color: var(--text); }
+.ty-mdots li.is-yes { background: var(--gr); border-color: var(--gr); } .ty-mdots li.is-maybe { background: var(--am); border-color: var(--am); } .ty-mdots li.is-no { background: var(--mg); border-color: var(--mg); }
+.ty-mq { font: 600 18px/1.4 var(--head); }
+.ty-mopts { display: grid; gap: 8px; margin-top: 12px; }
+.ty-mopt { min-height: 48px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); text-align: left; font: 16px/1.3 var(--body); cursor: pointer; }
+.ty-mopt:hover:not(:disabled) { border-color: var(--text); }
+.ty-mopt.is-picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--bg)); font-weight: 600; }
+.ty-mopt:disabled { opacity: .5; cursor: default; }
+.ty-says { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px !important; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 15px; line-height: 1.4; }
+.ty-says.is-yes .ty-i { color: var(--gr); } .ty-says.is-maybe .ty-i { color: var(--am); } .ty-says.is-no .ty-i { color: var(--mg); }
+.ty-mnav { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.ty-mnav:empty { display: none; }
+.ty-mnext { margin-left: auto; }
+
+/* next year */
+.ty-next { margin-top: 18px; padding: 16px; border-radius: 18px; border: 2px solid var(--line); display: grid; gap: 10px; }
+.ty-next.is-ready { border-color: var(--accent); }
+.ty-nl { font-size: 15px; line-height: 1.4; }
+.ty-nbtn { justify-self: start; gap: 8px; }
+.ty-nhint { color: var(--mute); font-size: 13px; }
+
+/* a subject card */
+.ty-cardhost { position: absolute; inset: 0; z-index: 5; }
+.ty-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / .5); }
+.ty-card { position: absolute; left: 0; right: 0; bottom: 0; max-height: 92%; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 18px; border-radius: 22px 22px 0 0; background: var(--card); color: var(--text); border-top: 7px solid var(--ty-k); box-shadow: var(--shadow); }
+.ty-ch { display: flex; align-items: center; gap: 8px; }
+.ty-cy { color: var(--mute); font-size: 13px; }
+.ty-x { margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); cursor: pointer; }
+.ty-card h3 { margin-top: 6px; font-size: 24px; line-height: 1.15; }
+.ty-rows { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.ty-row { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
+.ty-ri { width: 34px !important; height: 34px !important; padding: 7px; border-radius: 10px; background: color-mix(in srgb, var(--ty-k) 16%, transparent); color: color-mix(in srgb, var(--ty-k) 70%, var(--text)); }
+.ty-row b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.ty-row p { font-size: 16px; line-height: 1.4; }
+.ty-taste { margin-top: 16px; padding: 14px; border-radius: 16px; background: var(--soft); }
+.ty-tq { display: grid; gap: 6px; }
+.ty-tkk { display: inline-flex; align-items: center; gap: 6px; font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.ty-tqt { font: 600 17px/1.4 var(--head); }
+.ty-topts { display: grid; gap: 8px; margin-top: 12px; }
+.ty-topt { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); text-align: left; font: 16px/1.3 var(--body); cursor: pointer; }
+.ty-topt:hover:not(:disabled) { border-color: var(--text); }
+.ty-tol { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 8px; background: var(--soft); font: 800 14px var(--head); }
+.ty-topt:disabled { cursor: default; opacity: 1; }
+.ty-topt.is-right { border-color: var(--gr); background: color-mix(in srgb, var(--gr) 16%, var(--card)); font-weight: 600; }
+.ty-topt.is-right .ty-tol { background: var(--gr); color: var(--on-ink); }
+.ty-topt.is-wrong { border-color: var(--mg); background: color-mix(in srgb, var(--mg) 14%, var(--card)); }
+.ty-topt.is-wrong .ty-tol { background: var(--mg); color: var(--on-ink); }
+.ty-topt.is-dim { opacity: .55; }
+.ty-why { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px !important; font-size: 15px; line-height: 1.4; }
+.ty-why.is-right > .ty-i { color: var(--gr); } .ty-why.is-wrong > .ty-i { color: var(--mg); }
+.ty-cnav { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
+.ty-cnav .btn { gap: 6px; max-width: 48%; }
+
+/* real courses */
+.ty-real { margin-top: 16px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 14px; }
+.ty-real h4 { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.ty-crl { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.ty-crs { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; font-size: 14px; line-height: 1.35; }
+.ty-crs code { grid-row: span 2; align-self: start; padding: 1px 6px; border-radius: 6px; background: var(--soft); font: 12px/1.6 ui-monospace, Consolas, monospace; }
+.ty-ct { font-weight: 600; } .ty-cm { color: var(--mute); font-size: 12px; }
+.ty-crs:not(:has(code)) { grid-template-columns: 1fr; }
+.ty-src, .ty-more { margin-top: 8px !important; color: var(--mute); font-size: 12px; }
+.ty-src a { color: inherit; }
+
+/* the fit picture */
+.ty-fsent { margin-top: 16px !important; font: 700 22px/1.3 var(--head); }
+.ty-flegend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; color: var(--mute); }
+.ty-flegend li { display: inline-flex; align-items: center; gap: 6px; } .ty-flegend i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); }
+.ty-flegend .is-yes i { background: var(--gr); border-color: var(--gr); } .ty-flegend .is-maybe i { background: var(--am); border-color: var(--am); } .ty-flegend .is-no i { background: var(--mg); border-color: var(--mg); }
+.ty-fstrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; list-style: none; margin: 12px 0 0; padding: 0; }
+.ty-fstrip > li { display: grid; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.ty-fstrip b { font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.ty-ft { font: 700 15px var(--head); }
+.ty-fdots { display: flex; gap: 6px; margin-top: 6px; }
+.ty-fd { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); }
+.ty-fd .ty-i { width: 16px; height: 16px; stroke-width: 2.6; color: var(--on-ink); }
+.ty-fd.is-yes { background: var(--gr); border-color: var(--gr); } .ty-fd.is-maybe { background: var(--am); border-color: var(--am); } .ty-fd.is-no { background: var(--mg); border-color: var(--mg); }
+.ty-fstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 14px 0 0; padding: 0; }
+.ty-fstats li { display: grid; padding: 10px; border-radius: 14px; background: var(--soft); text-align: center; }
+.ty-fstats b { font: 800 24px var(--head); } .ty-fstats span { color: var(--mute); font-size: 12px; line-height: 1.25; }
+.ty-fno { margin-top: 16px; } .ty-fno h4 { font-size: 17px; }
+.ty-fno ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.ty-fno li { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 10px 12px; border-left: 4px solid var(--med); border-radius: 10px; background: var(--card); font-size: 14px; line-height: 1.4; }
+.ty-fny { font-weight: 700; white-space: nowrap; }
+.ty-fnote { margin-top: 14px !important; color: var(--mute); font-size: 13px; }
+.ty-fbtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.ty-fbtns .btn { gap: 8px; }
+.ty-fit .ty-mem { margin-top: 10px; }
+
+/* wider screens */
+@media (min-width: 700px) {
+  .ty-frame { padding: 0 24px 48px; }
+  .ty-head { grid-template-columns: auto 1fr auto; }
+  .ty-head .ty-mem { grid-column: auto; max-width: 190px; text-align: right; }
+  .ty-ht h2 { font-size: 24px; }
+  .ty-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ty-card { left: 50%; right: auto; bottom: auto; top: 50%; width: min(680px, 92vw); max-height: 88vh; transform: translate(-50%, -50%); border-radius: 22px; }
+  .ty-mopts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .ty-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ty-year { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 380px) { .ty-fstats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* motion only when the page allows it (hero.js sets html[data-motion]) */
+html[data-motion="full"] .ty-card { animation: ty-up .26s cubic-bezier(.2, .8, .3, 1); }
+html[data-motion="full"] .ty-says, html[data-motion="full"] .ty-why, html[data-motion="full"] .ty-secret.is-open { animation: ty-in .3s ease-out; }
+@media (min-width: 700px) { html[data-motion="full"] .ty-card { animation-name: ty-pop; } }
+@keyframes ty-up { from { transform: translateY(24px); opacity: 0; } }
+@keyframes ty-pop { from { transform: translate(-50%, -46%); opacity: 0; } }
+@keyframes ty-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .ty *, .ty *::before { animation: none !important; transition: none !important; } }
+/* phone: every stop fits on one line; the title shows on the stop you are on, the others keep it for screen readers */
+@media (max-width: 699px) {
+  .ty-rail { min-width: 0; }
+  .ty-stop { flex: 0 0 auto; }
+  .ty-stop.is-here { flex: 1 1 auto; min-width: 0; }
+  .ty-stop:not(.is-here) .ty-stopt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ty-stopb { padding-right: 4px; margin-right: 10px; }
+  .ty-stop.is-here .ty-stopb { padding-right: 12px; max-width: 100%; }
+  .ty-stop.is-here .ty-stopt > span:not(.sr) { display: none; } /* the year title is the heading right below */
+  .ty-stop.is-here .ty-stopt .ty-yl { font-size: 13px; color: var(--text); }
+  .ty-stop + .ty-stop::before { left: -10px; right: calc(100% - 4px); }
+}
+@media (max-width: 699px) { .ty-head { position: static; } }
+
+/* v7.1: the taste comes first in a subject card; the five facts sit below it as chips, one open at a time */
+.ty-card .ty-taste { margin-top: 10px; }
+.ty-chipw { margin-top: 14px; }
+.ty-chiph { font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.ty-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ty-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px 6px 8px; border: 2px solid var(--line); border-radius: 22px; background: var(--bg); color: var(--text); font: 600 14px var(--body); cursor: pointer; }
+.ty-chip .ty-i { width: 18px; height: 18px; color: color-mix(in srgb, var(--ty-k) 70%, var(--text)); }
+.ty-chip:hover { border-color: var(--ty-k); }
+.ty-chip.is-open { border-color: var(--ty-k); background: color-mix(in srgb, var(--ty-k) 16%, var(--bg)); }
+.ty-chipp { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; margin-top: 10px; padding: 12px; border-radius: 14px; background: var(--soft); }
+.ty-chipp p { font-size: 16px; line-height: 1.4; }
+html[data-motion="full"] .ty-chipp { animation: ty-in .25s ease-out; }
+
+/* the chooser when an official plan is on */
+.ty-chooser.is-on { border-style: solid; border-color: color-mix(in srgb, var(--bar) 55%, var(--line)); background: color-mix(in srgb, var(--bar) 7%, transparent); }
+.ty-selk { margin-left: 4px; padding: 1px 8px; border-radius: 20px; background: var(--soft); color: var(--mute); font: 600 12px var(--body); }
+
+/* an example week on every year card */
+.ty-week { margin-top: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.ty-weekh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; }
+.ty-weekh h4 { font-size: 16px; }
+.ty-wdays { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; }
+.ty-wday { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.ty-wdn { font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); text-align: center; }
+.ty-wl { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.ty-wb { display: block; width: 100%; min-height: 44px; padding: 5px 4px 5px 7px; border: 0; border-left: 4px solid var(--ty-k); border-radius: 8px; background: color-mix(in srgb, var(--ty-k) 16%, var(--bg)); color: var(--text); font: 600 11.5px/1.2 var(--body); text-align: left; cursor: pointer; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word; hyphens: auto; }
+.ty-wb.is-full { min-height: 100px; background: color-mix(in srgb, var(--ty-k) 28%, var(--bg)); }
+.ty-wfree { display: grid; place-items: center; min-height: 44px; border: 1px dashed var(--line); border-radius: 8px; color: var(--mute); font-size: 11px; text-align: center; }
+@media (min-width: 700px) { .ty-wb { font-size: 13px; padding: 6px 8px 6px 10px; } .ty-week { padding: 14px 16px; } }
+
+/* the fit picture: three pulls and the subjects of each year by taste result */
+.ty-fstats li.is-yes b { color: var(--gr); } .ty-fstats li.is-maybe b { color: var(--am); } .ty-fstats li.is-no b { color: var(--mg); }
+.ty-fstrip { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.ty-fsubl { margin-top: 8px; font: 700 11px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.ty-fsubs { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 2px 0 0; padding: 0; }
+.ty-fs { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; max-width: 100%; padding: 3px 8px; border: 2px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: 600 12px/1.2 var(--body); text-align: left; cursor: pointer; }
+.ty-fs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.ty-fs .ty-i { width: 14px; height: 14px; stroke-width: 2.8; }
+.ty-fs.is-right { border-color: var(--gr); background: color-mix(in srgb, var(--gr) 18%, var(--bg)); }
+.ty-fs.is-right .ty-i { color: var(--gr); }
+.ty-fs.is-wrong { border-color: var(--mg); background: color-mix(in srgb, var(--mg) 16%, var(--bg)); }
+.ty-fs.is-wrong .ty-i { color: var(--mg); }
+.ty-fs.is-none { color: var(--mute); border-style: dashed; }
+.ty-wb { hyphens: auto; -webkit-hyphens: auto; word-break: normal; overflow-wrap: anywhere; }
+.ty-wfull { display: none; }
+@media (min-width: 700px) { .ty-wfull { display: inline; } .ty-wshort { display: none; } }
+.ty-fstats li:last-child b { font-size: 19px; line-height: 1.25; white-space: nowrap; }
+.ty-fsubs li { min-width: 0; max-width: 100%; }
+/* phone: the week reads as five short rows, a day and its subjects side by side, so no word is ever cut */
+@media (max-width: 699px) {
+  .ty-wdays { grid-template-columns: 1fr; gap: 4px; }
+  .ty-wday { grid-template-columns: 40px 1fr; align-items: center; gap: 6px; }
+  .ty-wdn { text-align: left; }
+  .ty-wl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ty-wb { min-height: 40px; font-size: 12px; overflow-wrap: normal; -webkit-line-clamp: 2; }
+  .ty-wb.is-full { min-height: 40px; grid-column: 1 / -1; }
+  .ty-wl li:has(.is-full) { grid-column: 1 / -1; }
+  .ty-wfree { min-height: 40px; justify-items: start; padding-left: 10px; }
+}
+
+/* v7 look: the years as a flight path. Each year has its own accent; subject kinds have seven clear colours. */
+.ty { --ty-coral: color-mix(in srgb, var(--mg) 45%, var(--am)); background: var(--sky, var(--bg)); background-color: var(--bg); }
+.ty::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--stars, none); background-size: 640px 640px; opacity: var(--star-op, 0); }
+.ty-head { background: color-mix(in srgb, var(--bg) 94%, transparent); border-bottom-color: var(--line); }
+.ty-close { border-width: 1.5px; }
+.ty-rail > li:nth-child(1), .ty-year[aria-label="Year 1"] { --ty-y: var(--cy); }
+.ty-rail > li:nth-child(2), .ty-year[aria-label="Year 2"] { --ty-y: var(--vi); }
+.ty-rail > li:nth-child(3), .ty-year[aria-label="Year 3"] { --ty-y: var(--mg); }
+.ty-rail > li:nth-child(4), .ty-year[aria-label="Year 4"] { --ty-y: var(--am); }
+.ty-rail > li:nth-child(5), .ty-year[aria-label="Year 5"] { --ty-y: var(--gr); }
+.ty-rail > li:nth-child(6), .ty-year[aria-label="Year 6"] { --ty-y: var(--cy); }
+.ty-rail > li.ty-stopfit { --ty-y: var(--gr); }
+.ty-stopn { border-color: color-mix(in srgb, var(--ty-y, var(--line)) 70%, transparent); color: var(--text); box-shadow: inset 0 0 12px color-mix(in srgb, var(--ty-y, var(--line)) 22%, transparent); }
+.ty-stop + .ty-stop::before { height: 2px; background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 11px); }
+.ty-stop.is-done + .ty-stop::before { background: linear-gradient(90deg, var(--bar), var(--ty-y, var(--bar))); }
+.ty-stop.is-done .ty-stopn { background: var(--ty-y, var(--bar)); border-color: var(--ty-y, var(--bar)); color: var(--on-ink); }
+.ty-stop.is-here .ty-stopb { border-color: var(--ty-y, var(--accent)); box-shadow: 0 0 16px color-mix(in srgb, var(--ty-y, var(--accent)) 30%, transparent); }
+.ty-stop.is-here .ty-stopn { border-color: var(--ty-y, var(--accent)); }
+.ty-stopt .ty-yl { color: var(--mute); }
+.ty-yh { position: relative; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ty-y, var(--accent)) 50%, transparent);
+  background: radial-gradient(420px 180px at 100% 0%, color-mix(in srgb, var(--ty-y, var(--accent)) 26%, transparent), transparent 70%), var(--field); }
+.ty-yh::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--ty-y, var(--accent)); }
+.ty-tile { background-image: var(--panel-hi, none); border-color: var(--line); }
+.ty-tile::before { left: 0; top: 10px; bottom: 10px; width: 5px; border-radius: 0 4px 4px 0; box-shadow: 0 0 10px color-mix(in srgb, var(--ty-k) 60%, transparent); }
+.ty-tile:hover { border-color: var(--ty-k); }
+.ty-legend i { box-shadow: 0 0 6px color-mix(in srgb, var(--ty-k) 50%, transparent); }
+.ty-card { background-image: var(--panel-hi, none); border: 1px solid var(--line); border-top: 7px solid var(--ty-k, var(--accent)); box-shadow: var(--shadow), 0 0 40px rgb(0 0 0 / .35); }
+.ty-taste { border-radius: 14px; }
+.ty-topt { border-width: 1.5px; }
+.ty-topt:hover:not(:disabled) { border-color: var(--accent); }
+.ty-fstrip > li { background-image: var(--panel-hi, none); }
+.ty-fd { box-shadow: 0 0 8px color-mix(in srgb, currentColor 0%, transparent); }
+.ty-fd.is-yes { box-shadow: 0 0 10px color-mix(in srgb, var(--gr) 45%, transparent); } .ty-fd.is-no { box-shadow: 0 0 10px color-mix(in srgb, var(--mg) 45%, transparent); } .ty-fd.is-maybe { box-shadow: 0 0 10px color-mix(in srgb, var(--am) 45%, transparent); }
+/* v8: the compact stops on every width, so the whole rail (with Your fit at the end) fits without a hidden scroll */
+.ty-rail { min-width: 0; flex-wrap: wrap; row-gap: 6px; }
+.ty-stop { flex: 0 0 auto; }
+.ty-stop.is-here { flex: 0 1 auto; min-width: 0; }
+.ty-stop:not(.is-here) .ty-stopt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ty-stopb { padding-right: 4px; margin-right: 10px; }
+.ty-stop.is-here .ty-stopb { padding-right: 14px; max-width: 100%; }
+.ty-stop + .ty-stop::before { left: -10px; right: calc(100% - 4px); }

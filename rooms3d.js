@@ -91,7 +91,7 @@ const DRAW = {
   window(g, w, h, _, o) {
     const { dark, out = "city", a } = o, r = rand(3);
     const sky = g.createLinearGradient(0, 0, 0, h);
-    if (dark) { sky.addColorStop(0, "#1c2150"); sky.addColorStop(0.55, "#4b3f7e"); sky.addColorStop(0.85, "#e88f74"); sky.addColorStop(1, "#f5b27c"); }
+    if (dark) { sky.addColorStop(0, "#070b24"); sky.addColorStop(0.55, "#1d2366"); sky.addColorStop(0.85, "#3b3aa8"); sky.addColorStop(1, "#2f8fe0"); } // v7 space look
     else { sky.addColorStop(0, "#7cc0ea"); sky.addColorStop(0.7, "#cfe9f5"); sky.addColorStop(1, "#f4f1e2"); }
     g.fillStyle = sky; g.fillRect(0, 0, w, h);
     if (dark) { for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${0.4 + r() * 0.6})`; g.fillRect(r() * w, r() * h * 0.5, 2, 2); } g.fillStyle = "#fff3d6"; g.beginPath(); g.arc(w * 0.78, h * 0.18, 13, 0, TAU); g.fill(); }

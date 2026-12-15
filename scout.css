@@ -1,0 +1,224 @@
+/* Tryversity v7: Dalil's run panel (work6/scout.js). Uses the page's own colour variables from style.css, so dark and day both work.
+   No animation runs while nothing changes: every transition is one-shot, and the only repeating one stops when the run ends. */
+.sc { --sc-w: 460px; position: fixed; z-index: 60; top: 72px; right: 12px; bottom: 12px; width: min(var(--sc-w), calc(100vw - 24px));
+  display: flex; flex-direction: column; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: var(--shadow); font-family: var(--body); overflow: hidden;
+  contain: layout paint style; will-change: transform; /* its own layer: panel updates never repaint the map canvas under it */ }
+.sc[hidden] { display: none; }
+.sc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); background: var(--soft); }
+.sc-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.sc-title h2 { margin: 0; font: 800 22px/1.1 var(--head); }
+.sc-title h2:focus { outline: none; }
+.sc-dot { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--team-guide, #0b7543); color: var(--on-ink, #fff); font: 800 14px/1 var(--head); }
+:root:not([data-theme="light"]) .sc-dot { color: #050713; }
+:root[data-theme="light"] .sc-dot { color: #fff; }
+.sc-mode { font-size: 12.5px; font-weight: 600; color: var(--mute); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; background: var(--card); }
+.sc-x { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; }
+.sc-x:hover { background: var(--soft); }
+.sc-x:focus-visible, .sc-chip:focus-visible, .sc button:focus-visible, .sc a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sc-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 12px 14px 14px; display: grid; gap: 12px; align-content: start; overscroll-behavior: contain; }
+.sc-body > * { min-width: 0; }
+.sc-intro { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--mute); }
+.sc-filters { display: grid; gap: 6px; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-chip { font: 600 13px/1 var(--body); padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+.sc-chip:hover { background: var(--soft); }
+.sc-chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.sc-go { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.sc-start { font-size: 16px; padding: 12px 20px; }
+.sc-status { margin: 0; font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; flex: 1 1 180px; }
+.sc-counter { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 10px; padding: 10px 12px; border-radius: 14px; background: var(--soft); }
+.sc-counter[hidden] { display: none; }
+.sc-count { font: 800 40px/1 var(--head); font-variant-numeric: tabular-nums; }
+.sc-countlab { font-size: 13px; color: var(--mute); }
+.sc-funnel { grid-column: 1 / -1; list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.sc-funnel li { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr auto; align-items: center; gap: 8px; font-size: 12.5px; }
+.sc-fl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mute); }
+.sc-fb { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--bar) var(--w), transparent var(--w)); background-color: color-mix(in srgb, var(--line) 50%, transparent); }
+.sc-funnel b { font-variant-numeric: tabular-nums; }
+.sc-tape { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sc-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; line-height: 1.55; animation: sc-in .25s ease-out both; }
+.sc-what { min-width: 0; overflow-wrap: anywhere; }
+.sc-tag { font: 600 11px/1 var(--body); color: var(--mute); background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; margin-top: 3px; text-transform: lowercase; }
+.sc-t { font-size: 11.5px; color: var(--mute); font-variant-numeric: tabular-nums; margin-top: 3px; white-space: nowrap; }
+.sc-stop { border-color: var(--warn); background: var(--warn-bg); }
+.sc-stop .sc-tag { color: var(--warn); border-color: var(--warn); text-transform: none; }
+.sc-replan { border-color: color-mix(in srgb, var(--eng) 50%, var(--line)); }
+.sc-replan .sc-tag { color: var(--eng); }
+/* chips on the tape and in reasons: the value only, still a link to the official page (the dates are in its tooltip and in the tray) */
+.sc-what .tf-slot { flex-direction: row; align-items: baseline; gap: 6px; padding: 0 7px; margin: 1px 1px; border-radius: 8px; }
+.sc-what .tf-slot b { font-size: 13.5px; }
+.sc-what .tf-slot small { display: none; }
+.sc-what .tf-slot-multi b { font-size: 12.5px; }
+.sc-readrow { border-left: 4px solid var(--bar); }
+.sc-row.sc-out { opacity: .55; border-left-color: var(--warn); }
+.sc-row.sc-old { opacity: .5; }
+.sc-why { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--warn); }
+.sc-pick { position: relative; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); display: grid; gap: 6px; animation: sc-in .3s ease-out both; }
+.sc-row.sc-out { transition: opacity .5s ease; }
+.sc-ch { display: grid; gap: 1px; min-width: 0; }
+.sc-cname { font: 700 16px/1.25 var(--head); overflow-wrap: anywhere; }
+.sc-cuni { font-size: 13px; color: var(--mute); overflow-wrap: anywhere; }
+.sc-cuni i { font-style: normal; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--soft); }
+.sc-chips-f { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.sc-chips-f:empty { display: none; }
+.sc-off { font-size: 13px; color: var(--text); }
+.sc-thin { padding: 12px; border-radius: 14px; border: 2px solid var(--eng); background: color-mix(in srgb, var(--eng) 10%, var(--card)); display: grid; gap: 8px; }
+.sc-thin[hidden] { display: none; }
+.sc-thin-q { margin: 0; font: 700 16px/1.45 var(--head); }
+.sc-thin-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.sc-thin-note { margin: 0; color: var(--mute); }
+.sc-tray { display: grid; gap: 10px; }
+.sc-tray[hidden] { display: none; }
+.sc-trayh { margin: 4px 0 0; font: 800 20px/1.2 var(--head); }
+.sc-picks { display: grid; gap: 10px; }
+.sc-pick { padding-left: 44px; border-width: 2px; border-color: color-mix(in srgb, var(--bar) 45%, var(--line)); }
+.sc-pn { position: absolute; left: 10px; top: 10px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--bar); color: var(--card); font: 800 14px/1 var(--head); }
+.sc-reasons { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.55; display: grid; gap: 2px; }
+.sc-reasons li { overflow-wrap: anywhere; }
+.sc-miss summary, .sc-judges summary, .sc-cmpw summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.sc-miss ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; display: grid; gap: 6px; }
+.sc-miss a { color: var(--text); }
+.sc-q { color: var(--mute); }
+.sc-allfound { margin: 0; color: var(--mute); }
+.sc-pact { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-stamp { margin: 4px 0 0; padding: 12px; border-radius: 14px; background: var(--soft); font: 700 17px/1.6 var(--head); text-align: center; }
+.sc-stamp .tf-slot-count b { font-size: 20px; }
+.sc-stamp-note { margin: 0; color: var(--mute); text-align: center; }
+.sc-cmp { overflow-x: auto; margin-top: 8px; }
+.sc-judges { font-size: 13px; }
+.sc-raw { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 3px; font: 12px/1.45 ui-monospace, Consolas, monospace; color: var(--mute); overflow-wrap: anywhere; }
+.sc-raw code { color: var(--text); font-weight: 700; }
+.sc-foot { margin: 4px 0 0; color: var(--mute); font-size: 12px; line-height: 1.5; border-top: 1px solid var(--line); padding-top: 8px; }
+@keyframes sc-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* phone: the map stays as a strip above, the run reads top to bottom */
+@media (max-width: 700px) {
+  .sc { top: 150px; left: 0; right: 0; bottom: 0; width: auto; border-radius: 18px 18px 0 0; border-bottom: 0; }
+  .sc-body { padding: 10px 12px 18px; }
+  .sc-count { font-size: 34px; }
+  .sc-start { flex: 1 1 100%; }
+  .sc-title h2 { font-size: 20px; }
+}
+@media (min-width: 1500px) { .sc { --sc-w: 540px; } }
+@media (prefers-reduced-motion: reduce) { .sc-row, .sc-pick { animation: none; } .sc-row.sc-out { transition: none; } }
+@media print { .sc { display: none !important; } }
+/* ---- part 2: live mode, the notice, trick questions, open-day questions, print sheet ---- */
+.sc-tag-ai { background: var(--accent); color: var(--on-accent); border-color: transparent; text-transform: none; font-weight: 800; }
+.sc-reasons .sc-tag { display: inline-block; margin: 0 4px 0 0; padding: 2px 5px; vertical-align: 1px; }
+.sc-mode-live { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.sc-moderow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sc-moderow[hidden] { display: none; }
+.sc-modelab { color: var(--mute); margin-right: 2px; }
+.sc-chip:disabled { opacity: .55; cursor: default; }
+.sc-notice { padding: 14px; border-radius: 14px; border: 2px solid var(--accent); background: var(--soft); display: grid; gap: 10px; }
+.sc-notice[hidden] { display: none; }
+.sc-notice h3 { margin: 0; font: 800 18px/1.25 var(--head); }
+.sc-notice p { margin: 0; font-size: 14.5px; line-height: 1.55; }
+.sc-notice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sc-notice-row .btn { width: 100%; justify-content: center; font-size: 15px; padding: 12px 10px; }
+.sc-decline { background: var(--card); color: var(--text); border: 2px solid var(--text); }
+.sc-think { border-style: dashed; }
+.sc-think .sc-what { color: var(--mute); font-style: italic; }
+.sc-fallback { border-color: var(--eng); background: var(--eng-bg); }
+.sc-fallback .sc-what { font-weight: 600; }
+.sc-row.sc-reason { padding-top: 6px; padding-bottom: 6px; background: var(--soft); font-size: 13.5px; }
+.sc-replan .sc-tag-ai { color: var(--on-accent); border-color: transparent; }
+/* the gap view inside the panel: the numbers go under the bar so nothing is cut off */
+.sc .tf-gap { --gcols: minmax(0, 8.5rem) minmax(0, 1fr) 3.4rem; padding: 12px; gap: 8px; }
+.sc .tf-slide { gap: 10px; font-size: 13px; }
+.sc .tf-slide b { font-size: 18px; }
+.sc .tf-gap li { gap: 4px 10px; }
+.sc .tf-gap .tf-nums { grid-column: 2 / -1; flex-wrap: wrap; gap: 4px 12px; }
+.sc .tf-gap .tf-nums a small { white-space: normal; }
+.sc-planl { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 1px; }
+.sc-tricks { display: grid; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+.sc-trickh { margin: 0; font: 700 15px/1.3 var(--head); }
+.sc-trickrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-tricka { display: grid; gap: 8px; }
+.sc-tricka[hidden] { display: none; }
+.sc-refuse { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; padding: 10px; border-radius: 12px; background: var(--soft); font-size: 14.5px; line-height: 1.55; }
+.sc-then { color: var(--text); }
+.sc-trick-view { min-width: 0; overflow-x: auto; }
+.sc-gate { margin: 0; font-size: 14px; line-height: 1.6; }
+.sc-od summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.sc-od ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; display: grid; gap: 5px; }
+.sc-liveline { margin: 0; text-align: center; color: var(--mute); }
+.sc-printrow { align-items: center; }
+.sc-printrow .small { color: var(--mute); }
+.sc-jrow { margin: 8px 0 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sc-rec { margin-top: 8px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; color: var(--mute); line-height: 1.5; }
+.sc-rec b { color: var(--text); }
+/* the print sheet: hidden on screen, the only thing on paper */
+.sc-print { display: none; }
+@media print {
+  @page { size: A4; margin: 13mm; }
+  body > *:not(.sc-print) { display: none !important; }
+  html, body { background: #fff !important; }
+  .sc-print { display: block !important; color: #000; background: #fff; font: 10pt/1.38 "Segoe UI", system-ui, sans-serif; }
+  .sc-print h1 { font-size: 17pt; margin: 0 0 2pt; }
+  .scp-sub { margin: 0 0 8pt; font-size: 9pt; color: #333; }
+  .scp-pick { border: 1px solid #999; border-radius: 6pt; padding: 6pt 8pt; margin: 0 0 6pt; break-inside: avoid; }
+  .scp-pick h2 { font-size: 12pt; margin: 0; }
+  .scp-uni { margin: 0 0 3pt; color: #333; }
+  .scp-facts, .scp-qs { margin: 0; padding-left: 14pt; }
+  .scp-facts li, .scp-qs li { margin: 0; }
+  .scp-k { font-weight: 600; }
+  .sc-print .tf-slot { display: inline; padding: 0; border: 0; background: none !important; color: #000 !important; text-decoration: none; }
+  .sc-print .tf-slot b { font-weight: 700; }
+  .sc-print .tf-slot small { display: inline; font-size: 8.5pt; color: #333; margin-left: 4pt; }
+  .scp-qh { margin: 3pt 0 0; font-weight: 600; }
+  .scp-not { margin: 6pt 0 2pt; font-weight: 700; }
+  .scp-foot { margin: 0; font-size: 8.5pt; color: #333; }
+}
+
+
+/* Step 9: trust screens (judges' fold in the panel, and the About sheet) */
+.sc-sheet { margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.sc-sheet > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.sc-sheet h4 { margin: 10px 0 4px; font-size: 14px; }
+.sc-cov { margin: 6px 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.5; }
+.sc-journey { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.sc-jsteps { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; line-height: 1.5; overflow-wrap: anywhere; }
+.sc-testlab { display: block; margin-top: 8px; }
+.sc-testrow { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.sc-testrow input { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 14px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+.sc-testout p { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; line-height: 1.5; }
+.sc-test-no { background: color-mix(in srgb, #d0453a 14%, transparent); border-left: 3px solid #d0453a; }
+.sc-test-ok { background: color-mix(in srgb, #2f8f5b 14%, transparent); border-left: 3px solid #2f8f5b; }
+#about .sc-sheet { margin-top: 10px; }
+.sc-madeup { margin: 0; padding: 6px 10px; border-radius: 8px; border: 1px dashed var(--line); color: var(--mute); }
+
+/* ---- v7.4: what the reviewers asked for ---- */
+/* one big line says what Dalil is doing now; the step log folds under "See every step" */
+.sc-now { margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--soft); font: 800 18px/1.35 var(--head); overflow-wrap: anywhere; }
+.sc-now[hidden] { display: none; }
+.sc-steps > summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 4px 0; }
+.sc-steps[open] > summary { margin-bottom: 6px; }
+.sc-legend { margin: 0 0 6px; color: var(--mute); line-height: 1.8; }
+.sc-legend .sc-tag { display: inline-block; margin: 0 2px 0 0; }
+/* a change of plan Dalil made itself, because of something it found */
+.sc-found { border-color: color-mix(in srgb, var(--eng) 55%, var(--line)); border-left: 4px solid var(--eng); }
+.sc-found .sc-what { font-weight: 600; }
+/* pick cards: one plain reason on top, in big text; the chips show the value only, the dates move behind a tap (the chip's title) */
+.sc-big { margin: 0; font: 800 17px/1.35 var(--head); overflow-wrap: anywhere; }
+.sc-big .tf-slot { vertical-align: baseline; }
+.sc-pick .sc-chips-f .tf-slot small.tf-slot-meta { display: none; }
+.sc-twice, .sc-percredit, .sc-order { margin: 0; color: var(--mute); line-height: 1.5; }
+.sc-percredit { color: var(--text); padding: 6px 8px; border-radius: 8px; background: var(--soft); }
+.sc-twice .sc-t { font-size: inherit; margin: 0; white-space: normal; }
+.sc-words summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.sc-words dl { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 13.5px; line-height: 1.45; }
+.sc-words dt { font-weight: 700; }
+.sc-words dd { margin: 0; color: var(--mute); }
+.sc-judges > summary { font-size: 14px; }
+@media (max-width: 700px) {
+  .sc-now { font-size: 16px; }
+  .sc-big { font-size: 16px; }
+  .sc-words dl { grid-template-columns: 1fr; }
+  .sc-words dd { margin-bottom: 4px; }
+}
+/* v7 nav: on phones the bottom tab bar stays visible and tappable under the panel */
+html.tn-tabs-on .sc { bottom: calc(var(--tn-tab-h, 64px) + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 700px) { html.tn-tabs-on .sc { bottom: calc(var(--tn-tab-h, 64px) + env(safe-area-inset-bottom, 0px)); } }
+/* the floating "Let Dalil pick" button never sits on top of Dalil's own open panel */
+html.sc-open .dalil-go { display: none; }
