@@ -1276,7 +1276,7 @@
     const stamp = say(r.line);
     const cmp = el("div", { class: "sc-cmp", id: "scCmp" });
     const od = openDay(picks);
-    tray.replaceChildren(
+    tray.replaceChildren(...[ // a part that is not there (no live line in an offline run) must not reach the page: the browser would print it as a word
       el("h3", { class: "sc-trayh" }, picks.length >= 3 ? "Your 3 programs" : picks.length === 2 ? "Your 2 programs" : "Your program"),
       picks.length >= 2 ? el("p", { class: "small sc-order" }, ORDER_LINE) : null,
       el("div", { class: "sc-picks" }, cards),
@@ -1294,7 +1294,7 @@
         el("ul", {}, od.map((q) => el("li", { html: q.html })))) : null,
       picks.length >= 2 ? el("details", { class: "sc-cmpw" }, el("summary", {}, "Compare them side by side"), cmp) : null,
       el("div", { class: "sc-pact sc-printrow" }, el("button", { type: "button", class: "btn small", "data-scout": "print" }, "Print a sheet for home"),
-        el("span", { class: "small" }, "One page: your picks, their sources and the open-day questions. No name on it.")));
+        el("span", { class: "small" }, "One page: your picks, their sources and the open-day questions. No name on it."))].filter(Boolean));
     tray.hidden = false;
     // the per-fact dates move behind a tap (the title of each chip); one line per program says when the facts were read
     for (const a of tray.querySelectorAll(".sc-pick a.tf-slot")) { const m = a.querySelector(".tf-slot-meta"); if (m && !a.title) a.title = m.textContent.trim(); }

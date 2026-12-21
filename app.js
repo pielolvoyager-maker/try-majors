@@ -5,7 +5,7 @@
 
 /* ===== Name, links and prices (change them here) ===== */
 const BRAND = "Tryversity", TAGLINE = "Try university before you choose it.";
-const LIVE_URL = "https://claude.ai/artifact/CnYAcXCrTPGevKesu4yJw7";   // the private Claude link with the live AI team; practice mode links to it when set
+const LIVE_URL = "";   // the Claude page with the live AI. Empty while that page is private, so nobody is sent to a page they cannot open; set it when the page is shared
 const PUBLIC_URL = "https://pielolvoyager-maker.github.io/try-majors/"; // the public page; the footer links to it when set
 const PRICE_IN = 4, PRICE_OUT = 20; // USD per million tokens: Claude Opus 5.5 list price (claude-api reference, cached 3 Nov 2026)
 
@@ -218,8 +218,8 @@ function practiceLines() {
   modeChip();
   $$(".practice-line").forEach(p => {
     p.hidden = !off || (!!p.closest("#room") && S.mode !== "try");
-    p.replaceChildren("Offline mode: scripted replies. For the live AI team, ",
-      LIVE_URL ? h("a", { href: LIVE_URL, target: "_blank", rel: "noopener" }, "open the Claude link") : "open the Claude link", ".");
+    p.replaceChildren(...(LIVE_URL ? ["Offline mode: scripted replies. For the live AI, ", h("a", { href: LIVE_URL, target: "_blank", rel: "noopener" }, "open the Claude link"), "."]
+      : ["Offline mode: scripted replies. The live AI runs in the Claude version, on your own Claude account."]));
   });
 }
 // One AI call: times it, estimates tokens (chars / 4) and logs failures. The caller logs success after the Guard check.
@@ -421,7 +421,7 @@ function teamTotal() {
   if (calls.length) return [`${plural(calls.length, "AI step")} · ${secs.toFixed(1)} s`, `~${c.toFixed(2)}¢ at list price`];
   if (watching()) return ["Replay", "scripted, no cost"];
   const steps = S.log.filter(r => r.kind === "practice").length;
-  return isLive() ? ["Live AI team", "no calls yet"] : [`Scripted · ${plural(steps, "step")}`, "offline, no cost"];
+  return isLive() ? ["Live AI", "no calls yet"] : [`Scripted · ${plural(steps, "step")}`, "offline, no cost"];
 }
 function teamBuild() {
   const bar = h("div", { class: "team-bar", role: "group", "aria-label": "The AI team at work" },
@@ -477,10 +477,10 @@ function teamOpen(id) {
 function modeChip() { // the header chip: practice mode links to the live AI team; live mode says the team is live
   const chip = $("#status"); if (!chip) return;
   const off = live === "off" || live === "denied";
-  chip.replaceChildren(...(live === "on" ? [h("span", { class: "team-mode" }, h("span", { class: "team-live-dot", "aria-hidden": "true" }), "Live AI team: on")]
+  chip.replaceChildren(...(live === "on" ? [h("span", { class: "team-mode" }, h("span", { class: "team-live-dot", "aria-hidden": "true" }), "Live AI: on")]
     : live === "connecting" ? ["Live AI: connecting"]
     : [h("span", { class: "team-mode" }, live === "denied" ? "Offline mode: AI not allowed" : ["Offline", h("span", { class: "nw" }, " mode")]), // .nw words hide on narrow phones (still read aloud), so the header stays on one line
-      LIVE_URL ? h("a", { class: "team-mode-link", href: LIVE_URL, target: "_blank", rel: "noopener" }, "Live AI", h("span", { class: "nw" }, " on Claude")) : null]));
+      LIVE_URL ? h("a", { class: "team-mode-link", href: LIVE_URL, target: "_blank", rel: "noopener" }, "Live AI", h("span", { class: "nw" }, " on Claude")) : null].filter(Boolean)));
   chip.classList.toggle("team-mode-off", off);
   const dk = $("#dalilKind"); if (dk) dk.textContent = live === "on" ? "Your guide (AI)" : "Your guide"; // scripted output is never called AI
 }
