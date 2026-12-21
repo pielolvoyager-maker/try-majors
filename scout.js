@@ -160,6 +160,24 @@
     while ((m = re.exec(text))) { const a = m.index + m[1].length; out.push([a, a + code.length]); }
     return out;
   }
+  // A reason the model wrote for one pick is also checked against that pick's own facts. Found on a real run on the Claude page
+  // (21 Dec 2026): a reason said every fact was found, for a pick whose card listed two facts it could not find. Returns "" or why
+  // the line is stopped. pick: { missing: [...], hasFee, hasEntry, emirate, names: [this pick's own names], major, otherMajors: [...] }
+  const CLAIM_EMIRATES = ["Abu Dhabi", "Dubai", "Sharjah", "Ajman", "Umm Al Quwain", "Ras Al Khaimah", "Fujairah"];
+  function falseClaim(line, pick) {
+    if (typeof line !== "string" || !pick) return "";
+    let t = " " + line + " ";
+    for (const n of (pick.names || []).filter(Boolean).sort((a, b) => b.length - a.length)) t = t.split(n).join(" ");
+    const has = (re) => re.test(t), norm = (x) => String(x || "").toLowerCase().replace(/[^a-z]/g, "");
+    const all = has(/\b(every|all|each)\b[^.?!]*\bfacts?\b/i) || has(/\b(nothing|none|no facts?)\b[^.?!]*\bmissing\b/i) || has(/\bfull\b[^.?!]*\bfacts?\b/i);
+    if (all && (pick.missing || []).length) return "it said every fact was found, but the card lists facts it could not find";
+    const sure = has(/\b(checked|found|listed|given)\b/i) && !has(/\b(not|no|missing|without)\b/i);
+    if (sure && has(/\bfees?\b/i) && !pick.hasFee) return "it said the fee is checked, but no fee was read for this pick";
+    if (sure && has(/\bentry\b/i) && !pick.hasEntry) return "it said the entry facts are checked, but none was read for this pick";
+    for (const e of CLAIM_EMIRATES) if (norm(e) !== norm(pick.emirate) && new RegExp("\\b" + e.replace(/ /g, "\\s+") + "\\b", "i").test(t)) return "it named an emirate this pick is not in";
+    for (const m of pick.otherMajors || []) if (m && norm(m) !== norm(pick.major) && new RegExp("(?<![A-Za-z])" + m.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&") + "(?![A-Za-z])", "i").test(t)) return "it named a major this pick is not for";
+    return "";
+  }
   // checkScout(line, run, opts): by default the line is treated as words the MODEL wrote (the strict check). opts.code marks a
   // template line from this file or the facts layer: its words are fixed in code, so only slots, names, numbers and wording apply.
   function checkScout(line, run, opts) {
@@ -367,8 +385,17 @@
     "Tools:",
     ...Object.entries(MODEL_TOOLS).map(([k, v]) => `- ${k}: ${v}`),
     "Write short sentences in plain everyday English words for a fifteen year old. In a why, say what you chose and, when you had a choice, why you did not take the other one (for example why you read only some programs and not more).",
+    "IMPORTANT: code checks every sentence you write (each plan line, each why, each reason, each question), word by word. If a sentence has one word outside the allowed word list, a name that code has not shown yet, or any number, the whole sentence is thrown away and a fixed line is shown in its place. So write every sentence to pass these checks:",
+    "1. Words. Use only words from the word list at the end of these rules, in simple forms (a listed word with s, ed, ing or ly added is fine). When you are not sure a word is listed, use a simpler one that is.",
+    "2. These common words are NOT listed, so never write them: university, college, school, bachelor, best, top, strong, good, great, option, interest, career, job, cost, tuition, admission, requirement, information, data, review, explore, narrow, select, confirm, verify, ensure, identify, determine, consider, provide, available, remaining, final, suitable, relevant, clinical, hospital, practical, experience, skill, second, last. Say place, program, choice, fee, entry, need, fact, look at, tried, keep fewer, pick, check, find, give, left, fits, lab or work instead.",
+    "3. Names. Plan lines and the why of a look step carry no name at all: say the majors you tried, the programs, this program. After look has run (STATE.done.look) you may name a major from STATE.tried. A university or a program title may be named only when it is in STATE.shortlist or STATE.reads, copied letter for letter. Never shorten a name. The emirates, UAE, English, Arabic, Dalil and I are fine anywhere.",
+    "4. Numbers. Never write a digit or a number word, and never say how many programs you read, keep or drop: code shows every count. The word one is a number word too, so write this program, a program or the ones. To show a number that is in STATE, copy its token exactly, such as {f3} or {n2}.",
+    "5. Shape. Only the first word of a sentence starts with a capital letter (a name copied from STATE keeps its own). Use only letters, spaces, commas, full stops and question marks. Write first only as First, at the start of a sentence, or in goes first, the first term, the first pick.",
+    "6. Truth. Say only what STATE shows. A reason must be true for that pick (its checkedFacts, hasFeeOrEntry, missing list, emirate and the major it matches). Give each pick its own reason, about what sets that pick apart: the major it is for, its emirate, or what its page did not give. Code checks each reason against that pick: name only its own major and its own emirate, say that its fee and entry facts are checked only when STATE shows both, and never say that every fact or all facts were found (the card says that itself when it is true). Do not write the same sentence twice in a run. A question asks about something the official facts did not give, such as a fact on a missing list.",
+    "Sentences in the right style (copy the style, and copy a sentence only when it is true). Plan: Look at what you tried. Count the programs that match. Keep the programs with the most checked facts. Read the official facts of a few programs. Drop the ones with fewer checked facts. Hand back the picks with every source. Why: First, the majors you tried, so every later step starts from them. Counting the programs that match what you tried and your filters. Keeping the programs with the most checked facts to read closely. Reading the programs with the most checked facts, with at least a program for each major you tried. I read only these programs because they hold the facts you need, and reading more would not change the picks. Dropping this program because it has fewer checked facts than the ones I keep. Reading the first term of the study plan to see what a normal week looks like. Checking who licenses this work. Showing the first pick on the map. Handing back your picks with every source. Reason (where you see angle brackets, write the real name from STATE): It is your pick for <major>, it is in <emirate>, and its fee and entry facts are checked. It is your pick for <major>, but its page did not give <the facts on its missing list>, so ask about them at an open day. Question: What does a normal week look like in the first term? Which fees are not listed on the official page? Who teaches the lab classes, and how many students are in a class?",
+    "The word list: " + [...VOCAB].join(" ") + ".",
     "Rules for every sentence you write: no digits and no numbers in words. To mention a number, copy a token from STATE exactly, such as {f3} or {n2}. Name only universities that appear in STATE. Use only uniId and program values from STATE. Never talk about pay or jobs paying, never rank or call anything the best, never promise admission, never write a link, never ask the student anything personal.",
-    "A good order: look, funnel, shortlist, read (at most five programs in all), drop until three remain, plan and gate and fly for the leading pick, finish. Every major in STATE.tried that has a program with checked facts must keep at least one pick. The tray is ordered by code, not by you. Respect STATE.callsLeft and STATE.stepsLeft: the last step is always the hand-back.",
+    "A good order: look, funnel, shortlist, read (at most 5 programs in all), drop until 3 are left, plan and gate and fly for the first pick, finish. Every major in STATE.tried that has a program with checked facts must keep at least one pick. The tray is ordered by code, not by you. Respect STATE.callsLeft and STATE.stepsLeft: the last step is always the hand-back.",
   ].join("\n");
   const LIVE_DROP = new Set(["fewer", "twice", "outside"]);
 
@@ -551,7 +578,7 @@
       const call = Promise.resolve().then(() => TRANSPORT[L.transport](SYSTEM, state, ms)).then((v) => ({ v }), (e) => ({ fail: e && (e.code === "timeout" || e.name === "AbortError") ? "the model took too long to answer" : e && e.code === "not_granted" ? "live AI was not allowed" : e && e.code === "rate_limited" ? "the model was busy" : e instanceof SyntaxError ? "the answer could not be read" : "the call failed" }));
       let r = await Promise.race([call, cut]);
       if (!r.fail && now() - t0 > Math.min(ms, LIMITS.callMs)) r = { fail: "the model took too long to answer" }; // a late answer is never used
-      L.log.push({ call: L.calls, ms: Math.round(now() - t0), ok: !r.fail, why: r.fail || "" });
+      L.log.push({ call: L.calls, ms: Math.round(now() - t0), ok: !r.fail, why: r.fail || "", tin: Math.ceil((SYSTEM.length + L.sent[L.sent.length - 1].length) / 4), tout: r.fail ? 0 : Math.ceil((typeof r.v === "string" ? r.v : JSON.stringify(r.v || "")).length / 4) });
       if (r.fail) return r;
       return parseAnswer(r.v);
     } finally {
@@ -666,9 +693,10 @@
   // Shows a line only if the Checker passes it. A stopped line never shows: a red row says why and the stamp counts it.
   function say(line, opts) {
     opts = opts || {};
-    const c = checkScout(line, S.run, { code: !opts.model });
+    const c = opts.claim ? { ok: false, why: opts.claim } : checkScout(line, S.run, { code: !opts.model });
     if (!c.ok) {
       S.run.stopped = (S.run.stopped || 0) + 1;
+      if (opts.model) (S.run.stoppedLines = S.run.stoppedLines || []).push({ why: c.why, line: String(line).slice(0, 240) });
       addRow({ kind: "stop", text: `Checker stopped a line: ${c.why}.` });
       log("Checker", `stopped a line (${c.why})`, { kind: "guard", st: "blocked" });
       return null;
@@ -1046,7 +1074,7 @@
           el("button", { type: "button", class: "btn small", "data-sct": "run" }, "Run the Checker")),
         el("div", { class: "sc-testout", id: "scTestOut", "aria-live": "polite", hidden: true })),
       // Step 10: an empty slot on purpose. Only the project owner can record a real live run on the Claude page.
-      el("div", { class: "sc-rec", id: "scRec" }, el("b", {}, "Recorded live run: empty slot."), " Not recorded yet. Only the project owner can record a real live run on the Claude page; it will show here, labelled as a replay, with its date."));
+      el("div", { class: "sc-rec", id: "scRec" }, el("b", {}, "Recorded live run, 21 Dec 2026."), " On the Claude page, for the made-up student who liked Nursing and Biology, Claude chose 8 steps in 5 calls and Dalil handed back 3 programs in 20.1 seconds. The Checker stopped 0 lines. Each call took 1.5 to 3.2 seconds, and the 5 calls came to an estimated 7 US cents (text size at a list price of USD 4 in and USD 20 out per million tokens). This is a summary of one real run, not a replay. The public page runs offline, on fixed rules."));
     const foot = el("p", { class: "sc-foot small" }, `Independent student project. Not affiliated with or endorsed by any university. Buildings are simplified models. Facts come from official pages, checked on ${day(date) || date}.`);
     const body = el("div", { class: "sc-body", id: "scBody" }, intro, madeUp, modeRow, filters, notice, go, nowLine, counter, steps, thinBox, tray, judges, foot);
     root.append(head, body);
@@ -1245,7 +1273,8 @@
       const reason = [];
       const W = S.live && S.live.words, wi = W ? W.picks.indexOf(p.uniId + "|" + p.program) : -1;
       if (wi >= 0 && typeof W.reasons[wi] === "string" && W.reasons[wi].trim()) { // the model's own reason line: shown only if the Checker passes it
-        const h = say(W.reasons[wi], { model: true });
+        const u = uniOf(x.uniId), fk = (k) => (x.facts || []).some((q) => q.key === k && !q.multi);
+        const h = say(W.reasons[wi], { model: true, claim: falseClaim(W.reasons[wi], { missing: p.missing || [], hasFee: fk("fee"), hasEntry: fk("school") || fk("english"), emirate: u ? u.emirate : "", names: [...namesOfUni(x.uniId).long, safe(() => F().progLabel(x.program).title, ""), x.program], major: majorName(x.majorId), otherMajors: S.tries.map((q) => majorName(q.majorId)) }) });
         if (h) reason.push('<span class="sc-tag sc-tag-ai">AI</span> ' + h); else S.live.replaced++;
       }
       const m = majorName(x.majorId);
@@ -1456,7 +1485,7 @@
   // the judges' fold: the tape as JSON (no school average exists anywhere in it). Used once by the owner to record a live run.
   function copyRun() {
     const st = state(); if (!st) return;
-    const out = JSON.stringify({ tool: "Tryversity Dalil", copied: new Date().toISOString().slice(0, 10), mode: st.chooser, transport: st.live ? st.live.transport : "offline", ms: st.ms, steps: st.steps, rows: st.rows, raw: st.raw, stamp: st.stamp, live: st.live ? { calls: st.live.calls, off: st.live.off, offWhy: st.live.offWhy, log: st.live.log } : null }, null, 1);
+    const out = JSON.stringify({ tool: "Tryversity Dalil", copied: new Date().toISOString().slice(0, 10), mode: st.chooser, transport: st.live ? st.live.transport : "offline", ms: st.ms, steps: st.steps, rows: st.rows, raw: st.raw, stamp: st.stamp, stoppedLines: st.stoppedLines || [], live: st.live ? { calls: st.live.calls, off: st.live.off, offWhy: st.live.offWhy, log: st.live.log } : null }, null, 1);
     const msg = (t) => { const e = $("#scCopied"); if (e) e.textContent = t; };
     try { navigator.clipboard.writeText(out).then(() => msg("Copied."), () => msg("Copying is not allowed on this page.")); } catch (e) { msg("Copying is not allowed on this page."); }
   }
@@ -1579,7 +1608,7 @@
       id: S.id, done: S.done, status: S.status, end: S.end, ms: S.ms != null ? S.ms : Math.round(elapsed()), steps: S.steps, searches: S.searches, chooser: S.chooser,
       filters: Object.assign({}, S.filters), majors: S.majors.slice(), rows: S.rows.slice(), raw: S.raw.map(({ shown, ...x }) => x),
       reads: S.reads.map((x) => ({ uniId: x.uniId, program: x.program, fit: x.fit, checked: x.checked })), kept: S.kept.map((x) => ({ uniId: x.uniId, program: x.program, majorId: x.majorId })),
-      dropped: S.dropped.slice(), stamp: S.finish && S.finish.show ? S.finish.show.stamp : null, stopped: S.run.stopped || 0, refused: S.run.refused || 0, replans: S.replans, maxGap: Math.round(S.maxGap), map: MAP.calls.slice(), errors: ERRORS.slice(), openDay: (S.openDay || []).map((q) => ({ who: q.who, text: q.text, tag: q.tag })),
+      dropped: S.dropped.slice(), stamp: S.finish && S.finish.show ? S.finish.show.stamp : null, stoppedLines: (S.run.stoppedLines || []).slice(), stopped: S.run.stopped || 0, refused: S.run.refused || 0, replans: S.replans, maxGap: Math.round(S.maxGap), map: MAP.calls.slice(), errors: ERRORS.slice(), openDay: (S.openDay || []).map((q) => ({ who: q.who, text: q.text, tag: q.tag })),
       live: S.live ? { transport: S.live.transport, calls: S.live.calls, off: S.live.off, offWhy: S.live.offWhy, offAt: S.live.offAt, replaced: S.live.replaced, modelSteps: S.live.modelSteps, ruleSteps: S.live.ruleSteps, sent: S.live.sent.slice(), log: S.live.log.slice() } : null,
     };
   }
