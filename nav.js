@@ -32,14 +32,14 @@
       let ok = await wait(() => !!window.TRY_UAE, 1500);
       if (!ok) { const u = safe(() => A.dataUrl()); if (u) await script(u); ok = !!window.TRY_UAE; }
       if (!ok) ok = await wait(() => !!window.TRY_UAE, 8000);
-      if (window.TRY_UAE_CAMPUS_INDEX === undefined && !document.querySelector("script[data-ucv-index]")) { const u = safe(() => A.dataUrl()); if (u) await script(new URL("campus-index.js?v=9", u).href, { "data-ucv-index": "1" }); }
+      if (window.TRY_UAE_CAMPUS_INDEX === undefined && !document.querySelector("script[data-ucv-index]")) { const u = safe(() => A.dataUrl()); if (u) await script(new URL("campus-index.js?v=10", u).href, { "data-ucv-index": "1" }); }
       return ok;
     })());
   }
   function unisCode() {
     if (window.TryUnis) return Promise.resolve(true);
-    css(base + "unis.css?v=9");
-    return script(base + "unis.js?v=9").then(() => !!window.TryUnis);
+    css(base + "unis.css?v=10");
+    return script(base + "unis.js?v=10").then(() => !!window.TryUnis);
   }
 
   /* ---------- the Look (Space or Day), memory only ---------- */
@@ -271,5 +271,44 @@
   else if (location.hash === "#home") addEventListener("load", () => { if (N.place === "home" && scrollY < 400) scrollTo(0, 0); }, { once: true });
   lastView = A.state().view;
   mark();
+  /* ---------- phone: the map panel is a sheet with three clear stops (peek, half, full) ----------
+     A tap on the handle goes to the next stop; a drag snaps to the nearest one. uae3d.js only knows peek and full (class
+     uae-open); this keeps that class true for "full" and adds data-sheet for the rest. It only listens, in the capture phase,
+     on the handle that uae3d.js already draws; on a wide screen or a non-filling map it does nothing. */
+  (function sheet() {
+    const PCT = { peek: 44, half: 66, full: 86 }, LAB = { peek: "Show more of the panel", half: "Show the whole panel", full: "Show more of the map" };
+    const live = g => { const r = g && g.closest(".uae"); return r && r.classList.contains("uae-fill") && r.classList.contains("uae-phone") ? r : null; };
+    const stateOf = r => (r.classList.contains("uae-open") ? "full" : r.dataset.sheet === "half" ? "half" : "peek");
+    function setSheet(r, g, st) {
+      r.classList.toggle("uae-open", st === "full"); r.dataset.sheet = st;
+      g.setAttribute("aria-expanded", String(st !== "peek")); g.setAttribute("aria-label", LAB[st]);
+      // uae3d.js re-frames the camera when the root changes size: a one pixel nudge after the move asks it to
+      clearTimeout(r._l9t); r._l9t = setTimeout(() => { r.style.width = "calc(100% - 1px)"; setTimeout(() => { r.style.width = ""; }, 150); }, 360);
+    }
+    let drag = null;
+    document.addEventListener("click", ev => {
+      const g = ev.target.closest && ev.target.closest(".uae-grab"); const r = live(g); if (!r) return;
+      ev.stopImmediatePropagation(); ev.preventDefault();
+      if (g._l9d && Date.now() - g._l9d < 450) return;
+      const st = stateOf(r); setSheet(r, g, st === "peek" ? "half" : st === "half" ? "full" : "peek");
+    }, true);
+    document.addEventListener("pointerdown", ev => {
+      const g = ev.target.closest && ev.target.closest(".uae-grab"); const r = live(g); if (!r) return;
+      const p = r.querySelector(".uae-panel"); if (!p) return;
+      drag = { g, r, p, y0: ev.clientY, h0: p.getBoundingClientRect().height, moved: false, id: ev.pointerId };
+      try { g.setPointerCapture(ev.pointerId); } catch (_) { /* fine */ }
+    }, true);
+    document.addEventListener("pointermove", ev => {
+      if (!drag || ev.pointerId !== drag.id) return; const dy = ev.clientY - drag.y0; if (!drag.moved && Math.abs(dy) < 8) return;
+      drag.moved = true; const H = drag.r.clientHeight; drag.p.style.transition = "none"; drag.p.style.height = Math.max(H * 0.3, Math.min(H * 0.9, drag.h0 - dy)) + "px";
+    }, true);
+    const end = ev => {
+      if (!drag || ev.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.moved) return;
+      const pct = d.p.getBoundingClientRect().height / d.r.clientHeight * 100; let best = "peek", gap = 1e9;
+      for (const k in PCT) { const x = Math.abs(PCT[k] - pct); if (x < gap) { gap = x; best = k; } }
+      d.p.style.transition = ""; d.p.style.height = ""; d.g._l9d = Date.now(); setSheet(d.r, d.g, best);
+    };
+    document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
+  })();
   window.TryNav = { go, openUni, state: () => ({ place: current(), uni: N.uni, mounted: N.mounted }), crumbs: () => $$("#tnCrumbs li").map(l => l.textContent.trim()).filter(t => t && t !== "‹") };
 })();

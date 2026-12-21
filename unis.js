@@ -17,7 +17,7 @@
   const LATE = []; let TCP = null;
   function needColleges() {
     if (window.TryColleges || TCP) return;
-    TCP = new Promise(res => { try { const sc = document.createElement("script"); sc.src = HERE_SRC ? new URL("colleges.js?v=9", HERE_SRC).href : "colleges.js?v=9"; sc.async = true; sc.onload = () => res(true); sc.onerror = () => { sc.remove(); res(false); }; document.head.append(sc); } catch (e) { res(false); } })
+    TCP = new Promise(res => { try { const sc = document.createElement("script"); sc.src = HERE_SRC ? new URL("colleges.js?v=10", HERE_SRC).href : "colleges.js?v=10"; sc.async = true; sc.onload = () => res(true); sc.onerror = () => { sc.remove(); res(false); }; document.head.append(sc); } catch (e) { res(false); } })
       .then(ok => { if (ok) for (const f of LATE.splice(0)) { try { f(); } catch (e) { /* the page keeps its plain text */ } } });
   }
 

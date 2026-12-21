@@ -83,7 +83,7 @@ const loading = {};
 function years(id) { // resolves when TRY_YEARS[id] is there (depth.js usually loaded it already; same file and tag)
   if (window.TRY_YEARS && window.TRY_YEARS[id]) return Promise.resolve(true);
   const f = facultyOf(id); if (!f || !/^[a-z]+$/.test(f) || !BASE) return Promise.resolve(false);
-  const src = `${BASE}years/${f}.js?v=9`;
+  const src = `${BASE}years/${f}.js?v=10`;
   if (loading[src]) return loading[src];
   return (loading[src] = new Promise(res => {
     const done = [...document.scripts].find(s => s.src === src);
@@ -199,11 +199,12 @@ function frame() {
   const back = h("button", { type: "button", class: "msn-back", "aria-label": "Close the mission and go back", onclick: () => close() }, ico("back"), h("span", {}, "Back"));
   const dots = h("ol", { class: "msn-dots", "aria-label": "Decisions" });
   const top = h("header", { class: "msn-top" }, back,
-    h("div", { class: "msn-tt" }, h("p", { class: "msn-kick" }, h("span", { class: "msn-badge" }, "Mission"), " ", M.major || ""), h("h2", { id: "msnTitle" }, M.title)), dots);
+    h("div", { class: "msn-tt" }, h("p", { class: "msn-kick" }, h("span", { class: "msn-badge" }, "Mission"), " ", M.major || ""), h("h2", { id: "msnTitle" }, M.title)), dots,
+    h("ul", { class: "msn-strip", "aria-hidden": "true" }));
   const board = h("section", { class: "msn-board", "aria-label": "Situation board" });
   const panel = h("section", { class: "msn-panel", "aria-live": "polite" });
   ROOT.append(top, h("div", { class: "msn-body" }, board, panel));
-  EL = { dots, board, panel };
+  EL = { dots, board, panel, strip: top.querySelector(".msn-strip") };
 }
 function drawDots() {
   const played = new Set(ST.hist.map(x => x.beat));
@@ -240,6 +241,8 @@ function drawBoard(B) {
   const meters = h("div", { class: "msn-meters" }, M.meters.map(x => ring(x, ST.m[x.id], Number(d[x.id]) || 0)));
   const tiles = h("div", { class: `msn-tiles n${arr(S.tiles).length}` }, arr(S.tiles).map(T => tile(T, ST.s[T.id] || {}, B && B.focus === T.id && ST.phase !== "end")));
   const trail = h("ol", { class: "msn-trail", "aria-label": "Your decisions so far" }, ST.hist.map(x => h("li", { class: `s${x.score}` }, h("span", {}, x.short || x.title))));
+  /* phone: a slim strip in the sticky top bar keeps the first four values in sight while the student decides (CSS hides it on wide screens) */
+  if (EL.strip) EL.strip.replaceChildren(...M.meters.slice(0, 4).map(x => { const v = ST.m[x.id], low = v < (x.low != null ? x.low : 35 * mx(x) / 100); return h("li", { class: `msn-sv c-${x.color || "cy"}${low ? " low" : ""}` }, h("b", {}, String(Math.round(v))), h("span", {}, x.label)); }));
   EL.board.replaceChildren(head, meters, tiles, ST.hist.length ? trail : h("p", { class: "msn-trail0" }, S.caption || "Your decisions show here."));
   if (ST.phase === "result" && !reduced()) EL.board.classList.add("pulse"), setTimeout(() => EL.board && EL.board.classList.remove("pulse"), 700);
 }

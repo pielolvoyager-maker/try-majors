@@ -4,7 +4,7 @@
   --u-text:var(--text,#142525);--u-mute:var(--mute,#4a5f5c);--u-acc:var(--accent,#d4f25b);--u-on-acc:var(--on-accent,#0b2f2f);
   --u-shadow:var(--shadow,0 1px 2px rgb(20 40 40/.06),0 12px 32px rgb(13 75 75/.08));--u-head:var(--head,"Outfit","Segoe UI",system-ui,-apple-system,sans-serif);--u-body:var(--body,"Inter","Segoe UI",system-ui,-apple-system,sans-serif);
   --u-halo:rgb(244 239 228/.92);--u-lab:rgb(255 253 248/.94);
-  position:relative;height:clamp(600px,86vh,1040px);border-radius:22px;overflow:hidden;background:var(--u-bg);color:var(--u-text);font:400 15px/1.45 var(--u-body);isolation:isolate}
+  position:relative;height:clamp(600px,86vh,1040px); height: clamp(600px,86dvh,1040px);border-radius:22px;overflow:hidden;background:var(--u-bg);color:var(--u-text);font:400 15px/1.45 var(--u-body);isolation:isolate}
 .uae.uae-dark{--u-field:var(--field,#0b3434);--u-bg:var(--bg,#091414);--u-card:var(--card,#0f1f1f);--u-soft:var(--soft,#172d2c);--u-line:var(--line,#2a4441);
   --u-text:var(--text,#e7eee9);--u-mute:var(--mute,#a3b8b2);--u-shadow:var(--shadow,0 1px 2px rgb(0 0 0/.4),0 12px 32px rgb(0 0 0/.3));--u-halo:rgb(9 20 20/.9);--u-lab:rgb(15 31 31/.94)}
 .uae *{box-sizing:border-box}
@@ -36,11 +36,11 @@
 .uae-place{pointer-events:none;cursor:default;color:var(--u-text);font:500 12px/1 var(--u-body);text-shadow:0 0 3px var(--u-halo),0 0 7px var(--u-halo);opacity:.9}
 .uae-place.uae-pk-city{font:700 14px/1 var(--u-head)}
 .uae-place.uae-pk-town{font:600 13px/1 var(--u-body)}
-.uae-place.uae-pk-village{font-size:11.5px;color:var(--u-mute)}
+.uae-place.uae-pk-village{font-size:var(--l9-fs, 11.5px);color:var(--u-mute)}
 /* university pills: the full name and the number of majors */
 .uae-ulab{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:210px;padding:6px 11px 7px;border-radius:12px;border:1.5px solid var(--u-line);background:var(--u-lab);color:var(--u-text);box-shadow:0 1px 2px rgb(20 40 40/.08),0 6px 16px rgb(13 75 75/.14);font:700 13px/1.18 var(--u-head);white-space:normal;text-align:left}
 .uae-ulab b{font:inherit;display:block;text-wrap:balance}
-.uae-ulab small{font:500 11.5px/1.2 var(--u-body);color:var(--u-mute)}
+.uae-ulab small{font:500 var(--l9-fs, 11.5px)/1.2 var(--u-body);color:var(--u-mute)}
 .uae-ulab.uae-on small{color:var(--u-on-acc)}
 .uae-ulab.uae-on{z-index:3}
 .uae-ulab.uae-litlab{border-color:var(--u-acc);box-shadow:0 0 0 3px var(--u-acc),0 6px 18px rgb(13 75 75/.2)}
@@ -132,10 +132,10 @@
 .uae-det>*:not(summary){margin-left:12px;margin-right:12px}
 /* phone: the panel becomes a bottom sheet */
 .uae.uae-phone{height:auto;display:flex;flex-direction:column;overflow:visible;background:none}
-.uae-phone .uae-stage{position:relative;height:min(58svh,480px);border-radius:22px 22px 0 0;overflow:hidden;transition:height .3s ease;background:var(--u-bg)}
-.uae-phone.uae-open .uae-stage{height:min(34svh,280px)}
-.uae-phone .uae-panel{position:relative;inset:auto;width:auto;margin-top:-20px;border-radius:18px 18px 16px 16px;max-height:70svh;min-height:300px}
-.uae-phone.uae-open .uae-panel{max-height:88svh}
+.uae-phone .uae-stage{position:relative;height:min(58svh,480px); height: min(58dvh,480px);border-radius:22px 22px 0 0;overflow:hidden;transition:height .3s ease;background:var(--u-bg)}
+.uae-phone.uae-open .uae-stage{height:min(34svh,280px); height: min(34dvh,280px)}
+.uae-phone .uae-panel{position:relative;inset:auto;width:auto;margin-top:-20px;border-radius:18px 18px 16px 16px;max-height:70svh; max-height: 70dvh;min-height:300px}
+.uae-phone.uae-open .uae-panel{max-height:88svh; max-height: 88dvh}
 .uae-phone .uae-grab{display:grid;place-items:center;width:100%;height:24px;border:0;background:none;cursor:pointer;flex:none}
 .uae-phone .uae-grab span{width:44px;height:5px;border-radius:9px;background:var(--u-mute);opacity:.5}
 .uae-phone .uae-find{padding-top:4px}
@@ -196,13 +196,13 @@
 .uae-tray{position:absolute;left:14px;top:62px;z-index:3;max-width:min(320px,calc(100% - 28px));border-radius:14px;background:var(--u-card);border:1.5px solid var(--u-line);box-shadow:var(--u-shadow);font:500 13px/1.3 var(--u-body);color:var(--u-text)}
 .uae-tray summary{display:flex;align-items:center;gap:7px;min-height:36px;padding:4px 12px 4px 5px;cursor:pointer;font:700 13px/1.2 var(--u-head);list-style:none}
 .uae-tray summary::-webkit-details-marker{display:none}
-.uae-tray ul{list-style:none;margin:0;padding:0 8px 8px;display:grid;gap:4px;max-height:40vh;overflow:auto}
+.uae-tray ul{list-style:none;margin:0;padding:0 8px 8px;display:grid;gap:4px;max-height:40vh; max-height: 40dvh;overflow:auto}
 .uae-tray li button{width:100%;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid var(--u-line);background:var(--u-card);color:var(--u-text);font:600 13px/1.25 var(--u-body);text-align:left;cursor:pointer}
 .uae-tray li button:hover{border-color:var(--u-mute)}
 .uae-tray summary:focus-visible,.uae-tray button:focus-visible,.uae-credit a:focus-visible{outline:3px solid var(--u-acc);outline-offset:2px}
 /* credits (v7 part B): one small quiet line on the bottom edge of the map. OpenStreetMap always; "Imagery credits" (only while a
    ground picture shows) opens the full credit text, with its links, above the line */
-.uae-credit{position:absolute;right:412px;bottom:0;top:auto;z-index:3;margin:0;display:flex;align-items:center;gap:0;max-width:calc(100% - 430px);padding:1px 8px 2px;border-radius:7px 0 0 0;background:var(--u-lab);font:500 10.5px/1.5 var(--u-body);color:var(--u-mute);opacity:.88;white-space:nowrap}
+.uae-credit{position:absolute;right:412px;bottom:0;top:auto;z-index:3;margin:0;display:flex;align-items:center;gap:0;max-width:calc(100% - 430px);padding:1px 8px 2px;border-radius:7px 0 0 0;background:var(--u-lab);font:500 var(--l9-fs, 10.5px)/1.5 var(--u-body);color:var(--u-mute);opacity:.88;white-space:nowrap}
 .uae-credit:hover,.uae-credit:focus-within{opacity:1}
 .uae-credit a{color:inherit;text-decoration:none}
 .uae-credit a:hover{text-decoration:underline}
@@ -212,7 +212,7 @@
 .uae-imgcredit summary::before{content:"·";display:inline-block;margin:0 6px;text-decoration:none}
 .uae-imgcredit summary:focus-visible{outline:3px solid var(--u-acc);outline-offset:1px;border-radius:4px}
 .uae-imgcredit[hidden]{display:none}
-.uae-imgtext{position:absolute;right:0;bottom:calc(100% + 6px);width:min(460px,calc(100vw - 32px));max-height:min(50vh,320px);overflow:auto;padding:10px 12px;border-radius:12px;border:1.5px solid var(--u-line);background:var(--u-card);box-shadow:var(--u-shadow);color:var(--u-text);font:500 12px/1.45 var(--u-body);white-space:normal;text-align:left}
+.uae-imgtext{position:absolute;right:0;bottom:calc(100% + 6px);width:min(460px,calc(100vw - 32px));max-height:min(50vh,320px); max-height: min(50dvh,320px);overflow:auto;padding:10px 12px;border-radius:12px;border:1.5px solid var(--u-line);background:var(--u-card);box-shadow:var(--u-shadow);color:var(--u-text);font:500 12px/1.45 var(--u-body);white-space:normal;text-align:left}
 .uae-imgtext a{text-decoration:underline}
 .uae-phone .uae-credit{right:0;max-width:100%}
 .uae-fill.uae-phone .uae-credit{bottom:44%}
@@ -229,16 +229,16 @@
 .uae-mark{display:inline-flex;align-items:center;gap:5px}
 .uae-mark i,.uae-stop i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--u-text);box-shadow:0 0 0 2px var(--u-halo)}
 /* v7 polish: a stop is quiet (a small grey diamond, grey text, what it is in small capitals); the bright round dot is a university only */
-.uae-stop{pointer-events:none;cursor:default;display:inline-flex;align-items:center;gap:4px;color:var(--u-mute);font:500 11px/1 var(--u-body);text-shadow:0 0 3px var(--u-halo),0 0 6px var(--u-halo);opacity:.88}
+.uae-stop{pointer-events:none;cursor:default;display:inline-flex;align-items:center;gap:4px;color:var(--u-mute);font:500 var(--l9-fs, 11px)/1 var(--u-body);text-shadow:0 0 3px var(--u-halo),0 0 6px var(--u-halo);opacity:.88}
 .uae-stop i{width:6px;height:6px;margin:0 2px;border-radius:1px;transform:rotate(45deg);background:var(--u-mute);box-shadow:0 0 0 1.5px var(--u-halo)}
-.uae-stop small{font:700 9px/1 var(--u-body);text-transform:uppercase;letter-spacing:.05em;opacity:.85}
+.uae-stop small{font:700 var(--l9-fs, 9px)/1 var(--u-body);text-transform:uppercase;letter-spacing:.05em;opacity:.85}
 /* v7 polish: "+N" where N university names were hidden by a clash; a tap zooms in until they fit */
 .uae-more{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 8px;border-radius:999px;border:1.5px solid var(--u-field);background:var(--u-card);color:var(--u-text);font:800 12.5px/1 var(--u-head);box-shadow:var(--u-shadow)}
 .uae-dark .uae-more{border-color:var(--u-acc)}
 .uae-more:hover{background:var(--u-soft)}
 .uae-phone .uae-more{min-width:34px;height:30px;font-size:13px}
 /* the tray, grouped by city */
-.uae-tray .uae-tcity>b{display:block;padding:4px 4px 2px;color:var(--u-mute);font:700 11.5px/1.2 var(--u-head);text-transform:uppercase;letter-spacing:.04em}
+.uae-tray .uae-tcity>b{display:block;padding:4px 4px 2px;color:var(--u-mute);font:700 var(--l9-fs, 11.5px)/1.2 var(--u-head);text-transform:uppercase;letter-spacing:.04em}
 .uae-tray .uae-tcity>ul{padding:0;max-height:none;overflow:visible}
 .uae-fill.uae-phone .uae-hud{bottom:calc(44% + 10px)}
 .uae-fill.uae-phone.uae-open .uae-hud{display:none}
@@ -282,7 +282,7 @@
 .uae-tray{position:absolute;left:14px;top:62px;z-index:3;max-width:min(320px,calc(100% - 28px));border-radius:14px;background:var(--u-card);border:1.5px solid var(--u-line);box-shadow:var(--u-shadow);font:500 13px/1.3 var(--u-body);color:var(--u-text)}
 .uae-tray summary{display:flex;align-items:center;gap:7px;min-height:36px;padding:4px 12px 4px 5px;cursor:pointer;font:700 13px/1.2 var(--u-head);list-style:none}
 .uae-tray summary::-webkit-details-marker{display:none}
-.uae-tray ul{list-style:none;margin:0;padding:0 8px 8px;display:grid;gap:4px;max-height:40vh;overflow:auto}
+.uae-tray ul{list-style:none;margin:0;padding:0 8px 8px;display:grid;gap:4px;max-height:40vh; max-height: 40dvh;overflow:auto}
 .uae-tray li button{width:100%;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid var(--u-line);background:var(--u-card);color:var(--u-text);font:600 13px/1.25 var(--u-body);text-align:left;cursor:pointer}
 .uae-tray li button:hover{border-color:var(--u-mute)}
 .uae-tray summary:focus-visible,.uae-tray button:focus-visible,.uae-credit a:focus-visible{outline:3px solid var(--u-acc);outline-offset:2px}
@@ -339,3 +339,30 @@
 
 /* v9: college list in the university panel (colleges.css styles the list itself) */
 .uae-cblock{margin:0 0 6px}
+
+/* ===== l9 phone: the university panel is a sheet with a visible handle and three stops (peek, half, full) ===== */
+.uae-phone .uae-grab{height:52px;align-content:center;gap:5px;touch-action:none;-webkit-tap-highlight-color:transparent;border-radius:18px 18px 0 0}
+.uae-phone .uae-grab span{width:48px;height:5px;opacity:.75}
+.uae-phone .uae-grab::after{content:"Drag up or tap for the full list";font:600 12px/1 var(--u-body);color:var(--u-mute)}
+.uae-phone[data-sheet="half"] .uae-grab::after{content:"Tap again for the whole panel"}
+.uae-phone.uae-open .uae-grab::after,.uae-phone[data-sheet="full"] .uae-grab::after{content:"Drag down to see the map"}
+.uae-fill.uae-phone[data-sheet="half"] .uae-panel{height:66%}
+.uae-fill.uae-phone[data-sheet="half"] .uae-hud{bottom:calc(66% + 54px)}
+.uae-fill.uae-phone .uae-body{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.uae-fill.uae-phone .uae-panel{overscroll-behavior:contain}
+/* the map labels keep their look; an invisible frame makes each a 44 px tap target */
+.uae-phone .uae-elab::before,.uae-phone .uae-grp::before,.uae-phone .uae-city::before,.uae-phone .uae-ulab::before{content:"";position:absolute;left:-4px;right:-4px;top:min(-4px,calc((100% - 44px) / 2));bottom:min(-4px,calc((100% - 44px) / 2))}
+.uae-phone .uae-cv{touch-action:none}
+@media (max-width:899.98px){
+  .uae-crumb button,.uae-back{min-height:44px}
+  .uae-credit a{display:inline-flex;align-items:center;min-height:44px}
+  .uae-imgcredit>summary{min-height:44px;display:flex;align-items:center}
+  .uae-ubtn small{font-size:14px}
+}
+@media (max-width:899.98px){
+  .uae-fill.uae-phone[data-sheet="half"] .uae-credit{bottom:66%}
+  .uae-fill.uae-phone[data-sheet="half"] .uae-nearest{bottom:calc(66% + 76px)}
+  .uae-fill.uae-phone.uae-open .uae-credit{bottom:86%}
+  .uae-fill.uae-phone.uae-open .uae-nearest{display:none}
+  .uae-nearest{min-height:44px}
+}

@@ -142,7 +142,7 @@
 .ucv-phone .ucv-caption{top:auto;bottom:118px}
 .ucv-phone>.ucv-scale{position:absolute;left:10px;bottom:114px;z-index:4;align-items:flex-start;padding:4px 9px}
 .ucv-phone .ucv-hint{bottom:150px;white-space:normal;width:max-content;max-width:calc(100% - 30px);text-align:center;border-radius:16px}
-.ucv-phone .ucv-legal{font-size:10.5px;padding:5px 10px 7px}
+.ucv-phone .ucv-legal{font-size:var(--l9-fs, 10.5px);padding:5px 10px 7px}
 @media (max-width:760px){
   .ucv:not(.ucv-phone) .ucv-sheet{width:auto;left:14px}
 }
@@ -199,8 +199,8 @@
 .ucv-lab-pin{background:var(--c-field);border-color:var(--c-field);color:var(--c-on-field)}
 .ucv-dark .ucv-lab-pin{background:var(--c-acc);border-color:var(--c-acc);color:var(--c-on-acc)}
 .ucv-lab-flag{background:var(--c-soft);font-weight:700}
-.ucv-lab-ring{padding:2px 8px;font:700 11.5px/1.1 var(--c-body);color:var(--c-mute)}
-.ucv-lab-stop{padding:3px 9px;font:600 11.5px/1.1 var(--c-body);color:var(--c-mute)}
+.ucv-lab-ring{padding:2px 8px;font:700 var(--l9-fs, 11.5px)/1.1 var(--c-body);color:var(--c-mute)}
+.ucv-lab-stop{padding:3px 9px;font:600 var(--l9-fs, 11.5px)/1.1 var(--c-body);color:var(--c-mute)}
 .ucv-phone .ucv-sites{left:8px;right:8px;width:auto;top:auto;bottom:112px;max-height:56%}
 .ucv-phone .ucv-site{min-height:32px;margin-top:5px;font-size:12px}
 .ucv-phone .ucv-mark{top:auto;bottom:150px;font-size:12px;border-radius:14px}
@@ -214,7 +214,7 @@
 .ucv-dark .ucv-lab-dc{border-color:var(--c-acc)}
 .ucv-lab-dc:hover,.ucv-lab-dp:hover{border-color:var(--c-acc);box-shadow:0 0 0 2px var(--c-acc),var(--c-float)}
 .ucv-lab-dp{flex-direction:column;align-items:flex-start;gap:1px;padding:4px 10px 5px;border-radius:12px;border-style:dashed}
-.ucv-lab-dp small{font:600 10.5px/1.1 var(--c-body);color:var(--c-mute)}
+.ucv-lab-dp small{font:600 var(--l9-fs, 10.5px)/1.1 var(--c-body);color:var(--c-mute)}
 .ucv-lab-dp.ucv-lab-sel small{color:inherit}
 .ucv-lab-dist{background:var(--c-field);border-color:var(--c-field);color:var(--c-on-field);font-size:13.5px;z-index:4}
 .ucv-dark .ucv-lab-dist{background:var(--c-acc);border-color:var(--c-acc);color:var(--c-on-acc)}
@@ -246,7 +246,7 @@
 .ucv-near-d .ucv-near-l{flex-direction:column;flex-wrap:nowrap;gap:4px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px}
 .ucv-near-d .ucv-nb{flex:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;width:100%;min-height:44px;padding:5px 12px;border-radius:14px;text-align:left;font-size:13px}
 .ucv-near-d .ucv-nb b{font:600 13.5px/1.25 var(--c-body);white-space:normal}
-.ucv-near-d .ucv-nb small{font-size:11.5px}
+.ucv-near-d .ucv-nb small{font-size:var(--l9-fs, 11.5px)}
 .ucv-near-d .ucv-near-f{padding:0 8px}
 .ucv-near-d.ucv-fold{width:auto;max-width:min(420px,calc(100% - 28px));padding:4px}
 .ucv-near-d.ucv-fold .ucv-near-l,.ucv-near-d.ucv-fold .ucv-near-f{display:none}
@@ -289,7 +289,7 @@
 .ucv-nb-sites{display:flex;flex-wrap:wrap;gap:4px;padding-left:12px}
 .ucv-nb-site{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1.5px solid var(--c-line);border-radius:999px;background:var(--c-soft);font:600 12px/1.1 var(--c-body);cursor:pointer;color:var(--c-text);max-width:100%}
 .ucv-nb-site span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ucv-nb-site small{font:700 11px/1 var(--c-body);color:var(--c-mute)}
+.ucv-nb-site small{font:700 var(--l9-fs, 11px)/1 var(--c-body);color:var(--c-mute)}
 .ucv-nb-site small:empty{display:none}
 .ucv-nb-site:hover{border-color:var(--c-mute)}
 .ucv-lab-cl{gap:6px;padding:3px 10px 3px 4px}
@@ -305,10 +305,10 @@
 .ucv-phone .ucv-near.ucv-near-d{bottom:50px;padding:5px 6px;gap:6px;max-height:calc(100% - 170px)}
 .ucv-phone .ucv-near-d .ucv-near-tog{min-height:40px;font-size:13px}
 .ucv-phone .ucv-near-d .ucv-near-tog b{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.ucv-phone .ucv-near-d .ucv-near-l{flex-direction:column;overflow-x:hidden;overflow-y:auto;max-height:46vh}
+.ucv-phone .ucv-near-d .ucv-near-l{flex-direction:column;overflow-x:hidden;overflow-y:auto;max-height:46vh; max-height: 46dvh}
 .ucv-phone .ucv-near-d .ucv-nb{width:100%;max-width:none;min-height:44px;padding:5px 12px}
 .ucv-phone .ucv-near-d .ucv-nb b{white-space:normal;max-width:none;font-size:13px}
-.ucv-phone .ucv-near-d:not(.ucv-fold) .ucv-near-f{display:block;padding:0 6px 2px;font-size:11.5px}
+.ucv-phone .ucv-near-d:not(.ucv-fold) .ucv-near-f{display:block;padding:0 6px 2px;font-size:var(--l9-fs, 11.5px)}
 .ucv-phone .ucv-near-d.ucv-fold{left:8px;right:8px;max-width:none}
 .ucv-phone.ucv-dcard .ucv-near.ucv-near-d{display:flex}
 .ucv-phone.ucv-whole .ucv-card.ucv-card-d{bottom:108px;max-height:calc(100% - 230px)}
@@ -323,9 +323,29 @@
 .ucv-legend i{flex:none;width:10px;height:10px;border-radius:3px;box-shadow:0 0 0 1px rgb(0 0 0/.18)}
 .ucv-dark .ucv-legend{border-color:rgb(69 224 255/.35)}
 .ucv-dark .ucv-legend i{box-shadow:0 0 8px currentColor}
-.ucv-phone .ucv-legend{font-size:11px;padding:5px 8px;gap:2px}
+.ucv-phone .ucv-legend{font-size:var(--l9-fs, 11px);padding:5px 8px;gap:2px}
 /* v9: Show on campus (colleges.js pins) and the college name under a pinned building's label */
 .ucv-note.ucv-good{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ucv-showc{min-height:36px;padding:6px 14px;border-radius:999px;border:2px solid var(--c-acc);background:var(--c-acc);color:var(--c-on-acc);font:700 13.5px var(--c-head,inherit);cursor:pointer}
 .ucv-showc:focus-visible{outline:3px solid var(--c-text);outline-offset:2px}
-.ucv-lab-col{flex:none;padding-left:7px;border-left:1.5px solid var(--c-line);font:600 11.5px/1.15 var(--c-body,inherit);color:var(--c-mute)}
+.ucv-lab-col{flex:none;padding-left:7px;border-left:1.5px solid var(--c-line);font:600 var(--l9-fs, 11.5px)/1.15 var(--c-body,inherit);color:var(--c-mute)}
+
+/* ===== l9 phone: the campus sheet and its buttons ===== */
+@media (max-width:899.98px){
+  .ucv-x{width:44px;height:44px}
+  .ucv-place{min-height:44px}
+  .ucv-hint{font-size:14px}
+  .ucv-dbtn{min-height:44px}
+  /* the legal line now wraps to three lines at 12 px: everything that sat above it moves up by 28 px */
+  .ucv-phone .ucv-legal{line-height:1.25;padding:4px 10px calc(5px + env(safe-area-inset-bottom,0px))}
+  .ucv-phone .ucv-dock{z-index:6;bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  .ucv-phone .ucv-sheet{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+  .ucv-phone .ucv-card{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+  .ucv-phone .ucv-caption{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
+  .ucv-phone>.ucv-scale{bottom:calc(142px + env(safe-area-inset-bottom,0px))}
+  .ucv-phone .ucv-hint{bottom:calc(178px + env(safe-area-inset-bottom,0px))}
+  .ucv-sbody,.ucv-card{overscroll-behavior:contain}
+  .ucv-cv{touch-action:none}
+}
+@media (max-width:899.98px){ .ucv-lab small,.ucv-lab-dc small{font-size:12px} }
+.ucv-legal a{pointer-events:auto}

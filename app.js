@@ -128,6 +128,17 @@ function toast(msg) {
   clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2000); // v7: toasts leave after 2 seconds
 }
 function oops(err) { if (err && err.stale) return; console.warn("Tryversity:", err); toast("Something went wrong there. Please try again."); }
+/* v10 purpose pass: purpose.js and purpose.css load on the first room, never before. One line per block saying why, a video card with a job, the path thread. */
+let PUL = 0; const PUQ = [];
+function PU(fn) {
+  if (window.TryPurpose) { try { fn(window.TryPurpose); } catch (e) { console.warn("purpose", e); } return; }
+  PUQ.push(fn); if (PUL) return; PUL = 1;
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "purpose.css?v=10"; document.head.append(l);
+  const sc = document.createElement("script"); sc.src = "purpose.js?v=10"; sc.async = true;
+  sc.onload = () => { const P = window.TryPurpose; if (!P) return; P.host({ addNote, noteSet, signals, go: (i, o) => goStation(i, o), reduced, $, $, h, pass: () => S }); while (PUQ.length) { const f = PUQ.shift(); try { f(P); } catch (e) { console.warn("purpose", e); } } };
+  sc.onerror = () => { PUL = 0; PUQ.length = 0; };
+  document.head.append(sc);
+}
 function safe(fn) { try { const r = fn(); if (r && typeof r.catch === "function") r.catch(oops); return r; } catch (err) { oops(err); } }
 
 /* Static text with glossary words: {{key}} or {{key|shown text}} becomes a button Dalil explains. Never used for AI text. */
@@ -491,13 +502,14 @@ const SIGNALS = [
   ["Time in room", R => fmt(R.secs)], ["Explainer watched", R => (R.ex && R.ex.started ? pct(exShare(R)) : "Not yet")],
   ["Subjects opened", R => `${R.subs.size} of ${Object.keys(R.room.subjects).length}`], ["Tool actions", R => R.acts],
   ["Key ideas", R => `${R.k1 + R.k2} of 2`], ["Words written", R => R.words], ["Questions asked", R => R.qs],
-  ["Energy", R => (R.energy ? ENERGY[R.energy - 1] : "Not yet")], ["Wanted more", R => (R.more == null ? "Not yet" : R.more ? "Yes" : "No")],
+  ["Energy", R => (R.energy ? ENERGY[R.energy - 1] : "Not yet")], ["Wanted more", R => (R.more == null ? "Not yet" : R.more ? "Yes" : "No")], ["After the video", R => (R.vid ? R.vid.say : (R.room.videos || []).some(v => !v.hidden) ? "Not yet" : "No video here")],
   ["Retry", R => (R.room.generic ? "None in this room" : !R.retry ? (R.retryOn ? "In progress" : "Not yet") : !R.retry.taken ? "Skipped" : R.retry.ok ? "Correct" : "Taken")],
 ];
 function signals() {
   const R = S.R; if (!R) return;
   $$("#sigs dd").forEach((dd, i) => { const v = String(SIGNALS[i][1](R)); if (dd.textContent !== v) dd.textContent = v; });
   $("#timer").textContent = fmt(R.secs);
+  if (window.TryPurpose) window.TryPurpose.tick(R);
 }
 function addNote(R, kind, text) {
   const n = { t: fmt(R.secs), kind, text };
@@ -598,7 +610,7 @@ function enterRoom(i, st = 0, lead) {
   $("#notes").replaceChildren(h("li", { class: "nhead" }, `${room.place}, ${room.major}`));
   $("#pNb").scrollTop = 0;
   R.quick = lead === "quick";
-  buildExplainer(R); buildMap(R); buildWork(R); buildReal(R, i === S.rooms.length - 1); dalilReset(R); uniLine(R); depthRoom(R);
+  buildExplainer(R); buildMap(R); buildWork(R); buildReal(R, i === S.rooms.length - 1); dalilReset(R); uniLine(R); depthRoom(R); PU(p => p.room(R));
   stamps(); signals(); noteCount(); setBusy(false);
   show("room");
   sceneMount(R);
@@ -617,7 +629,7 @@ function goStation(i, o = {}) {
   if (i === 2) { if (R.t3 == null) R.t3 = R.secs; openMentor(R); }
   if (i === 3) energyGate(R);
   if (i === 1 && R.plan) R.planSeen = true;
-  composer(); chips(); stationMarks(); dalilLead(R, o.lead);
+  composer(); chips(); stationMarks(); dalilLead(R, o.lead); PU(p => p.station(R, i));
   if (RP.dalil) { dalilOpen(false); RP.dalil = false; }
   if (o.user || o.scroll) $("#stepper").scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
   if (o.user) { const hd = $(`#st${i} .sthead`); if (hd) hd.focus({ preventScroll: true }); }
@@ -814,7 +826,7 @@ function missionEntry(R) {
   const old = $("#msnEntry"); if (old) old.remove();
   const id = learnId(R);
   if (S.mode !== "try" || !MISSION_IDS.includes(id) || !MSN_BASE) return;
-  msnFile(`${MSN_BASE}missions/${id}.js?v=9`).then(ok => {
+  msnFile(`${MSN_BASE}missions/${id}.js?v=10`).then(ok => {
     const M = ok && window.TRY_MISSIONS && window.TRY_MISSIONS[id];
     if (R !== S.R || !M || !Array.isArray(M.beats) || !M.beats.length || !Array.isArray(M.meters) || $("#msnEntry")) return; // a missing or broken file: today's training only
     const bar = $("#room .roombar"); if (!bar) return;
@@ -849,7 +861,7 @@ function missionHost(id, btn) {
 }
 function missionOpen(id, btn) {
   if (btn) { if (btn.dataset.busy) return; btn.dataset.busy = "1"; btn.setAttribute("aria-busy", "true"); }
-  Promise.all([msnFile(`${MSN_BASE}mission.css?v=9`, true), msnFile(`${MSN_BASE}mission.js?v=9`), msnFile(`${MSN_BASE}missions/${id}.js?v=9`)]).then(([, ok, data]) => {
+  Promise.all([msnFile(`${MSN_BASE}mission.css?v=10`, true), msnFile(`${MSN_BASE}mission.js?v=10`), msnFile(`${MSN_BASE}missions/${id}.js?v=10`)]).then(([, ok, data]) => {
     if (btn) { delete btn.dataset.busy; btn.removeAttribute("aria-busy"); }
     if (!ok || !data || !window.TryMission || !window.TryMission.open(id, missionHost(id, btn))) { const c = $("#msnEntry"); if (c) c.remove(); return; }
     logRow("Mentor", "opened the mission", { why: "The student started the first-job mission of this major." });
@@ -1325,9 +1337,7 @@ function buildReal(R, last) {
   $("#rnDoors").replaceChildren(...doors.map(m => h("li", {}, h("button", { type: "button", class: "door", "data-act": "door", "data-id": m.id, style: `--fc:${FAC[m.faculty].color}` },
     h("span", { class: "fdot", "aria-hidden": "true" }), h("b", {}, m.name), h("span", { class: "small mute" }, `${FAC[m.faculty].name}`)))));
   $("#rnDoorsWrap").hidden = !doors.length;
-  const vids = (room.videos || []).filter(v => v && typeof v.url === "string" && /^https:\/\//.test(v.url)); // verified links only, added later
-  $("#videos").hidden = !vids.length;
-  $("#vidList").replaceChildren(...vids.map(v => h("li", {}, h("a", { href: v.url, target: "_blank", rel: "noopener" }, String(v.title || "Video")), ` · ${v.channel || ""} · ${v.length || ""}`)));
+  $("#videos").hidden = true; $("#vidList").replaceChildren(); // v10: purpose.js draws the video card (one job, one question) after the task, only for videos that have a job
   $$("#energy [aria-pressed]").forEach(b => b.setAttribute("aria-pressed", "false"));
   $("#energyFb").textContent = "";
   const nb = $("#nextBtn"), pb = $("#pfBtn"), more = S.rooms.some((id, j) => j > S.ri && !S.res[id]);
@@ -1341,7 +1351,7 @@ function energyGate(R) { const ok = R.phase === "after"; $("#energyGate").hidden
 /* ----- v6 depth pass (depth.js): the major guide in the room, the self-judged critique and the second try ----- */
 function depthRoom(R) { // the guide loads with the room; no guide means no blocks and no error
   const TD = window.TryDepth, cat = majorOf(R.id), id = learnId(R);
-  const draw = () => { if (R !== S.R) return; safe(() => { TD.week($("#dWeek"), id, R.prog ? { uniId: R.prog.uniId, program: R.prog.program } : null); const on = TD.real($("#dReal"), id, R.room.major); $("#realNext").classList.toggle("dp-guided", on && !!(TD.guide(id) && (TD.guide(id).leads || []).length)); }); };
+  const draw = () => { if (R !== S.R) return; safe(() => { TD.week($("#dWeek"), id, R.prog ? { uniId: R.prog.uniId, program: R.prog.program } : null); const on = TD.real($("#dReal"), id, R.room.major); $("#realNext").classList.toggle("dp-guided", on && !!(TD.guide(id) && (TD.guide(id).leads || []).length)); PU(p => p.depth(R)); }); };
   $("#dWeek").hidden = true; $("#dReal").hidden = true; $("#realNext").classList.remove("dp-guided");
   if (!TD || !cat) return;
   if (TD.guide(id)) draw(); else TD.load(cat.faculty).then(draw);
@@ -1640,7 +1650,7 @@ function taskDone(R) {
   R.phase = "after"; learnTaskDone(R);
   clearTimeout(R.reactT); R.reactT = 0; R.events.length = 0;
   addNote(R, "Measured", `Measured in the ${R.room.tool.name}: ${TOOLS[R.id].measures(R).map(([k, v]) => `${k} ${v}`).join(" · ")}.`);
-  chips(); composer(); stamps(); stationMarks(); energyGate(R);
+  chips(); composer(); stamps(); stationMarks(); energyGate(R); PU(p => p.after(R));
   $("#after").hidden = false;
   const idea = R.room.generic ? R.room.gen.rule : R.room.coach && R.room.coach.tip;
   const idea2 = R.room.generic ? idea : null; $("#resIdea").replaceChildren(h("b", {}, "The idea to take away: "), idea2 || ""); $("#resIdea").hidden = !idea2;
@@ -3560,8 +3570,8 @@ function glanceOpen() {
   if (window.TRY_UAE && window.TRY_UAE_COUNTRY === undefined && UAE_FILES && UAE_FILES.data && !UL.country) {
     UL.country = true;
     const redraw = () => { if ($("#dGlance").open && window.TRY_UAE_COUNTRY) safe(() => TD.glance(el, { names, note: "" })); };
-    if (UL.want && !UL.failed) { let n = 0; const iv = setInterval(() => { if (window.TRY_UAE_COUNTRY !== undefined || ++n > 80) { clearInterval(iv); if (window.TRY_UAE_COUNTRY) redraw(); else uaeScript(new URL("country.js?v=9", UAE_FILES.data).href).then(redraw); } }, 250); } // the 3D map brings it
-    else uaeScript(new URL("country.js?v=9", UAE_FILES.data).href).then(redraw);
+    if (UL.want && !UL.failed) { let n = 0; const iv = setInterval(() => { if (window.TRY_UAE_COUNTRY !== undefined || ++n > 80) { clearInterval(iv); if (window.TRY_UAE_COUNTRY) redraw(); else uaeScript(new URL("country.js?v=10", UAE_FILES.data).href).then(redraw); } }, 250); } // the 3D map brings it
+    else uaeScript(new URL("country.js?v=10", UAE_FILES.data).href).then(redraw);
   }
   if (TD.glance(el, { names, note: "" })) { if (window.TRY_UAE && !UL.glFacts) { UL.glFacts = true; factsReady().then(T => { if (T && $("#dGlance").open) TD.glance(el, { names, note: "" }); }); } return; } // the independent-project line is on the screen once already
   let n = 0; const iv = setInterval(() => { n++; if (window.TRY_UAE || n > 60 || !$("#dGlance").open) { clearInterval(iv); if (window.TRY_UAE) safe(glanceOpen); } }, 500);

@@ -86,8 +86,8 @@ function facts() {
   if (FX.p) return FX.p;
   if (!BASE) return Promise.resolve(null);
   FX.p = new Promise(res => {
-    if (!document.querySelector("link[data-facts-ui]")) document.head.append(h("link", { rel: "stylesheet", href: `${BASE}facts-ui.css?v=9`, "data-facts-ui": "1" }));
-    const s = document.createElement("script"); s.src = `${BASE}facts-ui.js?v=9`; s.async = true;
+    if (!document.querySelector("link[data-facts-ui]")) document.head.append(h("link", { rel: "stylesheet", href: `${BASE}facts-ui.css?v=10`, "data-facts-ui": "1" }));
+    const s = document.createElement("script"); s.src = `${BASE}facts-ui.js?v=10`; s.async = true;
     s.onload = () => res(window.TryFacts || null); s.onerror = () => res(null);
     document.head.append(s);
   }).then(T => (T ? (FX.T = T, settle(T)) : null));
@@ -141,7 +141,7 @@ function load(fac) { // guide/<faculty>.js, next to this file; resolves true whe
   if (!fac || !/^[a-z]+$/.test(fac) || !BASE) return Promise.resolve(false);
   if (LOAD[fac]) return LOAD[fac];
   LOAD[fac] = new Promise(res => {
-    const s = document.createElement("script"); s.src = `${BASE}guide/${fac}.js?v=9`; s.async = true;
+    const s = document.createElement("script"); s.src = `${BASE}guide/${fac}.js?v=10`; s.async = true;
     s.onload = () => { res(true); try { dispatchEvent(new CustomEvent("tryguide", { detail: { faculty: fac } })); } catch (_) { /* old browser */ } };
     s.onerror = () => { LOAD[fac] = null; s.remove(); res(false); };
     document.head.append(s);
@@ -1024,10 +1024,10 @@ function yearsWay(id, el) {
     if (room) room.after(wrap); else if (el && el.parentNode) el.before(wrap);
     return;
   }
-  yearsFile(`${BASE}years/${fac}.js?v=9`).then(ok => {
+  yearsFile(`${BASE}years/${fac}.js?v=10`).then(ok => {
     const Y = ok && window.TRY_YEARS && window.TRY_YEARS[id];
     if (YRS.cur !== id || !Y || !Array.isArray(Y.years) || !Y.years.length) return;
-    return Promise.all([yearsFile(`${BASE}years.css?v=9`, true), yearsFile(`${BASE}years.js?v=9`)]).then(([, js]) => {
+    return Promise.all([yearsFile(`${BASE}years.css?v=10`, true), yearsFile(`${BASE}years.js?v=10`)]).then(([, js]) => {
       const was = document.getElementById("dYearsWrap"); if (YRS.cur !== id || !js || !window.TryYears || (was && was.dataset.m === id)) return;
       const n = Number(Y.length) || Y.years.length, room = document.querySelector("#room .roombar");
       const b = h("button", { type: "button", class: "btn primary dp-yearsway", id: "dYearsWay", "data-m": id, "aria-haspopup": "dialog" }, ico("road"), `Walk all ${n} years`);

@@ -384,6 +384,9 @@ function go(i, o = {}) {
   hostDo("log", "Mentor", `opened mission ${i + 1}: ${M.title}`, `The path opened mission ${i + 1} (${M.course}).`);
   stepTo(C.steps[0], o);
 }
+/* v10 purpose: each step opens with one line of why (14 words or fewer in all) and the mission ends with what it tells the student */
+const WHY10 = { recall: "To bring last time's idea back so it sticks.", predict: "To find out what you already sense.", ideas: "To get the ideas the task needs.", first: "To use the ideas once, like a student would.", stretch: "To see if it holds up under a twist.", retry: "To prove the idea now sticks.", rescue: "To rebuild the idea from a hint.", pro: "To see where real work uses it." };
+function whyKey() { return C.step === "play" ? (C.kind === "retry" ? "retry" : "first") : C.step === "next" ? (C.first ? "stretch" : (C.kind === "rescue" ? "rescue" : "rescue")) : C.step; }
 function stage(title, kids, o = {}) {
   const M = C.data.missions[C.mi], st = C.el.querySelector(".ln-stage");
   // v7: the step dots carry their names for screen readers only; the course shows on the first screen of a mission and on its end
@@ -391,7 +394,8 @@ function stage(title, kids, o = {}) {
   const dots = h("ol", { class: "ln-steps", role: "img", "aria-label": `Step ${at + 1} of ${C.steps.length}: ${STEP_NAMES[C.step]}` }, C.steps.map((s, k) => h("li", { "data-s": s, "data-st": k === at ? "cur" : k < at ? "done" : "", title: STEP_NAMES[s] }, h("i"))));
   const card = h("article", { class: `ln-card ln-s-${C.step}`, "data-step": C.step, "data-mission": M.id },
     h("header", { class: "ln-chead" }, o.course ? h("p", { class: "ln-course", title: "First-year course" }, ico("brief", "ln-ci"), h("b", {}, M.course)) : null, dots),
-    h("h4", { class: `ln-title${o.tcls ? " " + o.tcls : ""}`, tabindex: "-1" }, o.badge || null, title), ...kids);
+    h("h4", { class: `ln-title${o.tcls ? " " + o.tcls : ""}`, tabindex: "-1" }, o.badge || null, title),
+    h("p", { class: "ln-purpose" }, h("b", {}, "Why you are doing this: "), WHY10[o.why || whyKey()] || WHY10.ideas), ...kids);
   st.replaceChildren(card);
   card.classList.add(motion() === "off" ? "ln-still" : motion() === "calm" ? "ln-fade" : "ln-in");
   if (o.focus !== false && C.focusNext) { card.querySelector(".ln-title").focus({ preventScroll: true }); }
@@ -569,7 +573,8 @@ function proStep(M) {
       h("div", { class: "ln-meter ln-one ln-up", "data-skill": M.skill }, h("span", { class: "ln-mlab" }, SKILL_NAME[M.skill]),
         h("span", { class: "ln-mtrack", role: "img", "aria-label": `${SKILL_NAME[M.skill]} skill: ${sv} of 100` }, h("span", { class: "ln-mfill", style: `width:${Math.max(sv ? 4 : 0, sv)}%` })))),
     h("div", { class: "ln-pro", role: "note", "aria-label": "Where a pro uses this" }, ico("brief", "ln-ci"), h("p", {}, M.pro)),
-    freshLine, actions(nextB)]);
+    h("p", { class: "ln-tells" }, h("b", {}, `What this tells you about ${C.name}: `), obs),
+    freshLine, actions(nextB)], { why: "pro" });
   hostDo("celebrate");
   hostDo("say", M.pro);
   if (fresh && H && H.liveLine) Promise.resolve(call(H.liveLine, { major: C.name, mission: M, result: words[result] })).then(t => { if (t && freshLine.isConnected) { freshLine.hidden = false; freshLine.replaceChildren(h("b", {}, `${(H && H.mentorName) || "Mentor"}: `), t); hostDo("say", t); } }).catch(() => {});

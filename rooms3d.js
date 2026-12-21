@@ -1,4 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
+// v10 phone speed: a lighter tier only on a touch screen of phone size (a wide screen with a mouse keeps full quality).
+const LITE = (() => { try { return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 820; } catch (e) { return false; } })();
+const WEAK = LITE && ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
 /* Tryversity v5: the 3D rooms. One small cutaway diorama per faculty (floor, two walls, a window), the mentor standing in
    it and up to 8 tappable spots. Built from code only: no model files, no image files, every texture is drawn on a canvas.
    three.js r187 (MIT), vendored in ./vendor. The page uses it through window.TryRoom3D (version 1). */
@@ -970,7 +973,7 @@ function build(el, o, renderer) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.3, 120), probe = camera.clone();
   scene.add(new THREE.HemisphereLight(dark ? "#9aa5dd" : "#fff8ec", dark ? "#3e3348" : "#cdbfa6", dark ? 0.95 : 1.55));
   const sun = new THREE.DirectionalLight(dark ? "#b4c0ff" : "#fff1d8", dark ? 0.75 : 2.1);
-  sun.position.set(-5, 10, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+  sun.position.set(-5, 10, 7); sun.castShadow = true; sun.shadow.mapSize.set(LITE ? 512 : 1024, LITE ? 512 : 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
   Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, near: 1, far: 30 }); sun.shadow.camera.updateProjectionMatrix();
   const fill = new THREE.DirectionalLight(dark ? "#ffb07a" : "#dbe8ff", dark ? 0.35 : 0.5); fill.position.set(8, 5, 6);
   scene.add(sun, fill);
@@ -1119,7 +1122,7 @@ function build(el, o, renderer) {
   }
 
   /* ----- Spots: label chips, pins and leader lines ----- */
-  let hover = -1, kbd = -1, clock = 0, last = performance.now(), raf = 0, hot = 3, visible = !document.hidden, onscreen = true, bubbleOn = false, bubbleT = 0, bRect = null, waveT = motion === "off" ? -1 : 0, ptr = null, ptrDirty = false;
+  let compiling = false, lastR = 0, hover = -1, kbd = -1, clock = 0, last = performance.now(), raf = 0, hot = 3, visible = !document.hidden, onscreen = true, bubbleOn = false, bubbleT = 0, bRect = null, waveT = motion === "off" ? -1 : 0, ptr = null, ptrDirty = false;
   const spotList = () => props.filter(p => p.item);
   const stateWord = { idle: "", seen: ", checked", key: ", key clue", good: ", right", bad: ", not right" };
   function chipFor(p) {
@@ -1320,7 +1323,7 @@ function build(el, o, renderer) {
 
   const resize = () => {
     W = Math.max(1, root.clientWidth); H = Math.max(1, root.clientHeight); narrow = W / H < 1.9;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W < 700 ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, WEAK ? 1.25 : W < 700 ? 1.5 : 2));
     renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix();
     root.classList.toggle("r3-narrow", W < 560);
     for (const p of props) p.cw = 0;
@@ -1332,8 +1335,9 @@ function build(el, o, renderer) {
   const onVis = () => { visible = !document.hidden; go(); };
   document.addEventListener("visibilitychange", onVis);
   function frame(now) {
-    raf = 0; if (!R || R.scene !== scene) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    raf = 0; if (!R || R.scene !== scene || compiling) return;
+    if (LITE && !drag && !anim && !party && now - lastR < 30) { raf = requestAnimationFrame(frame); return; } // phone: ambient motion at 30 frames a second, a finger or a move at full rate
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; lastR = now;
     update(dt, now); renderer.render(scene, camera);
     if (motion !== "off" || anim || party) hot = 3; else hot--;
     if (hot > 0) go();
@@ -1359,7 +1363,8 @@ function build(el, o, renderer) {
     },
   };
   resize();
-  update(0, performance.now()); renderer.render(scene, camera);
+  update(0, performance.now());
+  renderer.render(scene, camera);
   go();
   return true;
 }

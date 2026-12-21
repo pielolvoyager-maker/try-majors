@@ -1,4 +1,6 @@
 import * as THREE from "./vendor/three.module.js";
+// v10 phone speed: a lighter tier only on a touch screen of phone size (a wide screen with a mouse keeps full quality).
+const LITE = (() => { try { return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 820; } catch (e) { return false; } })();
 /* Tryversity v6: the UAE map. A calm relief map of the United Arab Emirates, all seven emirates, with the country's
    universities standing on it, and a search that lights every university offering a major.
    Third pass (14 Dec): the land is real vector geometry from OpenStreetMap rings (window.TRY_UAE_COUNTRY, work6/uae/country.js,
@@ -46,14 +48,14 @@ const loadScript = rel => new Promise(res => {
 let READY_DONE = false, PENDING = null, FEATURES = null, GEO = null; // GEO: the outline rings, built once (v7 speed)
 const READY = (async () => {
   const jobs = [];
-  if (window.TRY_UAE_COUNTRY === undefined) jobs.push(loadScript("uae/country.js?v=9"));
-  if (window.TRY_UAE_CAMPUS_INDEX === undefined) jobs.push(loadScript("uae/campus-index.js?v=9"));
-  if (!window.TryColleges) jobs.push(loadScript("colleges.js?v=9")); // small; the panel and the university buttons use it
+  if (window.TRY_UAE_COUNTRY === undefined) jobs.push(loadScript("uae/country.js?v=10"));
+  if (window.TRY_UAE_CAMPUS_INDEX === undefined) jobs.push(loadScript("uae/campus-index.js?v=10"));
+  if (!window.TryColleges) jobs.push(loadScript("colleges.js?v=10")); // small; the panel and the university buttons use it
   await Promise.all(jobs);
 })();
 // Roads, places, peaks and green: optional, loaded once after the first picture. The map looks right without them.
 const loadFeatures = () => {
-  if (!FEATURES) FEATURES = window.TRY_UAE_FEATURES !== undefined ? Promise.resolve(true) : loadScript("uae/features.js?v=9");
+  if (!FEATURES) FEATURES = window.TRY_UAE_FEATURES !== undefined ? Promise.resolve(true) : loadScript("uae/features.js?v=10");
   return FEATURES.then(() => { const F = window.TRY_UAE_FEATURES; return F && typeof F === "object" ? F : null; });
 };
 // v7 optional files: loaded once each, after the first picture. A missing file resolves to null and changes nothing.
@@ -63,10 +65,10 @@ const loadOpt = (name, rel, check) => {
   return OPT[name];
 };
 const okObj = x => (x && typeof x === "object" ? x : null);
-const loadFabric = () => loadOpt("fabric", "uae/fabric.js?v=9", () => okObj(window.TRY_UAE_FABRIC));
-const loadDistricts = () => loadOpt("districts", "uae/district-index.js?v=9", () => { const D = okObj(window.TRY_UAE_DISTRICT_INDEX); return D && Array.isArray(D.districts) ? D : null; });
-const loadCoast = () => loadOpt("coast", "uae/coast.js?v=9", () => { const X = okObj(window.TRY_UAE_COAST); return X && Array.isArray(X.boxes) ? X : null; });
-const loadImgIndex = () => loadOpt("img", "uae/img/index.js?v=9", () => { const I = okObj(window.TRY_UAE_IMG_INDEX); return I && Array.isArray(I.tiles) ? I : null; });
+const loadFabric = () => loadOpt("fabric", "uae/fabric.js?v=10", () => okObj(window.TRY_UAE_FABRIC));
+const loadDistricts = () => loadOpt("districts", "uae/district-index.js?v=10", () => { const D = okObj(window.TRY_UAE_DISTRICT_INDEX); return D && Array.isArray(D.districts) ? D : null; });
+const loadCoast = () => loadOpt("coast", "uae/coast.js?v=10", () => { const X = okObj(window.TRY_UAE_COAST); return X && Array.isArray(X.boxes) ? X : null; });
+const loadImgIndex = () => loadOpt("img", "uae/img/index.js?v=10", () => { const I = okObj(window.TRY_UAE_IMG_INDEX); return I && Array.isArray(I.tiles) ? I : null; });
 // v7 part B: one district file (streets, buildings, green, water, rail, stops), loaded only when the view comes close
 const DIST_LOAD = {};
 const loadDistrictFile = (id, file) => {
@@ -279,6 +281,7 @@ const normCity = s => String(s || "").toLowerCase().replace(/[^a-z]/g, "");
 // v7 speed: creating a WebGL context costs about 60 ms on the main thread at page load. The answer is kept, and the test context
 // (made with the renderer's own settings) is handed to the first map, so the page pays for one context, not two.
 const GL_ATTR = { alpha: false, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: false };
+if (LITE) GL_ATTR.antialias = false;
 let glProbe = null, glOkCache = null;
 function supported() {
   if (glOkCache !== null) return glOkCache;
@@ -359,8 +362,8 @@ function dt1(f, n, d, v, z) {
 }
 async function edt(grid, W, H, tick) { // grid: 0 on features, 1e20 elsewhere; becomes squared distance in pixels
   const n = Math.max(W, H), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
-  for (let x = 0; x < W; x++) { for (let y = 0; y < H; y++) f[y] = grid[y * W + x]; dt1(f, H, d, v, z); for (let y = 0; y < H; y++) grid[y * W + x] = d[y]; if ((x & 63) === 0) await tick(); }
-  for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) f[x] = grid[y * W + x]; dt1(f, W, d, v, z); for (let x = 0; x < W; x++) grid[y * W + x] = d[x]; if ((y & 63) === 0) await tick(); }
+  for (let x = 0; x < W; x++) { for (let y = 0; y < H; y++) f[y] = grid[y * W + x]; dt1(f, H, d, v, z); for (let y = 0; y < H; y++) grid[y * W + x] = d[y]; if ((x & 15) === 0) await tick(); }
+  for (let y = 0; y < H; y++) { for (let x = 0; x < W; x++) f[x] = grid[y * W + x]; dt1(f, W, d, v, z); for (let x = 0; x < W; x++) grid[y * W + x] = d[x]; if ((y & 15) === 0) await tick(); }
 }
 function noise2(seed) {
   const R = rand(seed), N = 256, perm = new Uint8Array(512), val = new Float32Array(N);
@@ -421,14 +424,14 @@ function lifeCanvas(G, F) {
 }
 async function buildField(G, F, tick) {
   const N = FW * FH;
-  const cov = new Float32Array(N); { const d = landCanvas(G); for (let i = 0; i < N; i++) cov[i] = d[i * 4] / 255; }
+  const cov = new Float32Array(N); { const d = landCanvas(G); await tick(); for (let i0 = 0; i0 < N; i0 += 65536) { for (let i = i0, e = Math.min(N, i0 + 65536); i < e; i++) cov[i] = d[i * 4] / 255; await tick(); } }
   await tick();
   // signed distance to the coast in km (+ inland)
   const a = new Float64Array(N), b = new Float64Array(N);
-  for (let i = 0; i < N; i++) { const land = cov[i] >= 0.5; a[i] = land ? 1e20 : 0; b[i] = land ? 0 : 1e20; }
+  for (let i0 = 0; i0 < N; i0 += 65536) { for (let i = i0, e = Math.min(N, i0 + 65536); i < e; i++) { const land = cov[i] >= 0.5; a[i] = land ? 1e20 : 0; b[i] = land ? 0 : 1e20; } await tick(); }
   await edt(a, FW, FH, tick); await edt(b, FW, FH, tick);
   const sd = new Float32Array(N);
-  for (let i = 0; i < N; i++) { const c = cov[i]; sd[i] = (c > 0.02 && c < 0.98 ? c - 0.5 : c >= 0.5 ? Math.sqrt(a[i]) - 0.5 : 0.5 - Math.sqrt(b[i])) * KMPP; }
+  for (let i0 = 0; i0 < N; i0 += 65536) { for (let i = i0, e = Math.min(N, i0 + 65536); i < e; i++) { const c = cov[i]; sd[i] = (c > 0.02 && c < 0.98 ? c - 0.5 : c >= 0.5 ? Math.sqrt(a[i]) - 0.5 : 0.5 - Math.sqrt(b[i])) * KMPP; } await tick(); }
   await tick();
   const hm = await heights(G, F, sd, tick);
   await tick();
@@ -446,7 +449,7 @@ async function buildField(G, F, tick) {
       A[k * 4 + 3] = Math.round(clamp(life[k * 4 + 2] / 255, 0, 1) * 255 * land);
       B[k * 4] = Math.round(life[k * 4] * sstep(-0.3, 0.6, d)); B[k * 4 + 1] = Math.round(life[k * 4 + 1] * sstep(-0.2, 0.4, d)); B[k * 4 + 3] = 255;
     }
-    if ((j & 31) === 0) await tick();
+    if ((j & 3) === 0) await tick();
   }
   return { A, B, sd, hm };
 }
@@ -466,7 +469,7 @@ async function heights(G, F, sd, tick) { // in slices: the whole grid in one go 
       if (m > 20) { const rn = 1 - Math.abs(n1(x * 0.12, z * 0.12) * 2 - 1); m *= (0.6 + 0.4 * rn) * (0.8 + 0.4 * n2(x * 0.035, z * 0.035)); }
       hm[k] = m * sstep(0, 3, d);
     }
-    if ((j & 7) === 0) await tick();
+    await tick();
   }
   for (const [px, pz, ele] of peaks) { // the extra data's summits lift the shading around them
     const ci = Math.round((px - WORLD.x0) / KMPP), cj = Math.round((pz - WORLD.z0) / KMPP), R = 4;
@@ -812,7 +815,7 @@ function panelUI(root, D, o, api) {
       else slot.replaceChildren(plainColleges(u));
     };
     if (window.TryColleges) draw();
-    else { slot.replaceChildren(h("p", { class: "uae-sub" }, "Loading colleges...")); loadScript("colleges.js?v=9").then(draw); }
+    else { slot.replaceChildren(h("p", { class: "uae-sub" }, "Loading colleges...")); loadScript("colleges.js?v=10").then(draw); }
     return slot;
   }
   // "N colleges, M bachelor majors" (or program groups, or just the majors, by what the data really has). colleges.js is fetched when the map opens.
@@ -2167,7 +2170,7 @@ void main(){ vec4 mv0 = modelViewMatrix * vec4(position, 1.0); float kpp = max(-
   // quality: pixel ratio first, then the expensive effects, one step at a time; remembered for the session
   const dpr = window.devicePixelRatio || 1, PR0 = Math.min(dpr, 1.5), PRS = [PR0, ...[1.25, 1, 0.8, 0.65].filter(v => v < PR0 - 0.01)];
   const QMAX = PRS.length + 1; // then: fine ground detail off, then the relief, the skyline and the sharper ground pictures
-  let readyAt = 0, qbad = -1, qlvl = 0; try { qlvl = clamp(parseInt(sessionStorage.getItem(QKEY) || "0", 10) || 0, 0, QMAX); } catch (_) { qlvl = 0; }
+  let readyAt = 0, qbad = -1, qlvl = 0; try { const sq = sessionStorage.getItem(QKEY); qlvl = clamp(parseInt(sq || "0", 10) || 0, 0, QMAX); } catch (_) { qlvl = 0; }
   const qwin = { n: 0, sum: 0, good: 0 };
   function applyQuality() {
     const pr = PRS[Math.min(qlvl, PRS.length - 1)];

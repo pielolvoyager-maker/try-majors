@@ -1,4 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
+// v10 phone speed: a lighter tier only on a touch screen of phone size (a wide screen with a mouse keeps full quality).
+const LITE = (() => { try { return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 820; } catch (e) { return false; } })();
+const WEAK = LITE && ((navigator.deviceMemory && navigator.deviceMemory <= 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
 /* Tryversity v4: the 3D campus, a warm toy diorama built from code. No model files and no image files: every texture is
    drawn on a canvas here. Drawn with three.js r187 from the official npm package "three" (MIT licence), vendored in
    ./vendor. The page's classic scripts use it through window.TryCampus (version 4). */
@@ -454,7 +457,7 @@ function mount(el, o = {}) {
   const camera = new THREE.PerspectiveCamera(31, 1, 0.5, 1400);
   scene.add(new THREE.HemisphereLight(P.hemiSky, P.hemiGround, P.hemi));
   const sun = new THREE.DirectionalLight(P.sun, P.sunI);
-  sun.position.set(dark ? -30 : 34, 60, dark ? 22 : 26); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  sun.position.set(dark ? -30 : 34, 60, dark ? 22 : 26); sun.castShadow = true; sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.radius = 2;
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 190 }); sun.shadow.camera.updateProjectionMatrix();
   const fill = new THREE.DirectionalLight(P.fill, P.fillI); fill.position.set(dark ? 40 : -40, 18, dark ? -30 : -20);
@@ -754,7 +757,7 @@ function mount(el, o = {}) {
   /* ===== Camera: an orbit around a target, flown by tweens. z is the user's zoom, p the user's tilt. ===== */
   const view = { yaw: 0.3, dist: 70, h: 34, tx: 0, ty: 2.5, tz: 0, z: 1, p: 1 }, home = { ...view };
   let anim = null, arcNow = 0, focus = -1, hover = -1, rHover = -1, lHover = -1, kbd = -1, ptr = null, ptrDirty = false, dragging = null, pinch = null, hl = null;
-  let auto = motion === "full", lastTouch = 0, raf = 0, last = performance.now(), visible = !document.hidden, onscreen = true, hot = 3, W = 1, H = 1, clock = 8.4, twT = 0, guided = false, bubbleT = 0, welcomeT = 0, bubbleOn = false;
+  let compiling = false, lastR = 0, auto = motion === "full", lastTouch = 0, raf = 0, last = performance.now(), visible = !document.hidden, onscreen = true, hot = 3, W = 1, H = 1, clock = 8.4, twT = 0, guided = false, bubbleT = 0, welcomeT = 0, bubbleOn = false;
   const pointers = new Map();
   // The page may cover parts of the campus with its own words and panels. o.inset() says how much, in px ({ l, t, r, b });
   // the island is then fitted to, and centred in, the part that stays free. shift is the picture's offset, eased in update().
@@ -1040,7 +1043,7 @@ function mount(el, o = {}) {
   const resize = smooth => {
     W = Math.max(1, el.clientWidth); H = Math.max(1, el.clientHeight); readInset();
     if (smooth !== true || motion === "off") { shift.x = shift.tx; shift.y = shift.ty; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W < 700 ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, WEAK ? 1.25 : W < 700 ? 1.5 : 2));
     renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); applyShift(); fit();
     if (focus < 0 && !anim) { view.dist = home.dist; view.h = home.h; view.ty = home.ty; }
     { const fw = W - inset.l - inset.r; layer.classList.toggle("c3-narrow", fw < 560); layer.classList.toggle("c3-mid", fw >= 560 && fw < 980); } // label size follows the free width
@@ -1052,8 +1055,9 @@ function mount(el, o = {}) {
   const onVis = () => { visible = !document.hidden; go(); };
   document.addEventListener("visibilitychange", onVis);
   function frame(now) {
-    raf = 0; if (!C || C.scene !== scene) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    raf = 0; if (!C || C.scene !== scene || compiling) return;
+    if (LITE && !anim && !dAnim && !dragging && !pinch && now - lastR < 30) { raf = requestAnimationFrame(frame); return; } // phone: ambient motion at 30 frames a second
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; lastR = now;
     update(dt, now); renderer.render(scene, camera);
     if (motion !== "off" || anim || dAnim) hot = 3; else hot--;
     if (hot > 0) go();

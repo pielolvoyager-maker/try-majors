@@ -1,4 +1,6 @@
 import * as THREE from "./vendor/three.module.js";
+// v10 phone speed: a lighter tier only on a touch screen of phone size (a wide screen with a mouse keeps full quality).
+const LITE = (() => { try { return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) <= 820; } catch (e) { return false; } })();
 /* Tryversity v6: the explorable campus (Lane V). A whole real university campus at real scale (1 unit = 1 metre), built from
    the OpenStreetMap layout files in ./uae/campus/<uniId>.js (window.TRY_UAE_CAMPUS[uniId], contract in pitch/build-spec-v6.md).
    Other modules use it only through window.TryUAECampus (version 2, version 1 calls unchanged):
@@ -1305,7 +1307,7 @@ function fire(detail) { try { window.dispatchEvent(new CustomEvent("tryuaecampus
 
 function ensureCss() {
   if (document.querySelector("link[data-ucv-css]")) return;
-  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = new URL("uae-campus.css?v=9", HERE).href; l.dataset.ucvCss = "1"; document.head.appendChild(l);
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = new URL("uae-campus.css?v=10", HERE).href; l.dataset.ucvCss = "1"; document.head.appendChild(l);
 }
 function loadScript(src) {
   return new Promise((ok, bad) => {
@@ -1318,7 +1320,7 @@ function loadScript(src) {
 let TCP = null;
 async function loadCampus(id) {
   window.TRY_UAE_CAMPUS = window.TRY_UAE_CAMPUS || {};
-  if (!window.TryColleges) { try { await (TCP = TCP || loadScript(new URL("colleges.js?v=9", HERE).href)); } catch (e) { TCP = null; /* no pins then, never a guess */ } }
+  if (!window.TryColleges) { try { await (TCP = TCP || loadScript(new URL("colleges.js?v=10", HERE).href)); } catch (e) { TCP = null; /* no pins then, never a guess */ } }
   if (window.TRY_UAE_CAMPUS[id]) return window.TRY_UAE_CAMPUS[id];
   const ix = window.TRY_UAE_CAMPUS_INDEX && window.TRY_UAE_CAMPUS_INDEX[id];
   const file = (ix && ix.file) || `uae/campus/${encodeURIComponent(id)}.js`;
@@ -1381,7 +1383,7 @@ function loadDix() {
   if (!dixP) {
     const have = document.querySelector('script[src*="uae/district-index.js"]');
     dixP = (have ? new Promise(ok => { have.addEventListener("load", ok, { once: true }); have.addEventListener("error", ok, { once: true }); setTimeout(ok, 4000); })
-      : loadScript(new URL("uae/district-index.js?v=9", HERE).href)).then(() => DIX(), () => null).then(d => { if (d) fire({ districts: true }); else dixP = null; return d; });
+      : loadScript(new URL("uae/district-index.js?v=10", HERE).href)).then(() => DIX(), () => null).then(d => { if (d) fire({ districts: true }); else dixP = null; return d; });
   }
   return Promise.race([dixP, new Promise(ok => setTimeout(() => ok(DIX()), 5000))]);
 }
@@ -1499,7 +1501,8 @@ function createView(uniId, opts) {
   const QMAX = PRS.length + 1; // then: sun shadows off, then people and night lamps off
   let qlvl = 0, qbad = -1, stored = null; try { stored = sessionStorage.getItem(QKEY); } catch (e) { stored = null; }
   if (stored != null) qlvl = clamp(parseInt(stored, 10) || 0, 0, QMAX);
-  else { // first visit: on integrated graphics with a big screen, start where the chip will settle (a resize mid-flight stalls)
+  else {
+    // first visit: on integrated graphics with a big screen, start where the chip will settle (a resize mid-flight stalls)
     let gpu = ""; try { const gl = renderer.getContext(), x = gl.getExtension("WEBGL_debug_renderer_info"); gpu = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { gpu = ""; }
     const px = (window.innerWidth * window.innerHeight) * PR0 * PR0;
     if (/intel|uhd|iris|mali|adreno|powervr|apple gpu/i.test(gpu) && px > 1.6e6) { const i = PRS.findIndex(v => v <= 0.8 * PR0 + 0.01); qlvl = i > 0 ? i : 0; }
@@ -1701,9 +1704,14 @@ function createView(uniId, opts) {
     labs.sort((a, b) => b.pri - a.pri);
   }
   const _v = new THREE.Vector3();
+  // v10 phone speed: labels are placed on every camera move. Measure every unmeasured label first (one layout), then only write what changed.
+  const putT = (nd, t) => { if (nd._tr !== t) { nd._tr = t; nd.style.transform = t; } };
+  const tog = (nd, c, on) => { if (nd.classList.contains(c) !== on) nd.classList.toggle(c, on); };
+  const measureLabs = () => { for (const L of labs) if (!L.w && L.n.isConnected) { L.w = L.n.offsetWidth || 60; L.h = L.n.offsetHeight || 20; } };
   function placeLabels() {
     labelsDirty = false;
     if (!K) return;
+    measureLabs();
     camera.updateMatrixWorld(); // the camera moved since the last picture: place labels for where it is now
     const W2 = root.clientWidth, H2 = root.clientHeight, taken = [], maxN = phone ? 9 : 18;
     let shown = 0;
@@ -1734,10 +1742,10 @@ function createView(uniId, opts) {
           show = false;
           if (L.always && dmode) for (const dy of [-(L.h + 6), L.h + 6]) { const r2 = [r[0], r[1] + dy, r[2], r[3] + dy]; if (r2[1] > 100 && r2[3] < H2 - 70 && !hit(r2)) { r = r2; yy = y + dy; show = true; break; } }
         }
-        if (show) { taken.push(r); shown++; L.n.style.transform = `translate(${Math.round(x - L.w / 2)}px, ${Math.round(yy - L.h)}px)`; }
+        if (show) { taken.push(r); shown++; putT(L.n, `translate(${Math.round(x - L.w / 2)}px, ${Math.round(yy - L.h)}px)`); }
       }
-      L.n.classList.toggle("ucv-on", show);
-      L.n.classList.toggle("ucv-lab-sel", isSel);
+      tog(L.n, "ucv-on", show);
+      tog(L.n, "ucv-lab-sel", isSel);
     }
   }
   // the whole district: every campus in view has its name on screen. A name too close to the edge slides inward; names that
@@ -1759,6 +1767,7 @@ function createView(uniId, opts) {
     const ov = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
     // on a phone the open list only lies over the scene for a moment: names under it wait behind it, they do not regroup
     const panels = phone ? taken.filter(t => !(nr && t[1] === nr.top && t[0] === nr.left)) : taken.slice(), groups = [];
+    measureLabs();
     const RL = labs.filter(L => L.rec), picked = L => dPick.includes(L.b.bid);
     const order = RL.slice().sort((a, b) => picked(b) - picked(a) || b.pri - a.pri);
     for (const L of order) {
@@ -1801,7 +1810,7 @@ function createView(uniId, opts) {
     for (const g of groups) {
       if (g.m.length === 1) {
         const L = g.m[0]; L.gx = g; shown++;
-        L.n.style.transform = `translate(${Math.round(g.x - L.w / 2)}px, ${Math.round(g.y - L.h)}px)`; taken.push(g.r);
+        putT(L.n, `translate(${Math.round(g.x - L.w / 2)}px, ${Math.round(g.y - L.h)}px)`); taken.push(g.r);
         continue;
       }
       const c = clusterNode(ci++), ct = clText(g), ids = g.m.map(L => L.b.bid);
@@ -1816,11 +1825,11 @@ function createView(uniId, opts) {
       }
       g.cw = c.w; g.ch = c.h;
       const x = clamp(g.x, c.w / 2 + 6, W2 - c.w / 2 - 6);
-      c.n.style.transform = `translate(${Math.round(x - c.w / 2)}px, ${Math.round(g.y - c.h)}px)`; c.n.classList.add("ucv-on"); shown++;
+      putT(c.n, `translate(${Math.round(x - c.w / 2)}px, ${Math.round(g.y - c.h)}px)`); c.n.classList.add("ucv-on"); shown++;
       taken.push([x - c.w / 2 - 3, g.y - c.h - 3, x + c.w / 2 + 3, g.y + 3]);
     }
     for (let k = ci; k < clusters.length; k++) { clusters[k].n.classList.remove("ucv-on"); clusters[k].n._ids = null; clusters[k].key = ""; }
-    for (const L of RL) { L.n.classList.toggle("ucv-on", !!L.gx); L.n.classList.toggle("ucv-lab-sel", picked(L)); }
+    for (const L of RL) { tog(L.n, "ucv-on", !!L.gx); tog(L.n, "ucv-lab-sel", picked(L)); }
     return shown;
   }
 
@@ -2386,7 +2395,7 @@ function createView(uniId, opts) {
     if (district) { try { DD = await loadDistrict(district); } catch (e) { DD = null; district = null; } }
     if (stale()) return { ok: false };
     await new Promise(r => setTimeout(r, 20)); // let the loading card paint
-    if (C && C.landmark && !window.TryUAEBuildings) { try { await import("./uae-buildings.js?v=9"); } catch (e) { /* plain block instead */ } }
+    if (C && C.landmark && !window.TryUAEBuildings) { try { await import("./uae-buildings.js?v=10"); } catch (e) { /* plain block instead */ } }
     if (stale()) return { ok: false };
     const point = !C;
     const Cuse = C || { id: `${uniId}--${s.key}`, buildings: [], paths: [], greens: [], water: [], pitches: [], parking: [], boundary: null, landmark: null, size: { w: 220, d: 220 } };

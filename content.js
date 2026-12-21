@@ -221,7 +221,7 @@ const ROOMS = [{
   day: ["doctors", ["Talking with patients, examining them and writing notes.", "Ordering and reading tests, then deciding with incomplete information.", "Long shifts with nights and weekends, especially in training.", "The best part: someone leaves feeling better because of you."],
     "About 6 years of medical school after high school, then an internship year and several years of specialty training."],
   videos: [ // official channels, checked with YouTube oEmbed on 8 Dec 2026
-    { title: "A Day in the Life of a Med School Student", channel: "Duke University", url: "https://www.youtube.com/watch?v=SgCvEfA4YdI", length: "about 9 min" },
+    { title: "A Day in the Life of a Med School Student", channel: "Duke University", url: "https://www.youtube.com/watch?v=SgCvEfA4YdI", length: "about 9 min", why: "See one whole med-student day, so you can tell if you could live it.", look: "Count how much of the day is patients, and how much is studying.", ask: "Could you picture yourself in that day?", opts: [["Yes, most of it", 1, "could picture the day"], ["Parts of it", 0, "could picture parts of the day"], ["Not really", -1, "could not picture the day"]] },
   ],
 }, {
   id: "eng", place: "Site office", major: "Engineering", dims: ["R", "I"],
@@ -315,7 +315,7 @@ const ROOMS = [{
   day: ["engineers", ["Calculations and drawings on the computer, checked against building codes.", "Site visits to see that what was drawn is what gets built.", "Meetings with architects, contractors and clients, fixing what doesn't fit.", "The best part: walking past something real you helped build."],
     "Civil engineering is usually 4 years. Then you register as an engineer where you work and build site experience."],
   videos: [ // official channels, checked with YouTube oEmbed on 8 Dec 2026
-    { title: "What Do Civil Engineers Do?", channel: "American Society of Civil Engineers (ASCE)", url: "https://www.youtube.com/watch?v=cJaRjI7K-Lw", length: "about 6 min" },
+    { title: "What Do Civil Engineers Do?", channel: "American Society of Civil Engineers (ASCE)", url: "https://www.youtube.com/watch?v=cJaRjI7K-Lw", length: "about 6 min", why: "Hear what civil engineers say they build, so you can tell if you would want to.", look: "Pick the one project you would want your name on.", ask: "Did any project make you want to build it?", opts: [["Yes, one did", 1, "found a project they wanted to build"], ["Maybe", 0, "was unsure about the projects"], ["No", -1, "did not want to build the projects shown"]] },
   ],
 }, {
   id: "des", place: "Studio", major: "Design", dims: ["A", "E"],
@@ -411,8 +411,8 @@ const ROOMS = [{
   day: ["designers", ["Research first: who is it for, and what do others do?", "Sketching many ideas, then building the best on the computer.", "Presenting to clients and changing the work after feedback, often several rounds.", "The best part: seeing your work on a street, a screen or in someone's hand."],
     "Visual communication is usually 4 years, ending with a graduation project, a portfolio and an internship."],
   videos: [ // official channels, checked with YouTube oEmbed on 8 Dec 2026
-    { title: "Visual Communication Design | Aalto University", channel: "Aalto University", url: "https://www.youtube.com/watch?v=An0AOHgyNX0", length: "about 4.5 min" },
-    { title: "Communication Design Program Overview Video", channel: "UC DAAP Official", url: "https://www.youtube.com/watch?v=a-PAlJ7dPcc", length: "about 5 min" },
+    { title: "Visual Communication Design | Aalto University", channel: "Aalto University", url: "https://www.youtube.com/watch?v=An0AOHgyNX0", length: "about 4.5 min", why: "See what design students really make, so you can judge if you would enjoy it.", look: "Notice whether you would want to make the work you see.", ask: "Would you enjoy making work like that?", opts: [["Yes, I would", 1, "would enjoy making that work"], ["Maybe, I need to try more", 0, "was unsure about making that work"], ["Not really", -1, "would not enjoy making that work"]] },
+    { title: "Communication Design Program Overview Video", channel: "UC DAAP Official", url: "https://www.youtube.com/watch?v=a-PAlJ7dPcc", length: "about 5 min", hidden: "Same job as the Aalto video (see what design students make). A second video adds length, not a new decision." },
   ],
 }];
 

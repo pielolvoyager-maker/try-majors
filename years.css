@@ -59,7 +59,7 @@
 .ty-tile { position: relative; display: grid; align-content: start; gap: 6px; width: 100%; min-height: 96px; padding: 12px 12px 12px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); text-align: left; cursor: pointer; font: inherit; overflow: hidden; }
 .ty-tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--ty-k); }
 .ty-tile:hover { border-color: var(--ty-k); }
-.ty-tk { justify-self: start; padding: 2px 8px; border-radius: 20px; background: color-mix(in srgb, var(--ty-k) 18%, transparent); color: color-mix(in srgb, var(--ty-k) 62%, var(--text)); font: 700 11px var(--body); text-transform: uppercase; letter-spacing: .06em; }
+.ty-tk { justify-self: start; padding: 2px 8px; border-radius: 20px; background: color-mix(in srgb, var(--ty-k) 18%, transparent); color: color-mix(in srgb, var(--ty-k) 62%, var(--text)); font: 700 var(--l9-fs, 11px) var(--body); text-transform: uppercase; letter-spacing: .06em; }
 .ty-tn { font: 700 16px/1.25 var(--head); padding-right: 22px; }
 .ty-tst { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
 .ty-tgo { color: var(--mute); }
@@ -180,7 +180,7 @@
   .ty-head .ty-mem { grid-column: auto; max-width: 190px; text-align: right; }
   .ty-ht h2 { font-size: 24px; }
   .ty-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ty-card { left: 50%; right: auto; bottom: auto; top: 50%; width: min(680px, 92vw); max-height: 88vh; transform: translate(-50%, -50%); border-radius: 22px; }
+  .ty-card { left: 50%; right: auto; bottom: auto; top: 50%; width: min(680px, 92vw); max-height: 88vh; max-height: 88dvh; transform: translate(-50%, -50%); border-radius: 22px; }
   .ty-mopts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1100px) {
@@ -236,15 +236,15 @@ html[data-motion="full"] .ty-chipp { animation: ty-in .25s ease-out; }
 .ty-wday { display: grid; align-content: start; gap: 4px; min-width: 0; }
 .ty-wdn { font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); text-align: center; }
 .ty-wl { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
-.ty-wb { display: block; width: 100%; min-height: 44px; padding: 5px 4px 5px 7px; border: 0; border-left: 4px solid var(--ty-k); border-radius: 8px; background: color-mix(in srgb, var(--ty-k) 16%, var(--bg)); color: var(--text); font: 600 11.5px/1.2 var(--body); text-align: left; cursor: pointer; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word; hyphens: auto; }
+.ty-wb { display: block; width: 100%; min-height: 44px; padding: 5px 4px 5px 7px; border: 0; border-left: 4px solid var(--ty-k); border-radius: 8px; background: color-mix(in srgb, var(--ty-k) 16%, var(--bg)); color: var(--text); font: 600 var(--l9-fs, 11.5px)/1.2 var(--body); text-align: left; cursor: pointer; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word; hyphens: auto; }
 .ty-wb.is-full { min-height: 100px; background: color-mix(in srgb, var(--ty-k) 28%, var(--bg)); }
-.ty-wfree { display: grid; place-items: center; min-height: 44px; border: 1px dashed var(--line); border-radius: 8px; color: var(--mute); font-size: 11px; text-align: center; }
+.ty-wfree { display: grid; place-items: center; min-height: 44px; border: 1px dashed var(--line); border-radius: 8px; color: var(--mute); font-size: var(--l9-fs, 11px); text-align: center; }
 @media (min-width: 700px) { .ty-wb { font-size: 13px; padding: 6px 8px 6px 10px; } .ty-week { padding: 14px 16px; } }
 
 /* the fit picture: three pulls and the subjects of each year by taste result */
 .ty-fstats li.is-yes b { color: var(--gr); } .ty-fstats li.is-maybe b { color: var(--am); } .ty-fstats li.is-no b { color: var(--mg); }
 .ty-fstrip { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.ty-fsubl { margin-top: 8px; font: 700 11px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.ty-fsubl { margin-top: 8px; font: 700 var(--l9-fs, 11px) var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
 .ty-fsubs { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 2px 0 0; padding: 0; }
 .ty-fs { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; max-width: 100%; padding: 3px 8px; border: 2px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: 600 12px/1.2 var(--body); text-align: left; cursor: pointer; }
 .ty-fs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
@@ -312,3 +312,18 @@ html[data-motion="full"] .ty-chipp { animation: ty-in .25s ease-out; }
 .ty-stopb { padding-right: 4px; margin-right: 10px; }
 .ty-stop.is-here .ty-stopb { padding-right: 14px; max-width: 100%; }
 .ty-stop + .ty-stop::before { left: -10px; right: calc(100% - 4px); }
+
+/* ===== l9 phone ===== */
+@media (max-width: 899.98px) {
+  .ty-selnote { font-size: 14px; }
+  .ty-sel { font-size: 16px; }
+  .ty-frame { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+  .ty-card { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .ty-stopb, .ty-close { min-height: 44px; }
+}
+@media (max-width: 699px) {
+  .ty-rail { flex-wrap: nowrap; }
+  .ty-stopb { margin-right: 6px; }
+  .ty-stop.is-here .ty-stopb { gap: 6px; padding-right: 10px; }
+}
+@media (max-width: 380px) { .ty-stopn { width: 36px; height: 36px; } .ty-stop + .ty-stop::before { top: 23px; } }

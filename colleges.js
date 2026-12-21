@@ -126,7 +126,7 @@
     if (document.querySelector("link[data-tc-css]")) return;
     const here = (document.currentScript && document.currentScript.src) || "";
     const l = document.createElement("link"); l.rel = "stylesheet"; l.dataset.tcCss = "1";
-    l.href = here ? new URL("colleges.css?v=9", here).href : "colleges.css?v=9";
+    l.href = here ? new URL("colleges.css?v=10", here).href : "colleges.css?v=10";
     document.head.appendChild(l);
   }
   css();

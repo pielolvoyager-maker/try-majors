@@ -64,7 +64,7 @@
     radial-gradient(420px 200px at 0% 100%, rgba(69, 224, 255, .14), transparent 70%),
     var(--tu-panel);
 }
-.tu-kicker { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--tu-ink-ac); }
+.tu-kicker { margin: 0 0 6px; font-size: var(--l9-fs, 11.5px); font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--tu-ink-ac); }
 .tu-count { margin: 0 0 6px; font-family: var(--head, inherit); font-size: clamp(20px, 3.4cqi, 30px); line-height: 1.2; font-weight: 700; }
 .tu-legal { margin: 0 0 14px; font-size: 13.5px; color: var(--tu-dim); max-width: 120ch; }
 
@@ -95,7 +95,7 @@
 .tu-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .tu-tool { display: grid; gap: 4px; min-width: 160px; }
 .tu-tool-q { flex: 1 1 280px; }
-.tu-tool-l { font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--tu-dim); }
+.tu-tool-l { font-size: var(--l9-fs, 11.5px); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--tu-dim); }
 .tu-field, .tu-select {
   min-height: 44px; width: 100%; padding: 0 14px; border-radius: 12px;
   border: 1px solid var(--tu-line); background: var(--tu-panel-2); color: var(--tu-text); font: 500 15px var(--body, inherit);
@@ -204,7 +204,14 @@
 
 /* the coloured dots on a card are the faculties taught there: say so (the list itself carries the full names for screen readers) */
 .tu-dots { align-items: center; }
-.tu-dots::before { content: "Faculties"; margin-right: 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mute, #93a5cc); }
+.tu-dots::before { content: "Faculties"; margin-right: 4px; font-size: var(--l9-fs, 11px); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mute, #93a5cc); }
 
 /* v9: one honest line above the colleges */
 .tu-sumline { margin: 0 0 10px; font-size: 13.5px; color: var(--tu-dim); }
+
+/* ===== l9 phone ===== */
+@media (max-width: 899.98px) {
+  .tu-legal { font-size: 14px; }
+  .tu-field, .tu-select, .tu input, .tu select { font-size: 16px; min-height: 44px; }
+  .tu-toggle, .tu-btn, .tu-chip, .tu-link { min-height: 44px; }
+}
