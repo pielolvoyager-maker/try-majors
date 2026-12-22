@@ -4,7 +4,7 @@
 
 Tryversity is a prototype where high-school students try university majors through short, real tasks before they choose one, then see where each major is taught in the UAE. Every major opens in a 3D room where the student does the work with tools they tap. An agent named Dalil then turns the majors they tried into 3 real programs, and every number it shows was read from an official page.
 
-Built by Bilal Houssein (18) for the Dubai Create AI Agents Championship, category Best Youth AI Agent.
+Built by Bilal Houjairy (18) for the Dubai Create AI Agents Championship, category Best Youth AI Agent.
 
 ## Try it
 
@@ -60,4 +60,4 @@ Independent student project. Not affiliated with or endorsed by any university. 
 
 The map shows the same credits under **Imagery credits**.
 
-© 2026 Bilal Houssein. All rights reserved.
+© 2026 Bilal Houjairy. All rights reserved.
